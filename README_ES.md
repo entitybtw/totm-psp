@@ -25,6 +25,8 @@ repositorio ni en las versiones publicadas.** El constructor (builder) crea el
 juego a partir de tu propia copia del juego para Android, en tu propio
 ordenador.
 
+**Totalmente vibe-coded.** Todo el código de este repositorio (el motor, el constructor y las herramientas) lo escribió un asistente de programación con IA (Claude) bajo la dirección y las pruebas del mantenedor.
+
 ## Contenido
 
 - [Características](#características)

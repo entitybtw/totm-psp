@@ -24,6 +24,8 @@ nem é endossado por ela. **Nenhum arquivo do jogo está neste repositório nem
 nas releases.** O construtor monta o jogo a partir da sua própria cópia do
 jogo para Android, no seu próprio computador.
 
+**Totalmente vibe-coded.** Todo o código deste repositório (o motor, o construtor e as ferramentas) foi escrito por um assistente de programação com IA (Claude), sob a direção e os testes do mantenedor.
+
 ## Conteúdo
 
 - [Recursos](#recursos)

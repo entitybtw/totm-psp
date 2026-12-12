@@ -28,6 +28,8 @@ Playgendary. **No game files are in this repository or in the releases.** The
 builder makes the game from your own copy of the Android game, on your own
 computer.
 
+**Fully vibe-coded.** All of the code in this repository (the engine, the builder and the tools) was written by an AI coding assistant (Claude) under the maintainer's direction and testing.
+
 ## Contents
 
 - [Features](#features)

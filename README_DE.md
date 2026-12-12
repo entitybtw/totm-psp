@@ -25,6 +25,8 @@ und in den Releases sind keine Spieldateien enthalten.** Der Builder erstellt
 das Spiel aus deiner eigenen Kopie des Android-Spiels, auf deinem eigenen
 Computer.
 
+**Vollständig vibe-coded.** Der gesamte Code in diesem Repository (Engine, Builder und Werkzeuge) wurde von einem KI-Programmierassistenten (Claude) unter der Anleitung und mit den Tests des Maintainers geschrieben.
+
 ## Inhalt
 
 - [Funktionen](#funktionen)

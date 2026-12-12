@@ -24,6 +24,8 @@ Playgendary né approvato da essa. **Nessun file del gioco si trova in questo
 repository o nelle release.** Il builder crea il gioco a partire dalla tua
 copia del gioco Android, sul tuo computer.
 
+**Interamente vibe-coded.** Tutto il codice di questo repository (il motore, il builder e gli strumenti) è stato scritto da un assistente di programmazione IA (Claude) sotto la guida e con i test del maintainer.
+
 ## Indice
 
 - [Funzionalità](#funzionalità)

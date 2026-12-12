@@ -24,6 +24,8 @@ approuvé par elle. **Aucun fichier du jeu ne se trouve dans ce dépôt ni dans
 les versions publiées.** Le constructeur fabrique le jeu à partir de votre
 propre copie du jeu Android, sur votre propre ordinateur.
 
+**Entièrement vibe-codé.** Tout le code de ce dépôt (le moteur, le constructeur et les outils) a été écrit par un assistant de programmation IA (Claude), sous la direction et avec les tests du mainteneur.
+
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
