@@ -648,20 +648,41 @@ static void rotor_icon(int x, int y, float X, float Y)
     webgl_sprite_xf("Rotor_1", X, Y, ro->turning ? YELLOW_RGB : wall_rgb(), ro->ccw, (float)(a * M_PI / 180));
 }
 
+/* Color 1.10.57: the Wall_1..6, Spikes and MSpikes prefabs have a child "border" (WallBorder,
+ * 14 x 14, rounded corners) and Cannon one with CannonBorder (14 x 12, turned with the cannon),
+ * SpriteRenderer colour black, sorting order -1: over the Brush paint (-2), under every tile
+ * sprite (0). It cuts a pixel of paint round those cells. */
+static void paint_border(uint8_t t, float X, float Y)
+{
+    switch (t) {
+    case T_WALL: case T_INNER: case T_BONUS_WALL: case T_SPIKES: case T_MSPIKES:
+        webgl_sprite("WallBorder", X, Y, 0x000000, 1);
+        break;
+    case T_CANNON_L: case T_CANNON_R: case T_CANNON_U: case T_CANNON_D:
+        webgl_sprite_dir("CannonBorder", X, Y, 0x000000, t == T_CANNON_R ? 1 : t == T_CANNON_L ? -1 : 0,
+                         t == T_CANNON_U ? 1 : t == T_CANNON_D ? -1 : 0);
+        break;
+    }
+}
+
 /* the visible cells; screen positions step by CELL from the first one. Color's painted floor
- * goes down first, all of it: a tile's sprite may reach over its neighbours (the hedgehog's
- * spikes), and a fill drawn after it would cut it off */
+ * goes down first, all of it, then the borders: a tile's sprite may reach over its neighbours
+ * (the hedgehog's spikes), and a fill drawn after it would cut it off */
 static void cells(int x0, int y0, int x1, int y1, int layer)
 {
     float X0 = sx(x0 * TT), Y0 = sy(y0 * TT), X, Y;
     int x, y;
     uint8_t t;
-    if (paint && layer == L_WALL)
+    if (paint && layer == L_WALL) {
         for (y = y0, Y = Y0; y <= y1; ++y, Y += cell_f)
             for (x = x0, X = X0; x <= x1; ++x, X += cell_f)
                 if (x >= 0 && y >= 0 && x < G->w && y < G->h && paint[y * G->w + x] && on_screen(X, Y))
                     dr_rect(floorf(res_sx(X - cell_f / 2) + 0.5f), floorf(res_sy(Y + cell_f / 2) + 0.5f),
                             cell_f * RES_SCALE, cell_f * RES_SCALE, res_pen_rgba(paint_rgb, map_ghost_f));
+        for (y = y0, Y = Y0; y <= y1; ++y, Y += cell_f)
+            for (x = x0, X = X0; x <= x1; ++x, X += cell_f)
+                if (on_screen(X, Y)) paint_border(tm_tile(G, x, y), X, Y);
+    }
     for (y = y0, Y = Y0; y <= y1; ++y, Y += cell_f)
         for (x = x0, X = X0; x <= x1; ++x, X += cell_f)
             if (tile_layer(t = tm_tile(G, x, y)) == layer) cell_tile(x, y, t, X, Y, 90);

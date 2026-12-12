@@ -121,6 +121,52 @@ static void paint(int x, int y)
 
 static void camera_on_player(void);
 
+/* LevelLoader.TileIsOkForEnter (0x1cbe258): an inner cell standing on a wall, its left, upper and
+ * right neighbours wall or floor-like (Spikes, Coin, Dot, trampolines), no Fish on a diagonal, and
+ * no cannon or bat looking at it along its row or column (up to the first Wall, Spikes or MSpikes).
+ * The scan down stops at once: the cell below is a wall. Rows run bottom first (y up). */
+static int scan_ok(const uint8_t *c, int i, int step, int n, uint8_t f1, uint8_t f2, uint8_t f3)
+{
+    for (; n > 0; --n, i += step) {
+        uint8_t t = c[i];
+        if (t == T_WALL || t == T_SPIKES || t == T_MSPIKES) return 1;
+        if (t == f1 || t == f2 || t == f3) return 0;
+    }
+    return 1;
+}
+
+static int enter_ok(const uint8_t *c, int w, int h, int x, int y)
+{
+    int i = y * w + x, k;
+    const int side[3] = {i - 1, i + w, i + 1}, diag[4] = {i - w - 1, i + w - 1, i - w + 1, i + w + 1};
+    if (x == 0 || y == 0 || x == w - 1 || y == h - 1 || c[i - w] != T_WALL) return 0;
+    for (k = 0; k < 3; ++k) {
+        uint8_t t = c[side[k]];
+        if (t != T_WALL && t != T_SPIKES && t != T_COIN && t != T_DOT && t != T_TRAMP_DR && t != T_TRAMP_DL &&
+            t != T_TRAMP_UR && t != T_TRAMP_UL)
+            return 0;
+    }
+    for (k = 0; k < 4; ++k)
+        if (c[diag[k]] == T_FISH) return 0;
+    return scan_ok(c, i + 1, 1, w - x - 1, T_CANNON_L, T_BAT_R, T_BAT_L) &&
+           scan_ok(c, i - 1, -1, x, T_CANNON_R, T_BAT_R, T_BAT_L) &&
+           scan_ok(c, i + w, w, h - y - 1, T_BAT_U, T_BAT_D, T_CANNON_D);
+}
+
+/* LevelLoader.AddTiles: the first Enter that is fit stays; every other Enter becomes a Coin. With
+ * none fit (or none at all: two stages), the first fit Coin becomes the Enter. */
+static void pick_enter(uint8_t *c, int w, int h)
+{
+    int i, found = 0;
+    for (i = 0; i < w * h; ++i)
+        if (c[i] == T_ENTER) {
+            if (!found && enter_ok(c, w, h, i % w, i / w)) found = 1;
+            else c[i] = T_COIN;
+        }
+    for (i = 0; !found && i < w * h; ++i)
+        if (c[i] == T_COIN && enter_ok(c, w, h, i % w, i / w)) c[i] = T_ENTER, found = 1;
+}
+
 int color_begin(int level, int stage, uint32_t coins, uint32_t seed)
 {
     const uint8_t *r;
@@ -132,6 +178,7 @@ int color_begin(int level, int stage, uint32_t coins, uint32_t seed)
     w = r[1]; h = r[2];
     /* the records run bottom row first, as the engine (y up): a CannonU's wall is the row before it */
     memcpy(cells, r + 3, (size_t)w * h);
+    pick_enter(cells, w, h);
     n_counted = 0;
     for (i = 0; i < w * h; ++i) n_counted += counted[i] = (uint8_t)paintable(cells[i]);
     memset(painted, 0, sizeof painted);

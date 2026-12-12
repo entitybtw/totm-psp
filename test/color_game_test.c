@@ -101,7 +101,7 @@ static void real(const char *path)
     uint8_t *blob = read_file(path, &size);
     const uint8_t *lv, *pal, *mk;
     const uint8_t *rec;
-    int level, stage, t, stages = 0, wins = 0, bats = 0;
+    int level, stage, t, stages = 0, wins = 0, bats = 0, moved = 0;
     if (!blob) { printf("skip: no %s (make color-data APK=<color xapk>)\n", path); return; }
     lv = entry(blob, size, "levels", &ls);
     pal = entry(blob, size, "palettes", &ps);
@@ -117,6 +117,14 @@ static void real(const char *path)
             int i, coins = 0, dots = 0;
             CHECK(color_begin(level, stage, 0, (uint32_t)(level * 3 + stage + 1)), "%d.%d: begin", level + 1, stage + 1);
             g = color_game();
+            /* AddTiles / TileIsOkForEnter: the start stands on a wall; 21 stages (two with no Enter)
+             * start off the authored Enter, on the first fit Coin */
+            {
+                int cx = tm_cell(g->x), cy = tm_cell(g->y);
+                CHECK(cy > 0 && rec[3 + (cy - 1) * rec[1] + cx] == T_WALL, "%d.%d: start (%d,%d) not on a wall",
+                      level + 1, stage + 1, cx, cy);
+                moved += rec[3 + cy * rec[1] + cx] != T_ENTER;
+            }
             for (i = 0; i < g->w * g->h; ++i) coins += g->tile[i] == T_COIN, dots += g->tile[i] == T_DOT;
             /* a monkey or snake trigger's cell holds a coin too (the TotM rules' stage_triggers) */
             for (i = 0; i < rec[1] * rec[2]; ++i) {
@@ -151,7 +159,8 @@ static void real(const char *path)
             ++stages; wins += color_won();
         }
     CHECK(bats > 0, "no bat cells in the levels");
-    printf("%d levels, %d stages loaded and played; %d won by random moves; %d bat cells\n", color_level_count(), stages, wins, bats);
+    printf("%d levels, %d stages loaded and played; %d won by random moves; %d bat cells; %d starts off the Enter\n", color_level_count(), stages, wins, bats, moved);
+    CHECK(moved == 21, "starts off the authored Enter: %d, not 21", moved);
     free(blob);
 }
 

@@ -51,11 +51,16 @@ typedef struct {
 void hud_draw(const HudState *s);
 int hud_congrats_count(void);
 
-/* t: seconds since the popup opened; left: the share of the revive time left (1 .. 0) */
-/* end: 0 waiting, 1 revived (end_t since), 2 gave up; hide_t: seconds since it began to hide, < 0 not;
- * pressed: the HUD_HIT_* held down (Button_tap), -1 none */
-void hud_draw_revive(double t, int end, double end_t, double hide_t, float left, uint32_t coins, int cost, int can_buy,
-                     int pressed);
+/* the revive popup (PopupReviveController): the time bar shows and runs, and the buttons take
+ * input, HUD_RV_OPEN s after it opened; after a choice it plays the man's Revive_1..8 or
+ * Give_up_1..12 (12 fps) and is gone when the last frame ends */
+#define HUD_RV_OPEN 0.3
+#define HUD_RV_HAPPY (8 / 12.0)
+#define HUD_RV_SAD (12 / 12.0)
+/* t: seconds since the popup opened; end: 0 waiting, 1 revived, 2 gave up, end_t seconds since;
+ * left: the share of the revive time left (1 .. 0); pressed: the HUD_HIT_* held down
+ * (Button_tap), -1 none */
+void hud_draw_revive(double t, int end, double end_t, float left, uint32_t coins, int cost, int can_buy, int pressed);
 /* the port's popups (the TotM port's small popups): settings, credits, the save dialogs */
 enum { HUD_POP_SETTINGS = 1, HUD_POP_CREDITS, HUD_POP_SAVED, HUD_POP_LOAD };
 /* the buttons the popups offer (HudHit.id): the settings popup's row 0 load / save / reset,

@@ -11,7 +11,7 @@
  * then Idle (APK 0x1ccb4b8, Update 0x1cc8dbc); engine ticks at 60 a second */
 #define COLOR_ARRIVE_TICKS 60
 #define COLOR_REVIVE_TIMEOUT 5.0   /* DataManager.get_reviveTimeout: a constant, seconds */
-#define COLOR_REVIVES 1        /* ASSUMPTION (unverified in Color): one revive a stage, as TotM's story */
+#define COLOR_REVIVES 255      /* no limit in 1.10.57 (BtnContinueCoinsPressed only pays); the uint8 cap */
 
 /* the "levels", "palettes" and "masks" data entries (builder/totm_builder/color.py); 0 if any is bad */
 int color_load(const void *levels, unsigned levels_size, const void *palettes, unsigned palettes_size,

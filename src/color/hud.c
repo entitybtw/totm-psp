@@ -115,9 +115,16 @@ static void sprite(const char *name, float x, float y, float sx, float sy, uint3
     float r;
     if (!c || !c->w || a <= 0 || sx <= 0 || sy <= 0) return;
     r = c->res ? (float)c->res : 1.0f;
-    dr_page(c->page);
-    dr_sprite(c->x, c->y, c->w, c->h, snap(x + c->left * sx / r), snap(y + c->top * sy / r), c->w * sx / r,
-              c->h * sy / r, abgr(rgb, a));
+    {
+        /* the columns that land on the screen only: the revive popup's man opens 100 times wide */
+        float l = snap(x + c->left * sx / r), tw = sx / r;
+        int i0 = l < 0 ? (int)floorf(-l / tw) : 0, i1 = (int)ceilf((480 - l) / tw);
+        if (i1 > c->w) i1 = c->w;
+        if (i1 <= i0) return;
+        dr_page(c->page);
+        dr_sprite(c->x + i0, c->y, i1 - i0, c->h, l + i0 * tw, snap(y + c->top * sy / r), (i1 - i0) * tw,
+                  c->h * sy / r, abgr(rgb, a));
+    }
 }
 
 /* a sliced sprite one texel tall, `w` texels wide, its top row at y: its ends (`edge`
@@ -552,59 +559,89 @@ void hud_draw_popup(int which, float dp, int pressed, const HudSettings *s)
     dr_clip(0, 0, 480, 272);
 }
 
-/* timeBar: a frame (Radial_bar's line, 2 texels thick) round the content (half sizes hw, hh),
- * masking a yellow Radial360 fill (origin top, counter-clockwise) of `left`. Drawn as the
- * frame's run from its top centre round to the ray at left * 360 degrees. */
-static void time_frame(float left, float hw, float hh)
+/* timeBar: Radial_bar (12 x 12, Sliced, border 5) round the content (half sizes hw, hh), a
+ * rounded outline 2 texels thick inside the edge, masking a yellow Radial360 fill (origin top,
+ * counter-clockwise) of `left`. A pixel is drawn when the sliced sprite is opaque there and its
+ * centre lies within the filled sweep; runs of drawn pixels go out as one rect. */
+static const unsigned char radial_bar_corner[5] = {0x18, 0x1c, 0x0e, 0x07, 0x03};  /* bit x = col x */
+
+static int radial_bar_cell(int x, int w)   /* sliced index: 0..4 in a border, 5 in the middle */
 {
-    const float th = 2, cx = 240, cy = 136;
-    /* the frame's corners, counter-clockwise on screen from the top centre */
-    static const float px[6] = {0, -1, -1, 1, 1, 0}, py[6] = {-1, -1, 1, 1, -1, -1};
-    const float a = left * 6.2831853f;
-    float dx = -sinf(a), dy = -cosf(a), k, ex, ey;
-    int i;
-    if (left <= 0) return;
-    k = fabsf(dx) * hh > fabsf(dy) * hw ? hw / fabsf(dx) : hh / fabsf(dy);
-    ex = dx * k; ey = dy * k;   /* where the ray at `a` meets the frame */
-    for (i = 0; i < 5; i++) {
-        float x0 = px[i] * hw, y0 = py[i] * hh, x1 = px[i + 1] * hw, y1 = py[i + 1] * hh;
-        float b = i == 4 ? 6.2831853f : atan2f(-x1, -y1);
-        int last;
-        if (b < 0) b += 6.2831853f;
-        last = a < b;
-        if (last) { x1 = ex; y1 = ey; }
-        if (y0 == y1)   /* top or bottom: the line inside the edge */
-            dr_rect(floorf(cx + fminf(x0, x1)), floorf(cy + (y0 < 0 ? y0 : y0 - th)), fabsf(x1 - x0), th, abgr(YELLOW, 1));
-        else            /* left or right */
-            dr_rect(floorf(cx + (x0 < 0 ? x0 : x0 - th)), floorf(cy + fminf(y0, y1)), th, fabsf(y1 - y0), abgr(YELLOW, 1));
-        if (last) break;
-    }
+    return x < 5 ? x : x >= w - 5 ? w - 1 - x : 5;
 }
 
-/* The revive popup as the TotM port runs PopupSaveGame (src/app.c draw_revive), in Color's art
- * and ReviveCanvas's colours (yellow, no box and no dimming: the overlay's Image is clear):
- * the mask rows fade in over 0.3 s, the content slides in from +-200 at 0.36 s over 0.06 s,
- * then the time bar runs round it. Content (VerticalLayoutGroup, middle centre): the man 50
- * tall (Revive_pop at 12 fps; Revive_1..8 on a revive, Give_up_1..12 on a give-up, 1/12 s a
- * key), the header 30 (lblRevive), the coin button 34 (70 x 22, the cost); btnClose (or O)
- * gives up. coinsBlock (YOU HAVE and the wallet) stays over it, as in ReviveCanvas. */
-void hud_draw_revive(double t, int end, double end_t, double hide_t, float left, uint32_t coins, int cost, int can_buy,
-                     int pressed)
+/* a monotone stand-in for atan2(Y, X) in [0, 4) (the "diamond angle") */
+static float diamond(float X, float Y)
+{
+    if (Y >= 0) return X >= 0 ? Y / (X + Y) : 1 - X / (Y - X);
+    return X < 0 ? 2 - Y / (-X - Y) : 3 + X / (X - Y);
+}
+
+static void time_frame(float left, float hw, float hh)
+{
+    const float x0 = floorf(240 - hw), y0 = floorf(136 - hh);
+    const int w = (int)(hw * 2), h = (int)(hh * 2);
+    const float a = left * 6.2831853f, lim = left >= 1 ? 4 : diamond(cosf(a), sinf(a));
+    int x, y, pass;
+    if (left <= 0) return;
+    /* pass 0: the rows of the top and bottom borders, horizontal runs; pass 1: the side
+     * columns between them, vertical runs */
+    for (pass = 0; pass < 2; pass++)
+        for (y = 0; y < (pass ? 4 : h); y++) {
+            int col = pass ? (y < 2 ? y : w - 4 + y) : 0, n = pass ? h - 10 : w, run = -1, i;
+            if (!pass && radial_bar_cell(y, h) == 5) continue;
+            for (i = 0; i <= n; i++) {
+                int px = pass ? col : i, py = pass ? 5 + i : y, on = 0;
+                if (i < n) {
+                    int sx = radial_bar_cell(px, w), sy = radial_bar_cell(py, h);
+                    on = sx == 5 ? sy < 2 : sy == 5 ? sx < 2 : (radial_bar_corner[sy] >> sx) & 1;
+                    /* atan2(-dx, -dy): 0 up, growing toward the left (y grows down) */
+                    if (on) on = diamond(hh - py - 0.5f, hw - px - 0.5f) < lim;
+                }
+                if (on && run < 0) run = i;
+                if (!on && run >= 0) {
+                    if (pass) dr_rect(x0 + col, y0 + 5 + run, 1, i - run, abgr(YELLOW, 1));
+                    else dr_rect(x0 + run, y0 + y, i - run, 1, abgr(YELLOW, 1));
+                    run = -1;
+                }
+            }
+        }
+}
+
+/* PopupReviveController (1.10.57, color-format.md "The revive popup's animation"): the
+ * elements' slide, screen pixels toward the side each comes from (v), at t since the popup
+ * opened, or end_t since the choice. AnimateTransformFrom: from v x the canvas width (_rect,
+ * 480 px), MoveBy -v (width + 5) over 0.2 s easing out, then MoveTo the place over 0.1 s.
+ * AnimateTransformTo: MoveBy -5 v over 0.1 s, then v x the width over 0.3 s easing in. */
+static float rv_slide(double t, int end, double end_t)
+{
+    const float o = 5 * U;
+    float u;
+    if (end) {
+        u = lin(end_t, 0.1, 0.3);
+        return snap(end_t < 0.1 ? -o * (float)(end_t / 0.1) : -o + 480 * u * u);
+    }
+    u = 1 - lin(t, 0, 0.2);
+    return snap(t < 0.2 ? 480 - (480 + o) * (1 - u * u) : -o * (1 - lin(t, 0.2, 0.1)));
+}
+
+/* The revive popup (ReviveCanvas, PopupReviveController), yellow over the overlay's mask rows
+ * (its Image is clear), which appear and go with the popup. Opening: the elements slide in
+ * (rv_slide), coinsBlock and btnClose from the left, lblRevive and the coin button from the
+ * right; the man (image) opens from a line 100 wide and 0.1 tall, ScaleTo 0.9 x 0.1 over
+ * 0.2 s easing out, then to 1 x 1 over 0.1 s, then plays Revive_pop at 12 fps; the time bar
+ * shows and runs from HUD_RV_OPEN. On a choice the time bar goes, the elements slide out and
+ * the man plays Revive_1..8 or Give_up_1..12 at 12 fps; after the last frame the popup is
+ * destroyed at once. Content (VerticalLayoutGroup, middle centre): the man 50 tall, the header
+ * 30 (lblRevive), the coin button 34 (70 x 22, the cost); btnClose (or O) gives up. */
+void hud_draw_revive(double t, int end, double end_t, float left, uint32_t coins, int cost, int can_buy, int pressed)
 {
     const float top = 136 - 124 / 2;   /* the content column, 124 tall round the centre */
-    double k = hide_t >= 0 ? 0.45 - hide_t * 1.5 : t;
-    float dim = (float)(hide_t >= 0 ? 1 - hide_t / 0.3 : t / 0.3), slide, cx, cy;
-    int waiting;
+    float slide = rv_slide(t, end, end_t), sx = 1, sy = 1, cx, cy;
+    int waiting = t >= HUD_RV_OPEN && !end;
     char b[24];
-    dim = dim < 0 ? 0 : dim > 1 ? 1 : dim;
-    if (dim <= 0) return;
-    /* ReviveCanvas's overlay: its Image is clear (black, alpha 0); only its mask's rows
-     * (OverlayMaskController) lie over the stage */
-    stripes(dim, hud_clock);
-    /* no box: ReviveCanvas's content is its elements alone, yellow over the mask rows */
-    if (k < 0.36) return;
-    slide = k < 0.42 ? (float)(200 * (1 - (k - 0.36) / 0.06)) : 0;
-    waiting = k >= 0.45 && hide_t < 0 && !end;
+    if (end && end_t >= (end == 1 ? HUD_RV_HAPPY : HUD_RV_SAD)) return;
+    stripes(1, hud_clock);
     if (waiting) time_frame(left, snap(132 * U / 2), snap(146 * U / 2));   /* timeBar: 132 x 146 units */
     /* btnClose: bottom centre, 38 units up, 32 x 32 units; Close 14 x 14 in #f7ff00 */
     sprite("Close", 240 - slide, ay(0, 38), 1, 1, YELLOW, 1);
@@ -613,13 +650,20 @@ void hud_draw_revive(double t, int end, double end_t, double hide_t, float left,
     text(labels[UI_YOU_HAVE], 240 - slide, ay(0.5f, 94), 8, YELLOW, 1);
     snprintf(b, sizeof b, "%u", (unsigned)coins);
     coin_row(b, 240 - slide, ay(0.5f, 84), YELLOW);
-    /* cell_icon (from the right) */
+    /* cell_icon: image, col #f7ff00 (the art's black stays black) */
     if (end == 1) snprintf(b, sizeof b, "Revive_%d", 1 + (int)(end_t * 12 > 7 ? 7 : end_t * 12));
     else if (end == 2) snprintf(b, sizeof b, "Give_up_%d", 1 + (int)(end_t * 12 > 11 ? 11 : end_t * 12));
-    else snprintf(b, sizeof b, "Revive_pop_%d", 1 + (int)(t * 12) % 5);
-    sprite(b, 240 + slide, top + 5 + 25, 1, 1, YELLOW, 1);   /* image: col #f7ff00, the art's black stays black */
-    /* cell_header (from the left): lblRevive, #f7ff00 */
-    text(labels[UI_REVIVE], 240 - slide, top + 5 + 50 + 15, 16, YELLOW, 1);
+    else snprintf(b, sizeof b, "Revive_pop_%d", t < HUD_RV_OPEN ? 1 : 1 + (int)((t - HUD_RV_OPEN) * 12) % 5);
+    if (!end && t < 0.2) {
+        float u = 1 - lin(t, 0, 0.2);
+        sx = 100 + (0.9f - 100) * (1 - u * u); sy = 0.1f;
+    } else if (!end && t < HUD_RV_OPEN) {
+        float u = lin(t, 0.2, 0.1);
+        sx = 0.9f + 0.1f * u; sy = 0.1f + 0.9f * u;
+    }
+    sprite(b, 240, top + 5 + 25, sx, sy, YELLOW, 1);
+    /* cell_header (from the right): lblRevive, #f7ff00 */
+    text(labels[UI_REVIVE], 240 + slide, top + 5 + 50 + 15, 16, YELLOW, 1);
     /* cell_coins (from the right): btnDontinueCoins, a yellow Button, its label black; dimmed
      * and not a button when the wallet is short */
     snprintf(b, sizeof b, "%d", cost);

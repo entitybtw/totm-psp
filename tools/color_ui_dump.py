@@ -25,6 +25,12 @@ def _component(c):
     return (c.component if hasattr(c, 'component') else c[1]).deref()
 
 
+def _zdeg(q):
+    """a quaternion's turn about z in degrees (UI elements only turn in-plane)"""
+    import math
+    return round(math.degrees(2 * math.atan2(q.z, q.w)), 2)
+
+
 class Dumper:
     def __init__(self, apk):
         import UnityPy
@@ -116,7 +122,8 @@ class Dumper:
                 if kind == 'RectTransform':
                     f = lambda v: f'({v.x:g},{v.y:g})'   # noqa: E731
                     out.append(f'{pad}  . RT a={f(tr.m_AnchorMin)}-{f(tr.m_AnchorMax)} pos={f(tr.m_AnchoredPosition)}'
-                               f' size={f(tr.m_SizeDelta)} piv={f(tr.m_Pivot)} sc={tr.m_LocalScale.x:g}')
+                               f' size={f(tr.m_SizeDelta)} piv={f(tr.m_Pivot)} sc={tr.m_LocalScale.x:g},{tr.m_LocalScale.y:g}'
+                               f' rot={_zdeg(tr.m_LocalRotation):g}')
             elif kind == 'MonoBehaviour':
                 try:
                     mb = ptr.read(check_read=False)

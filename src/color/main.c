@@ -108,6 +108,26 @@ static void play_vol(const char *name, double vol)
     if (c && vol > 0) audio_play_pcm_ex(c->pcm, c->samples, 0x8000, (unsigned)(96 * vol + 0.5));
 }
 
+/* a clip at a pitch (1 = as is): the 22050 Hz step scaled */
+static void play_pitch(const char *name, double pitch)
+{
+    const SfxClip *c = clip(name);
+    if (c) audio_play_pcm_ex(c->pcm, c->samples, (unsigned)(0x8000 * pitch + 0.5), 96);
+}
+
+/* PlayerController's coin pitch run, as the TotM port's pickup_pitch (src/app.c): each coin adds
+ * 0.02 to the pitch before playing and restarts a 0.1 s timer; when it runs out the pitch goes
+ * back to 1, so a quick chain of coins rises into one long sound */
+static double coin_pitch(const tm_game *g)
+{
+    static float pitch = 1;
+    static uint32_t last;
+    if (g->tick < last || g->tick - last >= 6) pitch = 1;   /* 0.1 s = 6 steps; a new run */
+    pitch += 0.02f;
+    last = g->tick;
+    return pitch;
+}
+
 static void on_sound(const tm_game *g, int snd, int32_t x, int32_t y)
 {
     static const char *const names[TS_PW_NONE + 1] = {
@@ -124,18 +144,17 @@ static void on_sound(const tm_game *g, int snd, int32_t x, int32_t y)
      * the volume the ones near the player set (fish_vol: 1 - d^2 / 2.25 within 1.5 units), so a
      * stage without fishes, or with them far off, stays silent (as the TotM port's app_tm_sound) */
     if (snd == TS_FISH_ATTACK || snd == TS_FISH_OFF) { play_vol(names[snd], g->fish_vol / 255.0); return; }
+    if (snd == TS_COIN) { play_pitch(names[snd], coin_pitch(g)); return; }
     if (snd > 0 && snd <= TS_PW_NONE) play(names[snd]);
 }
 
 /* ---- the screen */
 static double ui_clock;                           /* seconds since boot */
 static double stage_time, won_time, dead_time;   /* seconds on the stage, since the win, since the death */
-/* the revive popup's end (TotM's draw_revive rv_end): 0 waiting, 1 revived, 2 gave up; seconds since */
+/* the revive popup's end (PopupReviveController.ProcessGameSaving): 0 waiting, 1 revived, 2 gave
+ * up; seconds since */
 static int rv_end;
 static double rv_end_t;
-#define RV_HAPPY_HOLD 0.6   /* SaveGameController: hide 0.6 s after Save, 1 s after Close */
-#define RV_SAD_HOLD 1.0
-#define RV_HIDE 0.3
 static double logo_t = -1, start_t = -1;         /* the game logo (ProcessFirsRun), the first move (ActivateStage) */
 static int congrats;                             /* the completed level's congratulation */
 /* the screen overlay: fading in (1) to run `then` at black, or out (-1) of a new stage, or idle (0) */
@@ -163,10 +182,10 @@ static int can_revive(void)
     return color_revives_left() > 0 && color_game()->p.coins >= COLOR_REVIVE_COST;
 }
 
-/* the time bar drains over reviveTimeout once the popup is open (0.45 s after it began) */
+/* the time bar drains over reviveTimeout from ActivateTimer (HUD_RV_OPEN after the popup opened) */
 static float revive_left(void)
 {
-    double left = 1.0 - (dead_time - DEATH_PAUSE - 0.45) / COLOR_REVIVE_TIMEOUT;
+    double left = 1.0 - (dead_time - DEATH_PAUSE - HUD_RV_OPEN) / COLOR_REVIVE_TIMEOUT;
     return left < 0 ? 0.0f : left > 1 ? 1.0f : (float)left;
 }
 
@@ -210,9 +229,7 @@ static void draw(void)
     h.congrats = congrats;
     hud_draw(&h);
     if (color_dead() && dead_time >= DEATH_PAUSE)
-        hud_draw_revive(dead_time - DEATH_PAUSE, rv_end, rv_end_t,
-                        !rv_end ? -1 : rv_end_t - (rv_end == 1 ? RV_HAPPY_HOLD : RV_SAD_HOLD), revive_left(),
-                        g->p.coins, COLOR_REVIVE_COST, can_revive(), nav_pressed());
+        hud_draw_revive(dead_time - DEATH_PAUSE, rv_end, rv_end_t, revive_left(), g->p.coins, COLOR_REVIVE_COST, can_revive(), nav_pressed());
     {
         HudSettings hs = {save_music, save_sound, save_fps60};
         if (pop) hud_draw_popup(pop, (float)pop_dp, nav_pressed(), &hs);
@@ -227,7 +244,7 @@ static void draw(void)
 #endif
     }
 #ifdef COLOR_BOOT_TEST
-    if (test_overlay == 1) hud_draw_revive(0.5, 0, 0, -1, 0.7f, g->p.coins, COLOR_REVIVE_COST, 1, -1),
+    if (test_overlay == 1) hud_draw_revive(0.5, 0, 0, 0.7f, g->p.coins, COLOR_REVIVE_COST, 1, -1),
                            hud_draw_cursor(0, 0, HUD_HIT_REVIVE);
     if (test_overlay == 2) {
         h.won_t = 1.6; h.lit = 3; h.lit_t = 0.1;
@@ -567,18 +584,17 @@ int main(int argc, char *argv[])
             pop_open(HUD_POP_SETTINGS);
             nav_reset();
         } else if (color_dead()) {
-            /* the revive popup (TotM's PopupSaveGame): the coin button revives; btnClose, O or the time
-             * running out gives up; the man's animation plays, the popup hides, then the revive or
-             * the level again. The buttons take the pad's pointer (nav_input) */
+            /* the revive popup (PopupReviveController): the coin button revives; btnClose, O or the
+             * time running out gives up; the man's animation plays, then the popup is destroyed
+             * (ClosePopup, no sound) and the revive or the level again follows. The buttons take
+             * the pad's pointer (nav_input) */
             double was = dead_time, rt;
             dead_time += dt;
             rt = dead_time - DEATH_PAUSE;
             color_step(dt, -1);   /* the death animation runs on */
             if (rv_end) {
-                double hold = rv_end == 1 ? RV_HAPPY_HOLD : RV_SAD_HOLD, prev = rv_end_t;
                 rv_end_t += dt;
-                if (prev < hold && rv_end_t >= hold) play("PopUp");   /* the hide */
-                if (rv_end_t >= hold + RV_HIDE) {
+                if (rv_end_t >= (rv_end == 1 ? HUD_RV_HAPPY : HUD_RV_SAD)) {
                     if (rv_end == 1) {
                         play("Revive");   /* PlayerController.Resurrect: reviveAudio */
                         color_revive();
@@ -588,10 +604,10 @@ int main(int argc, char *argv[])
                     }
                 }
             } else if (rt < 0) {
-            } else if (was - DEATH_PAUSE < 0.3 && rt >= 0.3) {
-                play("PopUp");   /* PlayPopupSound as the popup opens */
+            } else if (was < DEATH_PAUSE) {
+                play("PopUp");   /* Initialize: popupAudio as the popup opens */
                 nav_reset();
-            } else if (rt >= 0.45) {
+            } else if (rt >= HUD_RV_OPEN) {
                 int click = nav_input(&pad, down, held, dt);
                 if (click == HUD_HIT_REVIVE && can_revive()) {
                     play("Rescue_yes");

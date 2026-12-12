@@ -65,6 +65,24 @@ is painted (see Behaviour, to confirm in code).
 
 ## Code (Assembly-CSharp, 420 types)
 
+Player start (`LevelLoader.AddTiles` 0x1cbe658, `TileIsOkForEnter`
+0x1cbe258, read 2026-12-12): rows are scanned from the bottom; the start is
+the first Enter, else the first Coin, whose cell has a wall directly above.
+21 stages start away from the authored Enter this way (two have none).
+
+Object placement (`LevelLoader.AddOthersTiles` 0x1cc1a7c, read 2026-12-12):
+every object comes from `GameObjectsPool` and is put at the same spot,
+`(origin.x + cell * x, origin.y + cell * row, 0)` (fields +0x11c/+0x120/+0x118),
+so no object type has its own offset. Per type only the prefab and its
+direction field differ: trampolines 56/57/68/69 (+0x90 = DR/DL/UR/UL vector),
+cannons 73/74/85/97 (direction byte; also offered to `RotorController.AddTile`
+when the cell is in a rotor zone, none in Color), bats 76/77/88/89 (+0xa4
+direction; the cell then becomes Dot 31 and is read again), fish 102, timer
+wall 121. Trampolines, timer walls, coins and bats add to `stageDotsAll`, as
+`paintable()` in `src/color/game.c` already has. The `InvertSectionLines`
+step of `ProcessTiles` never runs in Color: its only caller
+(`GameController.GenerateStage`) passes zero flags.
+
 Same studio codebase as TotM: `GameController`, `LevelLoader`,
 `PlayerController`, `GameObjectsPool`, and controllers for every object
 (`CannonController`, `BatController`, `FishController`, `SnakeController`,
@@ -180,6 +198,49 @@ be English, set on UI prefabs (to confirm when reading UI objects).
   `premiumModeEnabled` (subscription), then `masks[activeLevel % 14]`.
   `get_newMasksReward` = 13 is only shown in the subscription feature list.
   `PopupShopController` sells coin packs, no-ads and the subscription only.
+- No revive limit (read 2026-12-12): `GameController.ShowSaveDialog` calls
+  `GameStateController.ShowSaveDialog` on every death (unless the stage's dots
+  are all collected, then `CompleteLevel`), which opens the popup without a
+  check. `PopupReviveController.BtnContinueCoinsPressed` calls
+  `DataManager.ChangeCoinsCountBy(-cost)` (cost: remote config `+0x90`); on
+  success it bumps `revivesLevelSoft` / `revivesStageSoft` (statistics only,
+  read back by `CompleteLevel` / `ResetActiveStageWithReason`) and calls
+  `ProcessGameSaving(1)`; on failure it opens the shop or an offer (dropped).
+  So `COLOR_REVIVES` is 255, the cap of the shared uint8 counter.
+
+## The revive popup's animation (arm64 1.10.57, read 2026-12-12)
+
+`PopupReviveController` fields from 0x28: progressBar, lblCoinsValue, image,
+timeBar, btnContinue, btnCoins, btnCoinsText, coinsBlock (0x60),
+headerTransform, btnContinueVideoTransform, btnContinueCoinsTransform,
+btnCloseTransform (0x80), the three sprite lists, the three clips, _saveTimeout
+(0xb8), _saveTime, _saveGameActivated, _rect (0xc4, the popup's rect; width at
+0xcc). `HM.Easing` is {ease byte, graph byte, rate float};
+`Animator2D.ProgressFactorWithTime` with graph 0: ease 1 = 1 - (1 - t)^rate,
+ease 2 = t^rate, 0 linear. Every tween below has rate 2.
+
+- `Initialize` plays popupAudio (PopUp) and starts, all at once:
+  image `SetScale(100, 0.1, 1)`, `ScaleTo(0.9, 0.1)` 0.2 s ease 1,
+  `ScaleTo(Vector3.one)` 0.1 s linear, then `ActivateImage` (the idle
+  Revive_pop frames at 12 fps); `AnimateTransformFrom` for coinsBlock
+  (Vector2.left, its action `ActivateTimer`), lblRevive (right), the video
+  button (left; not ported), the coin button (right), btnClose (left).
+- `AnimateTransformFrom(rt, v)`: `AddPosition(v * width)`, `MoveBy(-v *
+  (width + 5))` 0.2 s ease 1, the action, `MoveTo` the anchored position
+  0.1 s linear. So the timer starts 0.3 s after the popup opens.
+- `Update`: only while timeBar is active, `_saveTime -= dt`, fill =
+  `_saveTime / _saveTimeout`; at 0 it calls the vtable slot 0x188 (by layout
+  `BtnClosePressed`), i.e. `ProcessGameSaving(false)` with its exitAudio.
+- `ProcessGameSaving(saved)`: timeBar off, `AnimateClosing`, the image's
+  `SpriteAnimationController.ResetAnimationWithFrames(happy or sad,
+  ClosePopup)`, saveAudio (Rescue_yes) or exitAudio (Rescue_no).
+- `AnimateClosing` -> `AnimateTransformTo(rt, v)` with the same directions:
+  `MoveBy(-5 v)` 0.1 s linear, `MoveBy(v * width)` 0.3 s ease 2. The image
+  is not moved or scaled.
+- `SpriteAnimationController.Update` calls the complete action once the last
+  frame has had its 1/12 s: Revive_1..8 ends at 8/12 s, Give_up_1..12 at 1 s.
+  `ClosePopup` raises OnPopupReviveClosed(saved) and `PopupController.
+  BtnClosePressed` destroys the popup at once (no sound, no fade of the mask).
 
 ## Not ported: ads, purchases, subscription (decided 2026-12-06)
 
