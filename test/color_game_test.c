@@ -1,0 +1,164 @@
+/* Color stage rules (src/color/game.c) on the host.
+ *
+ *   color-game-test [COLOR.DAT]
+ *
+ * 1. A hand-made 7x3 stage: a corridor of dots from the entrance; one move
+ *    right paints every cell and wins; nothing is won before that.
+ * 2. With the user's COLOR.DAT (made by `make color-data`, never committed):
+ *    every stage of every level loads, has paintable cells and 3..5 coins
+ *    (fewer only if it has fewer dots; trigger cells' coins aside), and plays 20 s of random moves under
+ *    ASan/UBSan without a memory error. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "color/game.h"
+
+static int fails;
+#define CHECK(c, ...) do { if (!(c)) { printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); ++fails; } } while (0)
+
+static uint8_t *read_file(const char *path, unsigned *size)
+{
+    FILE *f = fopen(path, "rb");
+    uint8_t *b;
+    long n;
+    if (!f) return 0;
+    fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET);
+    b = malloc((size_t)n);
+    if (fread(b, 1, (size_t)n, f) != (size_t)n) { free(b); b = 0; }
+    fclose(f);
+    *size = (unsigned)n;
+    return b;
+}
+
+/* a TOTMDAT1 entry: char name[24], u32 offset, u32 size */
+static const uint8_t *entry(const uint8_t *blob, unsigned size, const char *name, unsigned *len)
+{
+    uint32_t n, i;
+    if (size < 12 || memcmp(blob, "TOTMDAT1", 8)) return 0;
+    memcpy(&n, blob + 8, 4);
+    for (i = 0; i < n && 12 + (i + 1) * 32 <= size; ++i) {
+        const uint8_t *e = blob + 12 + i * 32;
+        uint32_t off, sz;
+        if (strncmp((const char *)e, name, 24)) continue;
+        memcpy(&off, e + 24, 4); memcpy(&sz, e + 28, 4);
+        if (off > size || sz > size - off) return 0;
+        *len = sz;
+        return blob + off;
+    }
+    return 0;
+}
+
+static void le32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24); }
+
+static void synthetic(void)
+{
+    /* three stages of the same corridor (one level), rows top first:
+     *   W W W W W W W
+     *   W E . . . . W
+     *   W W W W W W W */
+    static uint8_t lv[3 * (3 + 21)], pal[8 + 13 * 8 + 12], mk[8 + 24 + 4];
+    static const uint8_t rows[21] = {3, 3, 3, 3, 3, 3, 3,  3, 1, 31, 31, 31, 31, 3,  3, 3, 3, 3, 3, 3, 3};
+    int s, t;
+    for (s = 0; s < 3; ++s) {
+        uint8_t *r = lv + s * 24;
+        r[0] = 0; r[1] = 7; r[2] = 3;
+        memcpy(r + 3, rows, 21);
+    }
+    memcpy(pal, "CPAL", 4); le32(pal + 4, 13);
+    for (s = 0; s < 13; ++s) le32(pal + 8 + s * 8, 0xff0000ffu), le32(pal + 12 + s * 8, 0xff00ff00u);
+    memcpy(mk, "CMSK", 4); le32(mk + 4, 1);
+    for (s = 0; s < 5; ++s) le32(mk + 8 + s * 4, 1);
+    le32(mk + 28, 1); mk[32] = 'X';
+    CHECK(color_load(lv, sizeof lv, pal, sizeof pal, mk, sizeof mk), "synthetic data rejected");
+    CHECK(color_level_count() == 1, "levels %d", color_level_count());
+    CHECK(color_begin(0, 0, 100, 7), "begin");
+    CHECK(color_paintable() == 5, "paintable %d", color_paintable());   /* the entry cell counts too */
+    CHECK(color_paint_rgb() == 0xff0000, "paint rgb %06x", color_paint_rgb());
+    CHECK(color_game()->pstate == ST_ARRIVE, "not arriving at the start");
+    for (t = 0; t < 120; ++t) color_step(1 / 60.0, -1);
+    CHECK(color_game()->pstate == ST_IDLE, "still arriving after 2 s: %d", color_game()->pstate);
+    CHECK(!color_won(), "won without moving");
+    color_step(1 / 60.0, 1);
+    for (t = 0; t < 120 && !color_won(); ++t) color_step(1 / 60.0, -1);
+    CHECK(color_won(), "not won after the run right: %d / %d painted", color_painted(), color_paintable());
+    CHECK(!color_dead(), "dead");
+    /* AddExitEffects: the player stops where the last cell was painted and stays there */
+    {
+        int32_t wx = color_game()->x, wy = color_game()->y;
+        CHECK(!color_game()->dx && !color_game()->dy, "won: still moving");
+        for (t = 0; t < 60; ++t) color_step(1 / 60.0, -1);
+        CHECK(color_won() && color_game()->x == wx && color_game()->y == wy, "won: the player moved on");
+    }
+    {
+        uint8_t bad[3] = {0, 7, 3};
+        CHECK(!color_load(bad, sizeof bad, pal, sizeof pal, mk, sizeof mk), "truncated levels accepted");
+    }
+}
+
+static void real(const char *path)
+{
+    unsigned size, ls, ps, ms;
+    uint8_t *blob = read_file(path, &size);
+    const uint8_t *lv, *pal, *mk;
+    const uint8_t *rec;
+    int level, stage, t, stages = 0, wins = 0, bats = 0;
+    if (!blob) { printf("skip: no %s (make color-data APK=<color xapk>)\n", path); return; }
+    lv = entry(blob, size, "levels", &ls);
+    pal = entry(blob, size, "palettes", &ps);
+    mk = entry(blob, size, "masks", &ms);
+    CHECK(lv && pal && mk, "entries missing");
+    if (!lv || !pal || !mk) return;
+    CHECK(color_load(lv, ls, pal, ps, mk, ms), "COLOR.DAT rejected");
+    srand(1);
+    rec = lv;
+    for (level = 0; level < color_level_count(); ++level)
+        for (stage = 0; stage < 3; ++stage) {
+            const tm_game *g;
+            int i, coins = 0, dots = 0;
+            CHECK(color_begin(level, stage, 0, (uint32_t)(level * 3 + stage + 1)), "%d.%d: begin", level + 1, stage + 1);
+            g = color_game();
+            for (i = 0; i < g->w * g->h; ++i) coins += g->tile[i] == T_COIN, dots += g->tile[i] == T_DOT;
+            /* a monkey or snake trigger's cell holds a coin too (the TotM rules' stage_triggers) */
+            for (i = 0; i < rec[1] * rec[2]; ++i) {
+                uint8_t c = rec[3 + i];
+                /* AddOthersTiles: a bat's cell turns to a Dot, floor to paint */
+                if (c == T_BAT_R || c == T_BAT_L || c == T_BAT_U || c == T_BAT_D)
+                    CHECK(g->tile[i] == T_DOT || g->tile[i] == T_COIN, "%d.%d: bat cell %d is tile %d",
+                          level + 1, stage + 1, i, g->tile[i]);
+                if (c == T_BAT_R || c == T_BAT_L || c == T_BAT_U || c == T_BAT_D) ++bats;
+                coins -= (c >= T_MONKEYS && c <= T_MONKEYS + 2) || (c >= T_SNAKE_ENTER && c < T_SNAKE_ENTER + 72 && (c - T_SNAKE_ENTER) % 12 == 2);
+            }
+            rec += 3 + rec[1] * rec[2];
+            CHECK(color_paintable() > 0, "%d.%d: nothing to paint", level + 1, stage + 1);
+            {
+                /* the first press works: every direction without a wall next to the start moves the mask */
+                static const int d[4][2] = {{-1, 0}, {1, 0}, {0, 1}, {0, -1}};
+                int k, cx = tm_cell(g->x), cy = tm_cell(g->y);
+                for (k = 0; k < 4; ++k) {
+                    if (tm_solid(g, cx + d[k][0], cy + d[k][1])) continue;
+                    color_begin(level, stage, 0, (uint32_t)(level * 3 + stage + 1));
+                    for (t = 0; t < 30; ++t) color_step(1 / 60.0, -1);   /* the arrival */
+                    color_step(1 / 60.0, k);
+                    for (t = 0; t < 10; ++t) color_step(1 / 60.0, -1);
+                    CHECK(tm_cell(g->x) != cx || tm_cell(g->y) != cy || color_dead(),
+                          "%d.%d: the first press %d does not move", level + 1, stage + 1, k);
+                }
+                color_begin(level, stage, 0, (uint32_t)(level * 3 + stage + 1));
+            }
+            CHECK((coins >= 3 && coins <= 5) || (coins < 3 && !dots), "%d.%d: %d coins", level + 1, stage + 1, coins);
+            for (t = 0; t < 1200 && !color_won() && !color_dead(); ++t)
+                color_step(1 / 60.0, t % 20 ? -1 : rand() % 4);
+            ++stages; wins += color_won();
+        }
+    CHECK(bats > 0, "no bat cells in the levels");
+    printf("%d levels, %d stages loaded and played; %d won by random moves; %d bat cells\n", color_level_count(), stages, wins, bats);
+    free(blob);
+}
+
+int main(int argc, char **argv)
+{
+    synthetic();
+    real(argc > 1 ? argv[1] : "build/color/COLOR.DAT");
+    printf(fails ? "color-game-test: %d FAILED\n" : "color-game-test: ok\n", fails);
+    return fails != 0;
+}

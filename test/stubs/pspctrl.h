@@ -1,0 +1,7 @@
+#ifndef TEST_PSPCTRL_H
+#define TEST_PSPCTRL_H
+#define PSP_CTRL_LEFT  0x0080
+#define PSP_CTRL_RIGHT 0x0020
+#define PSP_CTRL_UP    0x0010
+#define PSP_CTRL_DOWN  0x0040
+#endif

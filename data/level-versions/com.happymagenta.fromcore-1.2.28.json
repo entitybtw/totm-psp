@@ -1,0 +1,712 @@
+{
+ "source": "tomb-of-the-mask-1-2-28.apk",
+ "package": "com.happymagenta.fromcore",
+ "versionName": "1.2.28",
+ "versionCode": 29,
+ "metadata_version": 24,
+ "level_blob": "stages",
+ "enum_LevelTileType": {
+  "None": 0,
+  "Enter": 1,
+  "Exit": 2,
+  "Wall": 3,
+  "WallEmpty": 5,
+  "Star": 4,
+  "BonusDoor": 6,
+  "Ice": 7,
+  "Spikes": 8,
+  "MSpikes": 98,
+  "Coin": 19,
+  "Dot": 31,
+  "ZoneExit": 43,
+  "Fish": 102,
+  "PortalH1": 49,
+  "PortalH2": 50,
+  "PortalH3": 51,
+  "PortalH4": 52,
+  "PortalH5": 53,
+  "PortalH6": 54,
+  "PortalH7": 55,
+  "PortalV1": 61,
+  "PortalV2": 62,
+  "PortalV3": 63,
+  "PortalV4": 64,
+  "PortalV5": 65,
+  "PortalV6": 66,
+  "PortalV7": 67,
+  "TramplinUL": 69,
+  "TramplinUR": 68,
+  "TramplinDL": 57,
+  "TramplinDR": 56,
+  "CannonRight": 74,
+  "CannonLeft": 73,
+  "CannonUp": 85,
+  "CannonDown": 97,
+  "BatRight": 76,
+  "BatLeft": 77,
+  "BatUp": 88,
+  "BatDown": 89,
+  "PlatformRight": 78,
+  "PlatformLeft": 79,
+  "PlatformUp": 90,
+  "PlatformDown": 91,
+  "BonusWall": 114,
+  "BonusTeethRight": 113,
+  "BonusTeethLeft": 115,
+  "CloseBrick": 12,
+  "LightBall1": 24,
+  "LightBall2": 36,
+  "LightBall3": 48,
+  "LightBall4": 60,
+  "LightBall5": 72,
+  "LightBall6": 84,
+  "LightBallTrigger1": 23,
+  "LightBallTrigger2": 35,
+  "LightBallTrigger3": 47,
+  "LightBallTrigger4": 59,
+  "LightBallTrigger5": 71,
+  "LightBallTrigger6": 83,
+  "MonkeysTrigger1": 13,
+  "MonkeysTrigger2": 14,
+  "MonkeysTrigger3": 15,
+  "SnakeEnter1": 80,
+  "SnakeEnter2": 92,
+  "SnakeEnter3": 104,
+  "SnakeEnter4": 116,
+  "SnakeEnter5": 128,
+  "SnakeEnter6": 140,
+  "SnakeExit1": 81,
+  "SnakeExit2": 93,
+  "SnakeExit3": 105,
+  "SnakeExit4": 117,
+  "SnakeExit5": 129,
+  "SnakeExit6": 141,
+  "SnakeTrigger1": 82,
+  "SnakeTrigger2": 94,
+  "SnakeTrigger3": 106,
+  "SnakeTrigger4": 118,
+  "SnakeTrigger5": 130,
+  "SnakeTrigger6": 142,
+  "PowerupCoinAddict": 145,
+  "PowerupFreeze": 146,
+  "PowerupMagnet": 147,
+  "PowerupScoreBoost": 148,
+  "RotationCW": 109,
+  "RotationCCW": 110,
+  "TimerWall": 121,
+  "Player": 255
+ },
+ "enum_names_not_in_runtime": [],
+ "remap_to_runtime": {},
+ "levels": 300,
+ "flags": {
+  "0": 292,
+  "13": 4,
+  "16": 2,
+  "10": 1,
+  "20": 1
+ },
+ "max_w": 67,
+ "max_h": 83,
+ "max_cells": 3038,
+ "tiles": [
+  {
+   "value": 0,
+   "name": "None",
+   "runtime_value": 0,
+   "cells": 17237,
+   "levels": 300
+  },
+  {
+   "value": 1,
+   "name": "Enter",
+   "runtime_value": 1,
+   "cells": 300,
+   "levels": 300
+  },
+  {
+   "value": 2,
+   "name": "Exit",
+   "runtime_value": 2,
+   "cells": 300,
+   "levels": 300
+  },
+  {
+   "value": 3,
+   "name": "Wall",
+   "runtime_value": 3,
+   "cells": 189740,
+   "levels": 300
+  },
+  {
+   "value": 4,
+   "name": "Star",
+   "runtime_value": 4,
+   "cells": 902,
+   "levels": 300
+  },
+  {
+   "value": 7,
+   "name": "Ice",
+   "runtime_value": 7,
+   "cells": 120,
+   "levels": 11
+  },
+  {
+   "value": 8,
+   "name": "Spikes",
+   "runtime_value": 8,
+   "cells": 2724,
+   "levels": 144
+  },
+  {
+   "value": 12,
+   "name": "CloseBrick",
+   "runtime_value": 12,
+   "cells": 40,
+   "levels": 23
+  },
+  {
+   "value": 13,
+   "name": "MonkeysTrigger1",
+   "runtime_value": 13,
+   "cells": 8,
+   "levels": 8
+  },
+  {
+   "value": 14,
+   "name": "MonkeysTrigger2",
+   "runtime_value": 14,
+   "cells": 31,
+   "levels": 24
+  },
+  {
+   "value": 15,
+   "name": "MonkeysTrigger3",
+   "runtime_value": 15,
+   "cells": 18,
+   "levels": 16
+  },
+  {
+   "value": 16,
+   "name": null,
+   "runtime_value": 16,
+   "cells": 28,
+   "levels": 1
+  },
+  {
+   "value": 17,
+   "name": null,
+   "runtime_value": 17,
+   "cells": 77,
+   "levels": 1
+  },
+  {
+   "value": 18,
+   "name": null,
+   "runtime_value": 18,
+   "cells": 1,
+   "levels": 1
+  },
+  {
+   "value": 19,
+   "name": "Coin",
+   "runtime_value": 19,
+   "cells": 52750,
+   "levels": 300
+  },
+  {
+   "value": 23,
+   "name": "LightBallTrigger1",
+   "runtime_value": 23,
+   "cells": 23,
+   "levels": 23
+  },
+  {
+   "value": 24,
+   "name": "LightBall1",
+   "runtime_value": 24,
+   "cells": 23,
+   "levels": 23
+  },
+  {
+   "value": 25,
+   "name": null,
+   "runtime_value": 25,
+   "cells": 6,
+   "levels": 1
+  },
+  {
+   "value": 27,
+   "name": null,
+   "runtime_value": 27,
+   "cells": 1,
+   "levels": 1
+  },
+  {
+   "value": 35,
+   "name": "LightBallTrigger2",
+   "runtime_value": 35,
+   "cells": 7,
+   "levels": 7
+  },
+  {
+   "value": 36,
+   "name": "LightBall2",
+   "runtime_value": 36,
+   "cells": 7,
+   "levels": 7
+  },
+  {
+   "value": 47,
+   "name": "LightBallTrigger3",
+   "runtime_value": 47,
+   "cells": 5,
+   "levels": 5
+  },
+  {
+   "value": 48,
+   "name": "LightBall3",
+   "runtime_value": 48,
+   "cells": 5,
+   "levels": 5
+  },
+  {
+   "value": 49,
+   "name": "PortalH1",
+   "runtime_value": 49,
+   "cells": 83,
+   "levels": 43
+  },
+  {
+   "value": 50,
+   "name": "PortalH2",
+   "runtime_value": 50,
+   "cells": 42,
+   "levels": 21
+  },
+  {
+   "value": 51,
+   "name": "PortalH3",
+   "runtime_value": 51,
+   "cells": 28,
+   "levels": 14
+  },
+  {
+   "value": 52,
+   "name": "PortalH4",
+   "runtime_value": 52,
+   "cells": 14,
+   "levels": 7
+  },
+  {
+   "value": 53,
+   "name": "PortalH5",
+   "runtime_value": 53,
+   "cells": 10,
+   "levels": 5
+  },
+  {
+   "value": 54,
+   "name": "PortalH6",
+   "runtime_value": 54,
+   "cells": 6,
+   "levels": 3
+  },
+  {
+   "value": 55,
+   "name": "PortalH7",
+   "runtime_value": 55,
+   "cells": 10,
+   "levels": 5
+  },
+  {
+   "value": 56,
+   "name": "TramplinDR",
+   "runtime_value": 56,
+   "cells": 257,
+   "levels": 63
+  },
+  {
+   "value": 57,
+   "name": "TramplinDL",
+   "runtime_value": 57,
+   "cells": 226,
+   "levels": 58
+  },
+  {
+   "value": 61,
+   "name": "PortalV1",
+   "runtime_value": 61,
+   "cells": 91,
+   "levels": 47
+  },
+  {
+   "value": 62,
+   "name": "PortalV2",
+   "runtime_value": 62,
+   "cells": 52,
+   "levels": 26
+  },
+  {
+   "value": 63,
+   "name": "PortalV3",
+   "runtime_value": 63,
+   "cells": 30,
+   "levels": 15
+  },
+  {
+   "value": 64,
+   "name": "PortalV4",
+   "runtime_value": 64,
+   "cells": 28,
+   "levels": 14
+  },
+  {
+   "value": 65,
+   "name": "PortalV5",
+   "runtime_value": 65,
+   "cells": 14,
+   "levels": 7
+  },
+  {
+   "value": 66,
+   "name": "PortalV6",
+   "runtime_value": 66,
+   "cells": 8,
+   "levels": 4
+  },
+  {
+   "value": 67,
+   "name": "PortalV7",
+   "runtime_value": 67,
+   "cells": 4,
+   "levels": 2
+  },
+  {
+   "value": 68,
+   "name": "TramplinUR",
+   "runtime_value": 68,
+   "cells": 236,
+   "levels": 60
+  },
+  {
+   "value": 69,
+   "name": "TramplinUL",
+   "runtime_value": 69,
+   "cells": 250,
+   "levels": 62
+  },
+  {
+   "value": 73,
+   "name": "CannonLeft",
+   "runtime_value": 73,
+   "cells": 306,
+   "levels": 128
+  },
+  {
+   "value": 74,
+   "name": "CannonRight",
+   "runtime_value": 74,
+   "cells": 270,
+   "levels": 131
+  },
+  {
+   "value": 76,
+   "name": "BatRight",
+   "runtime_value": 76,
+   "cells": 103,
+   "levels": 54
+  },
+  {
+   "value": 77,
+   "name": "BatLeft",
+   "runtime_value": 77,
+   "cells": 117,
+   "levels": 60
+  },
+  {
+   "value": 78,
+   "name": "PlatformRight",
+   "runtime_value": 78,
+   "cells": 46,
+   "levels": 19
+  },
+  {
+   "value": 79,
+   "name": "PlatformLeft",
+   "runtime_value": 79,
+   "cells": 29,
+   "levels": 15
+  },
+  {
+   "value": 80,
+   "name": "SnakeEnter1",
+   "runtime_value": 80,
+   "cells": 50,
+   "levels": 50
+  },
+  {
+   "value": 81,
+   "name": "SnakeExit1",
+   "runtime_value": 81,
+   "cells": 50,
+   "levels": 50
+  },
+  {
+   "value": 82,
+   "name": "SnakeTrigger1",
+   "runtime_value": 82,
+   "cells": 50,
+   "levels": 50
+  },
+  {
+   "value": 85,
+   "name": "CannonUp",
+   "runtime_value": 85,
+   "cells": 218,
+   "levels": 119
+  },
+  {
+   "value": 88,
+   "name": "BatUp",
+   "runtime_value": 88,
+   "cells": 93,
+   "levels": 53
+  },
+  {
+   "value": 89,
+   "name": "BatDown",
+   "runtime_value": 89,
+   "cells": 99,
+   "levels": 60
+  },
+  {
+   "value": 90,
+   "name": "PlatformUp",
+   "runtime_value": 90,
+   "cells": 38,
+   "levels": 15
+  },
+  {
+   "value": 91,
+   "name": "PlatformDown",
+   "runtime_value": 91,
+   "cells": 21,
+   "levels": 11
+  },
+  {
+   "value": 92,
+   "name": "SnakeEnter2",
+   "runtime_value": 92,
+   "cells": 14,
+   "levels": 14
+  },
+  {
+   "value": 93,
+   "name": "SnakeExit2",
+   "runtime_value": 93,
+   "cells": 14,
+   "levels": 14
+  },
+  {
+   "value": 94,
+   "name": "SnakeTrigger2",
+   "runtime_value": 94,
+   "cells": 14,
+   "levels": 14
+  },
+  {
+   "value": 97,
+   "name": "CannonDown",
+   "runtime_value": 97,
+   "cells": 269,
+   "levels": 134
+  },
+  {
+   "value": 98,
+   "name": "MSpikes",
+   "runtime_value": 98,
+   "cells": 1957,
+   "levels": 215
+  },
+  {
+   "value": 102,
+   "name": "Fish",
+   "runtime_value": 102,
+   "cells": 149,
+   "levels": 82
+  },
+  {
+   "value": 104,
+   "name": "SnakeEnter3",
+   "runtime_value": 104,
+   "cells": 5,
+   "levels": 5
+  },
+  {
+   "value": 105,
+   "name": "SnakeExit3",
+   "runtime_value": 105,
+   "cells": 5,
+   "levels": 5
+  },
+  {
+   "value": 106,
+   "name": "SnakeTrigger3",
+   "runtime_value": 106,
+   "cells": 5,
+   "levels": 5
+  },
+  {
+   "value": 109,
+   "name": "RotationCW",
+   "runtime_value": 109,
+   "cells": 30,
+   "levels": 17
+  },
+  {
+   "value": 110,
+   "name": "RotationCCW",
+   "runtime_value": 110,
+   "cells": 29,
+   "levels": 19
+  },
+  {
+   "value": 116,
+   "name": "SnakeEnter4",
+   "runtime_value": 116,
+   "cells": 3,
+   "levels": 3
+  },
+  {
+   "value": 117,
+   "name": "SnakeExit4",
+   "runtime_value": 117,
+   "cells": 3,
+   "levels": 3
+  },
+  {
+   "value": 118,
+   "name": "SnakeTrigger4",
+   "runtime_value": 118,
+   "cells": 3,
+   "levels": 3
+  },
+  {
+   "value": 121,
+   "name": "TimerWall",
+   "runtime_value": 121,
+   "cells": 430,
+   "levels": 146
+  },
+  {
+   "value": 128,
+   "name": "SnakeEnter5",
+   "runtime_value": 128,
+   "cells": 5,
+   "levels": 5
+  },
+  {
+   "value": 129,
+   "name": "SnakeExit5",
+   "runtime_value": 129,
+   "cells": 5,
+   "levels": 5
+  },
+  {
+   "value": 130,
+   "name": "SnakeTrigger5",
+   "runtime_value": 130,
+   "cells": 5,
+   "levels": 5
+  },
+  {
+   "value": 140,
+   "name": "SnakeEnter6",
+   "runtime_value": 140,
+   "cells": 4,
+   "levels": 4
+  },
+  {
+   "value": 141,
+   "name": "SnakeExit6",
+   "runtime_value": 141,
+   "cells": 4,
+   "levels": 4
+  },
+  {
+   "value": 142,
+   "name": "SnakeTrigger6",
+   "runtime_value": 142,
+   "cells": 4,
+   "levels": 4
+  },
+  {
+   "value": 163,
+   "name": null,
+   "runtime_value": 163,
+   "cells": 7,
+   "levels": 1
+  },
+  {
+   "value": 229,
+   "name": null,
+   "runtime_value": 229,
+   "cells": 1,
+   "levels": 1
+  }
+ ],
+ "unknown": [
+  {
+   "value": 16,
+   "name": null,
+   "runtime_value": 16,
+   "cells": 28,
+   "levels": 1
+  },
+  {
+   "value": 17,
+   "name": null,
+   "runtime_value": 17,
+   "cells": 77,
+   "levels": 1
+  },
+  {
+   "value": 18,
+   "name": null,
+   "runtime_value": 18,
+   "cells": 1,
+   "levels": 1
+  },
+  {
+   "value": 25,
+   "name": null,
+   "runtime_value": 25,
+   "cells": 6,
+   "levels": 1
+  },
+  {
+   "value": 27,
+   "name": null,
+   "runtime_value": 27,
+   "cells": 1,
+   "levels": 1
+  },
+  {
+   "value": 163,
+   "name": null,
+   "runtime_value": 163,
+   "cells": 7,
+   "levels": 1
+  },
+  {
+   "value": 229,
+   "name": null,
+   "runtime_value": 229,
+   "cells": 1,
+   "levels": 1
+  }
+ ],
+ "runtime_unhandled": []
+}

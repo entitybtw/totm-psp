@@ -1,0 +1,653 @@
+/* Tomb of the Mask: Color -- the HUD and the screens over the stage (see hud.h).
+ *
+ * Laid out as the package's canvases are: CanvasScaler reference 160 x 284, matched
+ * to the height, so on the 480 x 272 screen a canvas unit is U = 272/284 px and the
+ * canvas is ~501 units wide. An element's anchor and position go through U (snapped
+ * to whole pixels); sizes and the offsets inside a block are a texel a pixel, as the
+ * UI art is a texel a unit. The font is baked a texel a unit at size 8 (color.py
+ * _font), so size 8 is gfx_text scale 1 and size 16 scale 2. */
+#include "color/hud.h"
+#include "gfx.h"
+#include "draw.h"
+#include "res.h"
+#include "resdata.h"
+#include <math.h>
+#include "fastmath.h"
+#include <stdio.h>
+#include <string.h>
+
+#define U (272.0f / 284)     /* screen pixels per canvas unit (CanvasScaler 160 x 284, match height) */
+#define YELLOW 0xf7ff00u     /* the labels' colour in GameCanvas / ReviveCanvas */
+#define PURPLE 0xd600fau     /* BlinkController's second colour on TAP TO NEXT / SWIPE TO PLAY */
+
+enum { UI_LEVEL, UI_COMPLETED, UI_AMAZING, UI_TAP_TO_NEXT, UI_REVIVE, UI_YOU_HAVE, UI_SETTINGS, UI_LOGO, UI_N };
+/* the package's lblSwipeToPlay and btnTapToNext are touch prompts; the PSP plays with the D-pad and
+ * goes on with X: the engine draws its own prompts */
+#define PSP_PLAY "DPAD TO PLAY"   /* the font has no hyphen */
+#define PSP_NEXT "PRESS X TO NEXT"
+static const char *labels[UI_N];
+#define CONGRATS_MAX 32
+static const char *congrats[CONGRATS_MAX];   /* LevelCompletedBlockController.textsCongrats */
+static int congrats_n;
+static int glyph_cap = 5;    /* an upper-case letter's height in the baked font ('A') */
+static const uint8_t *font_atlas;
+static const GfxGlyph *font_glyphs;
+static uint32_t font_n, font_w, font_h, font_ascent, font_cap, font_line;
+
+static uint32_t rd32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
+
+/* a string of the "ui" entry at *p: u32 length, bytes, NUL padded to 4; 0 if bad */
+static const char *ui_str(const uint8_t *u, unsigned size, uint32_t *p)
+{
+    uint32_t len;
+    const char *s;
+    if (*p + 4 > size) return 0;
+    len = rd32(u + *p); *p += 4;
+    if (len > size - *p || len + (4 - len % 4) > size - *p || u[*p + len]) return 0;
+    s = (const char *)u + *p;
+    *p += len + (4 - len % 4);
+    return s;
+}
+
+int hud_load(const void *font, unsigned font_size, const void *ui, unsigned ui_size)
+{
+    const uint8_t *f = font, *u = ui;
+    uint32_t n, w, h, ascent, cap, line, og, oa, p;
+    int i;
+    /* "CFNT" n w h ascent cap line glyphs-offset atlas-offset (color.py _font) */
+    if (!f || font_size < 36 || memcmp(f, "CFNT", 4)) return 0;
+    n = rd32(f + 4); w = rd32(f + 8); h = rd32(f + 12);
+    ascent = rd32(f + 16); cap = rd32(f + 20); line = rd32(f + 24);
+    og = rd32(f + 28); oa = rd32(f + 32);
+    if (!n || n > 4096 || w > 512 || h > 512 || og > font_size || n * 16u > font_size - og
+        || oa > font_size || w * h * 4u > font_size - oa || (oa & 15))
+        return 0;
+    /* "CUI3", UI_N labels, u32 n and n congratulations (color.py _ui) */
+    if (!u || ui_size < 4 || memcmp(u, "CUI3", 4)) return 0;
+    for (p = 4, i = 0; i < UI_N; ++i)
+        if (!(labels[i] = ui_str(u, ui_size, &p))) return 0;
+    if (p + 4 > ui_size) return 0;
+    congrats_n = (int)rd32(u + p); p += 4;
+    if (congrats_n < 1 || congrats_n > CONGRATS_MAX) return 0;
+    for (i = 0; i < congrats_n; ++i)
+        if (!(congrats[i] = ui_str(u, ui_size, &p))) return 0;
+    font_atlas = f + oa; font_glyphs = (const GfxGlyph *)(f + og);
+    for (i = 0; i < (int)n; ++i)
+        if (font_glyphs[i].cp == 'A' && font_glyphs[i].oy) glyph_cap = font_glyphs[i].oy;
+    font_n = n; font_w = w; font_h = h; font_ascent = ascent; font_cap = cap; font_line = line;
+    return 1;
+}
+
+int hud_congrats_count(void) { return congrats_n; }
+
+void hud_init(void)
+{
+    gfx_load_font(font_atlas, (int)font_w, (int)font_h);
+    gfx_font_set(font_glyphs, (int)font_n, (int)font_ascent, (int)font_cap, (int)font_line);
+}
+
+static uint32_t abgr(uint32_t rgb, float a)
+{
+    int al = (int)(a * 255 + 0.5f);
+    if (al < 0) al = 0;
+    if (al > 255) al = 255;
+    return GFX_RGBA((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, al);
+}
+
+static float clamp01(double v) { return v < 0 ? 0.0f : v > 1 ? 1.0f : (float)v; }
+/* HM.Easing.easeIn (type 1, power 2) and linear, over [t0, t0 + d] */
+static float ease_in(double t, double t0, double d) { float k = clamp01((t - t0) / d); return k * k; }
+static float lin(double t, double t0, double d) { return clamp01((t - t0) / d); }
+static float snap(float v) { return floorf(v + 0.5f); }
+
+/* The CanvasScaler matches height (160 x 284 reference), so the canvas spans the whole
+ * screen: 272 px tall, 480 px wide (about 501 units). Anchors are fractions of the full
+ * screen, as in the WebGL build in a landscape window; centre-anchored art lands at 240. */
+
+/* an anchor (0..1, y up) plus a position in canvas units, as screen pixels */
+static float ay(float anchor, float pos) { return snap(272 - anchor * 272 - pos * U); }
+
+/* a UI sprite, its pivot on (x, y), a texel a pixel, scaled sx, sy round the pivot
+ * (Animator2D scale); the trimmed art keeps its place in the full rect */
+static void sprite(const char *name, float x, float y, float sx, float sy, uint32_t rgb, float a)
+{
+    const ResSprite *c = res_sprite_at(res_sprite(name));
+    float r;
+    if (!c || !c->w || a <= 0 || sx <= 0 || sy <= 0) return;
+    r = c->res ? (float)c->res : 1.0f;
+    dr_page(c->page);
+    dr_sprite(c->x, c->y, c->w, c->h, snap(x + c->left * sx / r), snap(y + c->top * sy / r), c->w * sx / r,
+              c->h * sy / r, abgr(rgb, a));
+}
+
+/* a sliced sprite one texel tall, `w` texels wide, its top row at y: its ends (`edge`
+ * texels) kept, the middle stretched; sx scales it round its centre (Animator2D scale x) */
+static void sliced_line(const char *name, float x, float y, float w, int edge, float sx, uint32_t rgb, float a)
+{
+    const ResSprite *c = res_sprite_at(res_sprite(name));
+    float e = edge * sx, l, mid;
+    uint32_t col = abgr(rgb, a);
+    if (!c || c->w <= 2 * edge || sx <= 0 || a <= 0) return;
+    w *= sx;
+    l = snap(x - w / 2);
+    mid = w - 2 * e;
+    dr_page(c->page);
+    dr_sprite(c->x, c->y, edge, c->h, l, y, e, c->h, col);
+    dr_sprite(c->x + edge, c->y, c->w - 2 * edge, c->h, l + e, y, mid, c->h, col);
+    dr_sprite(c->x + c->w - edge, c->y, edge, c->h, l + e + mid, y, e, c->h, col);
+}
+
+static int text_scale(int size) { return size >= 16 ? size / 8 : 1; }
+static int text_width(const char *s, int size) { return s ? gfx_text_width(s, text_scale(size)) : 0; }
+
+/* a size-8 (or 16, 24) label, its left edge at x, its capitals centred on y (Unity's
+ * middle alignment centres the ascent-descent box, 64 + 24, which centres the caps) */
+static void text_left(const char *s, float x, float y, int size, uint32_t rgb, float a)
+{
+    int sc = text_scale(size);
+    if (!s || a <= 0) return;
+    dr_flush();
+    gfx_text(snap(x), snap(y - glyph_cap * sc / 2.0f) - (gfx_font_ascent() - glyph_cap) * sc, s, abgr(rgb, a), sc);
+    dr_invalidate();
+}
+
+/* the same, centred on x */
+static void text(const char *s, float x, float y, int size, uint32_t rgb, float a)
+{
+    text_left(s, x - text_width(s, size) / 2.0f, y, size, rgb, a);
+}
+
+/* Button (9-sliced, pixel corners): a w x h box with its corners cut */
+static void button(float x, float y, float w, float h, uint32_t rgb)
+{
+    float l = snap(x - w / 2), t = snap(y - h / 2);
+    uint32_t col = abgr(rgb, 1);
+    dr_rect(l + 1, t, w - 2, h, col);
+    dr_rect(l, t + 1, w, h - 2, col);
+}
+
+/* a HorizontalLayoutGroup of an icon and a size-8 number (spacing 2), centred on x */
+static void coin_row(const char *num, float x, float y, uint32_t rgb)
+{
+    const ResSprite *c = res_sprite_at(res_sprite("icon_coin"));
+    float iw = c && c->w ? (float)c->w / (c->res ? c->res : 1) : 0, l = snap(x - (iw + 2 + text_width(num, 8)) / 2);
+    sprite("icon_coin", l + iw / 2, y, 1, 1, rgb, 1);
+    text_left(num, l + iw + 2, y, 8, rgb, 1);
+}
+
+/* BlinkController.Update on TAP TO NEXT / SWIPE TO PLAY (_colors yellow, purple;
+ * _frequency 1): the colour runs linearly from one to the other over a period, then back */
+static uint32_t blink(double t)
+{
+    double ph = fmod(t, 2.0);
+    float k = (float)(ph < 1 ? ph : 2 - ph);
+    uint32_t out = 0;
+    int sh;
+    for (sh = 0; sh < 24; sh += 8) {
+        float a = (YELLOW >> sh) & 255, b = (PURPLE >> sh) & 255;
+        out |= (uint32_t)(a + (b - a) * k + 0.5f) << sh;
+    }
+    return out;
+}
+
+/* SplashScreen: Background black; content (a CanvasGroup) holds LogoPG (its top 430 units
+ * over the centre) and LogoHM (its top 20 under it) on the 1370 x 2436 canvas, drawn by the
+ * builder at their PSP size in full colour (assets.splash_images) */
+void hud_draw_splash(double t)
+{
+    const float k = 272.0f / 2436;
+    float a = t < HUD_SPLASH_HOLD ? 1.0f : 1.0f - clamp01((t - HUD_SPLASH_HOLD) / HUD_SPLASH_FADE);
+    int i;
+    dr_rect(0, 0, 480, 272, 0xff000000u);
+    if (a > 0)
+        for (i = 0; i < res_image_count; ++i) {
+            const ResImage *im = &res_images[i];
+            float top = strcmp(im->name, "LogoPG") ? 136 + 20 * k : 136 - 430 * k;
+            dr_image(im->name, floorf(240 - im->w / 2.0f + 0.5f), floorf(top + 0.5f), abgr(0xffffff, a));
+        }
+    /* Loading (Animator2d: Preloader_1..18 at 12 fps, then Preloader_1 for 6 frames, looping; 46 units
+     * at scale 8.58, centred) while the game scene loads, once the logos are gone */
+    if (t >= HUD_SPLASH_HOLD + HUD_SPLASH_FADE) {
+        char b[16];
+        int f = (int)((t - HUD_SPLASH_HOLD - HUD_SPLASH_FADE) * 12) % 24;
+        snprintf(b, sizeof b, "Preloader_%d", f < 18 ? f + 1 : 1);
+        sprite(b, 240, 136, 1, 1, 0xffffff, 1);
+    }
+}
+
+/* OverlayMaskController: a black Image tiled with ScreenMask (2-unit rows, every other one
+ * opaque), swapped with ScreenMaskInvert every 0.1 s; a unit is about a pixel at 272 rows.
+ * As the TotM port's glitch_mask (src/app.c): that whole-screen flip blinks on the PSP LCD,
+ * so the rows scroll a pixel every 3 frames at 60 Hz instead, the same 4 px / 0.2 s cycle */
+static void stripes(float alpha, double clock)
+{
+    int y = (int)(clock * 20) & 3;
+    uint32_t c = abgr(0x000000, alpha);
+    if (alpha <= 0) return;
+    dr_rect(0, 0, 480, (float)(y > 2 ? y - 2 : 0), c);
+    for (; y < 272; y += 4) dr_rect(0, (float)y, 480, y + 2 > 272 ? 272.0f - y : 2, c);
+}
+
+/* screenOverlay: its Image black at the faded opacity, the mask rows over it while active */
+void hud_draw_overlay(float alpha, double clock)
+{
+    if (alpha <= 0) return;
+    stripes(1, clock);
+    dr_rect(0, 0, 480, 272, abgr(0x000000, alpha));
+}
+
+/* StarsEffectController (starsColor yellow, prefabs Star_1, Star_2, Star_3 x 3; a star on an
+ * even-unit grid place; ctor rate 50 a second on the 160 x 284 canvas, so 50 x 501 / 160 on
+ * the screen's ~501 units). SpriteEffect: Star_1 4 frames, Star_2 5 frames at 10 fps, Star_3
+ * one frame at 0.5 fps (2 s). A star's kind, place and birth follow from its number, so the
+ * effect keeps no state. */
+static uint32_t hash32(uint32_t x)
+{
+    x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16;
+    return x;
+}
+
+static void stars(double t)
+{
+    static const char *const s1[4] = {"Star_1_1", "Star_1_2", "Star_1_3", "Star_1_4"};
+    static const char *const s2[5] = {"Star_2_1", "Star_2_2", "Star_2_3", "Star_2_4", "Star_2_5"};
+    const double rate = 50.0 * (480.0 / U) / 160.0;
+    long last = (long)(t * rate), n;
+    for (n = last - (long)(2.0 * rate) - 1; n <= last; ++n) {
+        uint32_t h;
+        double age;
+        int kind, f;
+        float x, y;
+        if (n < 0) continue;
+        h = hash32((uint32_t)n * 2654435761u + 0x5eedu);
+        age = t - n / rate;
+        kind = (int)(h % 5u);
+        x = snap((float)((h >> 3) % 251u) * 2 * U);   /* the whole screen */
+        y = ay(1, -(float)((h >> 11) % 142u) * 2);
+        if (kind == 0) {
+            if ((f = (int)(age * 10)) < 4) sprite(s1[f], x, y, 1, 1, YELLOW, 1);
+        } else if (kind == 1) {
+            if ((f = (int)(age * 10)) < 5) sprite(s2[f], x, y, 1, 1, YELLOW, 1);
+        } else if (age < 2.0)
+            sprite("Star_3_1", x, y, 1, 1, YELLOW, 1);
+    }
+}
+
+/* GameCanvas's levelCompletedBlock and gameLogoBlock: 30 units tall, stretched across the
+ * top, their centre 57 units down; the children hang off that centre a texel a pixel */
+#define BLOCK_Y ay(1, -57)
+
+/* gameLogoBlock (GameLogoController): imgLogo plays Logo_reveal_1..13 at 20 fps
+ * (SpriteAnimationController), then ShowSeparatorAndSubName: imgLine from its width to the
+ * left and lblLogo "COLOR" from its width to the right, each MoveToX -+10 (0.2 s, ease in)
+ * then 0 (0.1 s); HideAnimated fades all three to 0 over 0.2 s */
+#define LOGO_DONE (13 / 20.0)
+static void logo_block(double t, double hide_t)
+{
+    static const char *const fr[13] = {"Logo_reveal_1", "Logo_reveal_2", "Logo_reveal_3", "Logo_reveal_4",
+                                       "Logo_reveal_5", "Logo_reveal_6", "Logo_reveal_7", "Logo_reveal_8",
+                                       "Logo_reveal_9", "Logo_reveal_10", "Logo_reveal_11", "Logo_reveal_12",
+                                       "Logo_reveal_13"};
+    const float y = BLOCK_Y;
+    float a = hide_t < 0 ? 1.0f : 1.0f - lin(hide_t, 0, 0.2);
+    int f = (int)(t * 20);
+    if (a <= 0) return;
+    /* imgLogo: 170 x 70, pivot bottom centre 20 under the block's centre */
+    sprite(fr[f < 12 ? f : 12], 240, y + 20 - 35, 1, 1, 0xffffff, a);
+    if (t >= LOGO_DONE) {
+        double s = t - LOGO_DONE;
+        float dx1 = -108 + (10 + 108) * ease_in(s, 0, 0.2) - 10 * ease_in(s, 0.2, 0.1);
+        float dx2 = 48 - (10 + 48) * ease_in(s, 0, 0.2) + 10 * ease_in(s, 0.2, 0.1);
+        sliced_line("Line_for_settings", 240 + dx1, y - 1, 108, 42, 1, 0xffffff, a);   /* 108 x 1, bottom on it */
+        text(labels[UI_LOGO], 240 + dx2, y + 11, 16, 0xffffff, a);                     /* 48 x 22, top on it */
+    }
+}
+
+/* levelCompletedBlock (AnimateWithSuccess): a random congratulation; imgLine scale x 0, then
+ * 1 over 0.2 s (ease in) after 0.2 s; lblCompleted (44 x 11, bottom 2 over the centre) from
+ * its width to the left, lblCongrats (70 x 22, top 2 over it) from its width to the right,
+ * each after 0.2 s MoveToX -+10 (0.2 s, ease in) then 0 (0.1 s) */
+static void completed_block(double t, int which)
+{
+    const float y = HUD_BOTTOM + 20;   /* under the twice-sized level label and stage dots */
+    const char *c = which >= 0 && which < congrats_n ? congrats[which] : labels[UI_AMAZING];
+    float dx1 = -44 + (10 + 44) * ease_in(t, 0.2, 0.2) - 10 * ease_in(t, 0.4, 0.1);
+    float dx2 = 70 - (10 + 70) * ease_in(t, 0.2, 0.2) + 10 * ease_in(t, 0.4, 0.1);
+    text(labels[UI_COMPLETED], 240 + dx1, y - 2 - 5.5f, 8, 0xffffff, 1);
+    sliced_line("Line_for_settings", 240, y - 1, 108, 42, ease_in(t, 0.2, 0.2), 0xffffff, 1);
+    text(c, 240 + dx2, y - 2 + 11, 16, 0xffffff, 1);
+}
+
+/* uiMask: Mask_top (128 x 128, black, tiled) across the top, its centre 134 units over the
+ * screen's centre: it hides the stage's top rows under the labels */
+static void top_mask(void)
+{
+    const ResSprite *c = res_sprite_at(res_sprite("Mask_top"));
+    float bottom = ay(0.5f, 134 - 64);
+    if (!c || !c->w) return;
+    dr_page(c->page);
+    dr_sprite(c->x, c->y, c->w, c->h, 0, bottom - c->h, 480, c->h, abgr(0x000000, 1));
+}
+
+/* the frame's clock for the popups' mask rows (hud_draw runs first every frame) */
+static double hud_clock;
+
+#define HITS_MAX 16
+static HudHit hits[HITS_MAX];
+static int n_hits;
+int hud_hits(const HudHit **list) { *list = hits; return n_hits; }
+static void add_hit(float cx, float cy, float w, float h, int id)
+{
+    if (n_hits < HITS_MAX) hits[n_hits].x = cx, hits[n_hits].y = cy, hits[n_hits].w = w, hits[n_hits].h = h,
+                           hits[n_hits++].id = id;
+}
+
+void hud_draw(const HudState *s)
+{
+    char b[32];
+    int i;
+    hud_clock = s->clock;
+    n_hits = 0;
+    top_mask();
+    if (s->won_t >= 0) {
+        /* AnimateLevelComplete: the stars at once; game_overlay's mask rows FadeTo 1 over 0.4 s
+         * after 1 s. Both lie under the canvas's content (sibling order) */
+        stripes(lin(s->won_t, 1.0, 0.4), s->clock);
+        stars(s->won_t);
+    }
+    /* lblLevel and stageIndicators (top centre): hidden under the game logo; ActivateStage
+     * drops them from 100 units up (MoveBy, 0.2 s). Twice the canvas size on the PSP's screen */
+    if (s->logo_t < 0 || s->start_t >= 0) {
+        float dy = s->logo_t < 0 ? 0 : -snap(100 * U * (1 - lin(s->start_t, 0, 0.2)));
+        snprintf(b, sizeof b, "%s %d", labels[UI_LEVEL] ? labels[UI_LEVEL] : "", s->level + 1);
+        text(b, 240, HUD_LABEL_Y + dy, 16, YELLOW, 1);
+        /* three 12-unit dots, spacing 3 (HorizontalLayoutGroup, centred): Notif_on up to
+         * `lit` (set_index), in wallColor0; the last one lit pops (AnimateLastIndicator:
+         * ScaleTo 1.2 over 0.01 s, then 1 over 0.2 s) */
+        for (i = 0; i < 3; ++i) {
+            float sc = 1;
+            if (i == s->lit - 1 && s->lit_t >= 0)
+                sc = s->lit_t < 0.01 ? 1 + 0.2f * lin(s->lit_t, 0, 0.01) : 1.2f - 0.2f * lin(s->lit_t, 0.01, 0.2);
+            sprite(i < s->lit ? "Notif_on" : "Notif_off", 240 + (i - 1) * 30, HUD_DOTS_Y + dy, 2 * sc, 2 * sc, s->rgb, 1);
+        }
+    }
+    if (s->logo_t >= 0) {
+        logo_block(s->logo_t, s->start_t);
+        /* lblSwipeToPlay: bottom, 44 up, blinking; FadeTo 0 over 0.1 s on the first move */
+        text(PSP_PLAY, 240, ay(0, 44), 8, blink(s->clock), s->start_t < 0 ? 1 : 1 - lin(s->start_t, 0, 0.1));
+    }
+    /* btnSettings and btnShop are touch buttons: START opens the settings, the shop sells ads: dropped */
+    if (s->won_t >= 0) {
+        /* then ActivateBtnTapToNext: TAP TO NEXT (btnTapToNext, 44 up) FadeTo 1 over 0.1 s, blinking */
+        completed_block(s->won_t, s->congrats);
+        if (s->won_t >= HUD_TAP_AT)
+            text(PSP_NEXT, 240, ay(0, 44), 8, blink(s->won_t - HUD_TAP_AT), lin(s->won_t, HUD_TAP_AT, 0.1));
+    }
+}
+
+/* a 9-sliced sprite (`e` texels kept at each edge, a texel a pixel) filling w x h at (l, t) */
+static void sliced(const char *name, float l, float t, float w, float h, int e, uint32_t rgb, float a)
+{
+    const ResSprite *c = res_sprite_at(res_sprite(name));
+    int i, j, sw[3], sh[3], su[3], sv[3];
+    float dw[3], dh[3], x, y;
+    uint32_t col = abgr(rgb, a);
+    if (!c || c->w <= 2 * e || c->h <= 2 * e || a <= 0) return;
+    sw[0] = sw[2] = sh[0] = sh[2] = e;
+    sw[1] = c->w - 2 * e; sh[1] = c->h - 2 * e;
+    su[0] = c->x; su[1] = c->x + e; su[2] = c->x + c->w - e;
+    sv[0] = c->y; sv[1] = c->y + e; sv[2] = c->y + c->h - e;
+    dw[0] = dw[2] = dh[0] = dh[2] = (float)e;
+    dw[1] = w - 2 * e; dh[1] = h - 2 * e;
+    dr_page(c->page);
+    for (j = 0, y = t; j < 3; y += dh[j++])
+        for (i = 0, x = l; i < 3; x += dw[i++])
+            dr_sprite(su[i], sv[j], sw[i], sh[j], x, y, dw[i], dh[j], col);
+}
+
+/* The port's popups take the TotM port's in-game popup (src/app.c draw_pause, PopupPause of
+ * the WebGL build): a small Pop_up box a unit a pixel, a 20-tall header (the title, Close 10 in
+ * from the top right corner, a line under it), cells split by Line_for_settings, 20-tall
+ * Button / Button_tap buttons, size-8 text. Its DisplayProgress `dp` (0..1) opens them: the
+ * mask rows and the black fade in up to 0.5, then the box grows from a wide thin bar
+ * (W / k by H x k, k = 2 dp - 1) and its content fades in. Drawn with Color's own art. */
+typedef struct { float l, t, w, a, y; } Popup;   /* y: the next row's top, pixels down from the box's top */
+
+/* the boxes, pixels: settings as PopupPause plus a row (124 x 120), the text popups wide
+ * enough for their longest line */
+static void pop_size(int which, float *w, float *h)
+{
+    *w = which == HUD_POP_SETTINGS ? 124 : 190;
+    *h = which == HUD_POP_SETTINGS ? 120 : which == HUD_POP_CREDITS ? 108 : which == HUD_POP_LOAD ? 84 : 46;
+}
+
+/* the mask and the growing box (PopUp_Dimensions: X / dp by Y x dp); returns 0 while the box is not up yet */
+static int popup(int which, float dp, Popup *p)
+{
+    float f = dp * 2 > 1 ? 1 : dp * 2, k = dp * 2 - 1, pw, ph, w, bh;
+    if (dp <= 0) return 0;
+    dr_rect(0, 0, 480, 272, abgr(0x000000, 0.784f * f));
+    stripes(f, hud_clock);
+    if (k <= 0) return 0;
+    pop_size(which, &pw, &ph);
+    w = pw / k > 480 ? 480 : snap(pw / k);
+    bh = snap(ph * k) < 2 ? 2 : snap(ph * k);
+    button(240, 136, w, bh, YELLOW);   /* Pop_up: 4 x 4, its corner texels cut */
+    p->w = pw;
+    p->l = snap(240 - pw / 2);
+    p->t = snap(136 - ph / 2);
+    p->a = k;
+    p->y = 0;
+    dr_clip((int)snap(240 - w / 2), (int)snap(136 - bh / 2), (int)snap(240 + w / 2), (int)snap(136 + bh / 2));
+    return 1;
+}
+
+/* a Line_for_settings across the box less 7 a side, `y` pixels under the top */
+static void popup_rule(const Popup *p, float y)
+{
+    sliced_line("Line_for_settings", 240, p->t + y, p->w - 14, 42, 1, 0x000000, p->a);
+}
+
+/* cell_header (20): the title in its middle, Close 10 in from the corner, the line at its bottom */
+static void popup_title(Popup *p, const char *title, int close)
+{
+    text(title, 240, p->t + 10, 8, 0x000000, p->a);
+    if (close) {
+        sprite("Close", p->l + p->w - 10, p->t + 10, 1, 1, 0x000000, p->a);
+        add_hit(p->l + p->w - 10, p->t + 10, 20, 20, HUD_HIT_CLOSE);   /* TotM's 20 x 20 zone */
+    }
+    popup_rule(p, 20);
+    p->y = 26;
+}
+
+/* a line between cells: 8 tall */
+static void popup_line(Popup *p)
+{
+    popup_rule(p, p->y + 1);
+    p->y += 8;
+}
+
+/* a text row: 12 tall */
+static void popup_text(Popup *p, const char *t)
+{
+    text(t, 240, p->t + p->y + 6, 8, 0x000000, p->a);
+    p->y += 12;
+}
+
+/* a w x h button centred on (x, y): Button, Button_tap while held (the TotM port's rl_button);
+ * registered as `id`; returns the face's centre */
+static void tap_button(float x, float y, float w, float h, int id, int pressed, float a, float *cx, float *cy)
+{
+    float l = snap(x - w / 2), t = snap(y - h / 2);
+    sliced(id == pressed ? "Button_tap" : "Button", l, t, w, h, 10, YELLOW, a);
+    add_hit(l + w / 2, t + h / 2, w, h, id);
+    *cx = snap(x);
+    *cy = t + h / 2 - 1 + (id == pressed ? 2 : 0);   /* the art's 3-texel shadow under the face */
+}
+
+/* a 20-tall button w wide centred dx from the middle, its top at the row */
+static void popup_button(const Popup *p, float dx, float w, int id, int pressed, float *cx, float *cy)
+{
+    tap_button(240 + dx, p->t + p->y + 10, w, 20, id, pressed, p->a, cx, cy);
+}
+
+static void popup_text_button(const Popup *p, float dx, float w, int id, int pressed, const char *label)
+{
+    float cx, cy;
+    popup_button(p, dx, w, id, pressed, &cx, &cy);
+    text(label, cx, cy, 8, 0x000000, p->a);
+}
+
+static void popup_icon_button(const Popup *p, float dx, int id, int pressed, const char *icon)
+{
+    float cx, cy;
+    popup_button(p, dx, 20, id, pressed, &cx, &cy);
+    sprite(icon, cx, cy, 1, 1, 0x000000, p->a);
+}
+
+void hud_draw_popup(int which, float dp, int pressed, const HudSettings *s)
+{
+    Popup p;
+    int i;
+    if (!popup(which, dp, &p)) return;
+    switch (which) {
+    case HUD_POP_SETTINGS: {
+        /* PopupPause's cells: load / save / reset (34 wide, 4 apart), music / sound / the frame
+         * rate (20 x 20, 10 apart, "60" or "30" as the TotM port's pause), credits */
+        static const char *const prog[3] = {"LOAD", "SAVE", "RESET"};
+        popup_title(&p, labels[UI_SETTINGS], 1);
+        for (i = 0; i < 3; ++i) popup_text_button(&p, (i - 1) * 38.0f, 34, HUD_SET_LOAD + i, pressed, prog[i]);
+        p.y += 25;
+        popup_line(&p);
+        popup_icon_button(&p, -30, HUD_SET_MUSIC, pressed, s->music ? "Icon_music_on" : "Icon_music_off");
+        popup_icon_button(&p, 0, HUD_SET_SOUND, pressed, s->sound ? "Icon_sound_on" : "Icon_sound_off");
+        popup_text_button(&p, 30, 20, HUD_SET_FPS, pressed, s->fps60 ? "60" : "30");
+        p.y += 25;
+        popup_line(&p);
+        popup_text_button(&p, 0, 60, HUD_SET_CREDITS, pressed, "CREDITS");
+        break;
+    }
+    case HUD_POP_CREDITS: {
+        /* pp_credits: the port's own lines, nothing from the package's text */
+        static const char *const rows[] = {"ORIGINAL GAME & SOUNDS", "PLAYGENDARY LIMITED", "-", "PSP VERSION",
+                                           "THIS PROJECT IS MADE BY ENTITYBTW", "-", "FULL CREDITS IN README.MD"};
+        popup_title(&p, "CREDITS", 1);
+        for (i = 0; i < (int)(sizeof rows / sizeof *rows); ++i)
+            if (rows[i][0] == '-') popup_line(&p); else popup_text(&p, rows[i]);
+        break;
+    }
+    case HUD_POP_SAVED:   /* pp_saved */
+        popup_title(&p, "SAVE YOUR GAME PROGRESS", 1);
+        popup_text(&p, "YOUR GAME PROGRESS HAS BEEN SAVED!");
+        break;
+    case HUD_POP_LOAD:    /* pp_load: cancel / load */
+        popup_title(&p, "LOAD GAME PROGRESS?", 1);
+        popup_text(&p, "PROGRESS MADE SINCE THE LAST SAVE");
+        popup_text(&p, "WILL BE LOST.");
+        p.y += 6;
+        popup_text_button(&p, -30, 54, HUD_HIT_CANCEL, pressed, "CANCEL");
+        popup_text_button(&p, 30, 54, HUD_HIT_OK, pressed, "LOAD");
+        break;
+    }
+    dr_clip(0, 0, 480, 272);
+}
+
+/* timeBar: a frame (Radial_bar's line, 2 texels thick) round the content (half sizes hw, hh),
+ * masking a yellow Radial360 fill (origin top, counter-clockwise) of `left`. Drawn as the
+ * frame's run from its top centre round to the ray at left * 360 degrees. */
+static void time_frame(float left, float hw, float hh)
+{
+    const float th = 2, cx = 240, cy = 136;
+    /* the frame's corners, counter-clockwise on screen from the top centre */
+    static const float px[6] = {0, -1, -1, 1, 1, 0}, py[6] = {-1, -1, 1, 1, -1, -1};
+    const float a = left * 6.2831853f;
+    float dx = -sinf(a), dy = -cosf(a), k, ex, ey;
+    int i;
+    if (left <= 0) return;
+    k = fabsf(dx) * hh > fabsf(dy) * hw ? hw / fabsf(dx) : hh / fabsf(dy);
+    ex = dx * k; ey = dy * k;   /* where the ray at `a` meets the frame */
+    for (i = 0; i < 5; i++) {
+        float x0 = px[i] * hw, y0 = py[i] * hh, x1 = px[i + 1] * hw, y1 = py[i + 1] * hh;
+        float b = i == 4 ? 6.2831853f : atan2f(-x1, -y1);
+        int last;
+        if (b < 0) b += 6.2831853f;
+        last = a < b;
+        if (last) { x1 = ex; y1 = ey; }
+        if (y0 == y1)   /* top or bottom: the line inside the edge */
+            dr_rect(floorf(cx + fminf(x0, x1)), floorf(cy + (y0 < 0 ? y0 : y0 - th)), fabsf(x1 - x0), th, abgr(YELLOW, 1));
+        else            /* left or right */
+            dr_rect(floorf(cx + (x0 < 0 ? x0 : x0 - th)), floorf(cy + fminf(y0, y1)), th, fabsf(y1 - y0), abgr(YELLOW, 1));
+        if (last) break;
+    }
+}
+
+/* The revive popup as the TotM port runs PopupSaveGame (src/app.c draw_revive), in Color's art
+ * and ReviveCanvas's colours (yellow, no box and no dimming: the overlay's Image is clear):
+ * the mask rows fade in over 0.3 s, the content slides in from +-200 at 0.36 s over 0.06 s,
+ * then the time bar runs round it. Content (VerticalLayoutGroup, middle centre): the man 50
+ * tall (Revive_pop at 12 fps; Revive_1..8 on a revive, Give_up_1..12 on a give-up, 1/12 s a
+ * key), the header 30 (lblRevive), the coin button 34 (70 x 22, the cost); btnClose (or O)
+ * gives up. coinsBlock (YOU HAVE and the wallet) stays over it, as in ReviveCanvas. */
+void hud_draw_revive(double t, int end, double end_t, double hide_t, float left, uint32_t coins, int cost, int can_buy,
+                     int pressed)
+{
+    const float top = 136 - 124 / 2;   /* the content column, 124 tall round the centre */
+    double k = hide_t >= 0 ? 0.45 - hide_t * 1.5 : t;
+    float dim = (float)(hide_t >= 0 ? 1 - hide_t / 0.3 : t / 0.3), slide, cx, cy;
+    int waiting;
+    char b[24];
+    dim = dim < 0 ? 0 : dim > 1 ? 1 : dim;
+    if (dim <= 0) return;
+    /* ReviveCanvas's overlay: its Image is clear (black, alpha 0); only its mask's rows
+     * (OverlayMaskController) lie over the stage */
+    stripes(dim, hud_clock);
+    /* no box: ReviveCanvas's content is its elements alone, yellow over the mask rows */
+    if (k < 0.36) return;
+    slide = k < 0.42 ? (float)(200 * (1 - (k - 0.36) / 0.06)) : 0;
+    waiting = k >= 0.45 && hide_t < 0 && !end;
+    if (waiting) time_frame(left, snap(132 * U / 2), snap(146 * U / 2));   /* timeBar: 132 x 146 units */
+    /* btnClose: bottom centre, 38 units up, 32 x 32 units; Close 14 x 14 in #f7ff00 */
+    sprite("Close", 240 - slide, ay(0, 38), 1, 1, YELLOW, 1);
+    if (waiting) add_hit(240, ay(0, 38), snap(32 * U), snap(32 * U), HUD_HIT_CLOSE);
+    /* coinsBlock: YOU HAVE, the coin icon and the wallet */
+    text(labels[UI_YOU_HAVE], 240 - slide, ay(0.5f, 94), 8, YELLOW, 1);
+    snprintf(b, sizeof b, "%u", (unsigned)coins);
+    coin_row(b, 240 - slide, ay(0.5f, 84), YELLOW);
+    /* cell_icon (from the right) */
+    if (end == 1) snprintf(b, sizeof b, "Revive_%d", 1 + (int)(end_t * 12 > 7 ? 7 : end_t * 12));
+    else if (end == 2) snprintf(b, sizeof b, "Give_up_%d", 1 + (int)(end_t * 12 > 11 ? 11 : end_t * 12));
+    else snprintf(b, sizeof b, "Revive_pop_%d", 1 + (int)(t * 12) % 5);
+    sprite(b, 240 + slide, top + 5 + 25, 1, 1, YELLOW, 1);   /* image: col #f7ff00, the art's black stays black */
+    /* cell_header (from the left): lblRevive, #f7ff00 */
+    text(labels[UI_REVIVE], 240 - slide, top + 5 + 50 + 15, 16, YELLOW, 1);
+    /* cell_coins (from the right): btnDontinueCoins, a yellow Button, its label black; dimmed
+     * and not a button when the wallet is short */
+    snprintf(b, sizeof b, "%d", cost);
+    if (can_buy && waiting) {
+        tap_button(240 + slide, top + 5 + 80 + 17, 70, 22, HUD_HIT_REVIVE, pressed, 1, &cx, &cy);
+        coin_row(b, cx, cy, 0x000000);
+    } else {
+        button(240 + slide, top + 5 + 80 + 17, 70, 22, can_buy ? YELLOW : 0x7b7f00u);
+        coin_row(b, 240 + slide, top + 5 + 80 + 17, 0x000000);
+    }
+}
+
+/* the TotM port's draw_cursor: a 2-pixel cyan (0, 255, 255, 200) frame 2 out round the focused
+ * button, else a white 12-pixel cross with a black middle */
+void hud_draw_cursor(float x, float y, int focus)
+{
+    int i;
+    for (i = 0; i < n_hits; ++i)
+        if (hits[i].id == focus) {
+            float l = snap(hits[i].x - hits[i].w / 2), t = snap(hits[i].y - hits[i].h / 2), w = hits[i].w, h = hits[i].h;
+            uint32_t c = abgr(0x00ffff, 200 / 255.0f);
+            dr_rect(l - 2, t - 2, w + 4, 2, c); dr_rect(l - 2, t + h, w + 4, 2, c);
+            dr_rect(l - 2, t, 2, h, c); dr_rect(l + w, t, 2, h, c);
+            return;
+        }
+    if (focus >= 0) return;   /* focused, but its popup is not up (opening or closing) */
+    x = floorf(x); y = floorf(y);
+    dr_rect(x - 1, y - 6, 2, 12, abgr(0xffffff, 1));
+    dr_rect(x - 6, y - 1, 12, 2, abgr(0xffffff, 1));
+    dr_rect(x - 1, y - 1, 2, 2, abgr(0x000000, 1));
+}

@@ -1,0 +1,255 @@
+"""Builder unit tests: the formats the engine reads, without game files."""
+import io
+import os
+import shutil
+import struct
+import sys
+import tempfile
+import threading
+import unittest
+import zipfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'builder'))
+import totm_builder  # noqa: E402,F401  (puts the package modules on the path)
+import assets  # noqa: E402
+import audio  # noqa: E402
+import color  # noqa: E402
+import totm_extract  # noqa: E402
+import container  # noqa: E402
+import detect  # noqa: E402
+import economy  # noqa: E402
+import features  # noqa: E402
+import pbp  # noqa: E402
+
+
+class Formats(unittest.TestCase):
+    def test_container_roundtrip_and_alignment(self):
+        entries = {'b': b'x' * 100, 'a': b'', 'game.pak': bytes(range(256)) * 3}
+        blob = container.pack(entries)
+        self.assertEqual(container.unpack(blob), entries)
+        n = struct.unpack_from('<I', blob, 8)[0]
+        for i in range(n):
+            _, off, size = struct.unpack_from('<24sII', blob, 12 + 32 * i)
+            self.assertEqual(off % 64, 0)
+            self.assertLessEqual(off + size, len(blob))
+
+    def test_container_rejects_long_names(self):
+        with self.assertRaises(ValueError):
+            container.pack({'x' * 24: b''})
+
+    def test_pbp_roundtrip(self):
+        parts = {name: bytes([i]) * (i * 3) for i, name in enumerate(pbp.PBP_PARTS)}
+        self.assertEqual(pbp.read_pbp(pbp.write_pbp(parts)), parts)
+        with self.assertRaises(ValueError):
+            pbp.read_pbp(b'nope' * 20)
+
+    def test_sfo(self):
+        sfo = pbp.read_sfo(pbp.make_sfo('Tomb Of The Mask'))
+        self.assertEqual(sfo['TITLE'], 'Tomb Of The Mask')
+        self.assertEqual(sfo['CATEGORY'], 'MG')
+        self.assertEqual(sfo['BOOTABLE'], 1)
+        self.assertEqual(pbp.read_sfo(pbp.make_sfo('Томб マスク'))['TITLE'], 'Томб マスク')
+        with self.assertRaises(ValueError):
+            pbp.make_sfo('x' * 200)
+
+    def test_tables_writer_layout(self):
+        w = assets._Writer(b'TBL2')
+        w.str('ab')
+        w.str(None)
+        w.blob(b'\1\2\3\4')
+        out = w.finish()
+        self.assertEqual(out[:4], b'TBL2')
+        self.assertEqual(struct.unpack_from('<I', out, 4)[0], 2)
+        self.assertEqual(out[8:12], b'ab\0\0')
+        self.assertEqual(struct.unpack_from('<I', out, 12)[0], 0xffffffff)
+        off = struct.unpack_from('<I', out, 16)[0]
+        self.assertEqual(off % 16, 0)
+        self.assertEqual(out[off:off + 4], b'\1\2\3\4')
+
+
+
+class Audio(unittest.TestCase):
+    def test_long_ogg_on_a_small_thread_stack(self):
+        """the GUI encodes on a QThread (8 MiB stack): a ~2 min track in one
+        libvorbis write overflowed it and killed the process (SIGSEGV)"""
+        import numpy as np
+        import soundfile
+        data = (np.sin(np.arange(2_500_000) * 0.05) * 0.5).astype(np.float32)
+        out = []
+        old = threading.stack_size(8 << 20)
+        try:
+            t = threading.Thread(target=lambda: out.append(audio.to_ogg(data)))
+            t.start()
+            t.join()
+        finally:
+            threading.stack_size(old)
+        back, rate = soundfile.read(io.BytesIO(out[0]), dtype='float32')
+        self.assertEqual((len(back), rate), (len(data), audio.RATE))
+
+
+class OpenFiles(unittest.TestCase):
+    @unittest.skipUnless(sys.platform != 'win32', 'POSIX limits')
+    def test_open_file_limit_raised(self):
+        """UnityPy keeps ~1700 loose Data files of 1.2.28 open; a desktop
+        session's soft limit of 1024 made the build fail"""
+        import resource
+        import build
+        old = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if old[1] != resource.RLIM_INFINITY and old[1] <= 2048:
+            self.skipTest('hard limit too low to tell')
+        try:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (1024, old[1]))
+            build.raise_open_file_limit()
+            self.assertGreater(resource.getrlimit(resource.RLIMIT_NOFILE)[0], 2048)
+        finally:
+            resource.setrlimit(resource.RLIMIT_NOFILE, old)
+
+
+class Detection(unittest.TestCase):
+    def test_only_android_packages(self):
+        """the builder's only input is the APK: other zips are not game files"""
+        path = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'totm_builder_test.sb3')
+        with zipfile.ZipFile(path, 'w') as z:
+            z.writestr('project.json', '{"targets": []}')
+        try:
+            self.assertIsNone(detect.identify(path))
+        finally:
+            os.remove(path)
+
+
+class Color(unittest.TestCase):
+    def test_levels_record_walk(self):
+        stage = lambda w, h: bytes([0, w, h]) + bytes(w * h)
+        self.assertEqual(color.check_levels(stage(2, 3) * 3 + stage(8, 8) * 3), 2)
+        for bad in (stage(2, 2) * 2, stage(2, 2) * 3 + b'\0', bytes([0, 0, 4]) * 3, b''):
+            with self.assertRaises(ValueError):
+                color.check_levels(bad)
+
+    def test_palettes_entry(self):
+        gc = {'mainColors': [[1, 0, 0, 1], [0, .5, 1, 1]], 'subColors': [[0, 0, 1, 1], [1, 1, 1, 0]],
+              '_yellowColor': [1, .965, 0, 1], '_greenColor': [0, 1, .824, 1], '_freezeColor': [.729] * 3 + [1]}
+        b = color.palettes(gc)
+        self.assertEqual(b[:4], b'CPAL')
+        self.assertEqual(struct.unpack_from('<I4I3I', b, 4),
+                         (2, 0xff0000ff, 0xffff0000, 0xffff8000, 0x00ffffff, 0xff00f6ff, 0xffd2ff00, 0xffbababa))
+
+    def test_ad_art_never_packed(self):
+        """ads, purchases and the subscription are cut, not ported (docs/COLOR.md)"""
+        for n in ('Video_small', 'No_ads', 'Icon_remove_ads', 'Shop_button', 'sbscr_gem', 'sub_ill_1_01',
+                  'btn_banner_close_bg_0'):
+            self.assertTrue(color.is_ad(n), n)
+        for n in ('Brush', 'Dot_game', 'Revive_1', 'icon_coin', 'Settings_button'):
+            self.assertFalse(color.is_ad(n), n)
+
+    def test_detect_tells_the_games_apart(self):
+        found = [detect.Found('a', 'apk', True, '', (1, 15, 1)), detect.Found('b', 'apk', True, '', (1, 10, 57), 'color')]
+        self.assertEqual(detect.best(found, 'apk').path, 'a')
+        self.assertEqual(detect.best(found, 'apk', 'color').path, 'b')
+        self.assertEqual(detect.SUPPORTED[detect.COLOR][0], 'color')
+
+    def test_build_picks_the_game_and_its_defaults(self):
+        import build
+        from unittest import mock
+        apk = os.path.join(self.tmp(), 'game.apk')
+        with zipfile.ZipFile(apk, 'w') as z:
+            z.writestr('x', b'')
+        for game, other in (('totm', 'color'), ('color', 'totm')):
+            hit = detect.Found(apk, 'apk', True, 'that game', (1, 0, 0), game)
+            with mock.patch.object(detect, 'identify', return_value=hit):
+                opts = build.Options(apk=apk, out='.')
+                self.assertIs(build.check_inputs(opts), build.GAMES[game])   # the package decides
+                self.assertEqual((opts.game, opts.title, opts.folder),
+                                 (game, build.GAMES[game].title, build.GAMES[game].folder))
+                with self.assertRaisesRegex(build.BuildError, 'not ' + detect.GAMES[other]):
+                    build.check_inputs(build.Options(apk=apk, out='.', game=other))
+        self.assertEqual(set(build.GAMES), set(detect.GAMES))
+        self.assertNotEqual(build.GAMES['totm'].disc_id, build.GAMES['color'].disc_id)
+
+    def tmp(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+
+class ResPak(unittest.TestCase):
+    def test_layout_matches_src_res_c(self):
+        from PIL import Image
+        red = Image.new('RGBA', (3, 2), (255, 255, 255, 255))
+        blob = assets._pack_res([('a', red, -1, -2, 1), ('b', red, 0, 0, 2)], log=lambda *_: None)
+        self.assertEqual(blob[:8], b'RESPAK3\0')
+        n, pages = struct.unpack_from('<II', blob, 8)
+        self.assertEqual((n, pages), (2, 1))
+        name, _, page, flags, res, x, y, w, h, left, top = struct.unpack_from('<40sBBBBHHHHhh', blob, 16)
+        self.assertEqual((name.rstrip(b'\0'), page, flags, res, w, h, left, top), (b'a', 0, 1, 1, 3, 2, -1, -2))
+        # both sprites share one copy of the identical pixels
+        self.assertEqual(struct.unpack_from('<HH', blob, 16 + 56 + 44), (x, y))
+        off = (16 + 2 * 56 + 63) & ~63
+        self.assertEqual(len(blob), off + 64 + assets.PAGE * assets.PAGE // 2)
+
+    def test_art_colour_gets_its_own_clut_entry(self):
+        """the spider mask's red (255, 12, 0) is not in PAL: with art_colours it
+        gets a CLUT entry instead of the nearest purple; exact REMAP red stays
+        white and near-white stays white"""
+        from PIL import Image
+        im = Image.new('RGBA', (8, 8), (255, 12, 0, 255))
+        im.paste((255, 0, 0, 255), (0, 0, 8, 2))
+        im.paste((250, 250, 250, 255), (0, 2, 8, 4))
+        quiet = lambda *_: None  # noqa: E731
+        pal = assets._art_palette([im], quiet)
+        self.assertEqual(pal, assets.PAL + [(255, 12, 0, 255)])
+        idx = assets._index_image(im, pal)
+        self.assertEqual((idx[0], idx[16], idx[63]), (1, 1, len(assets.PAL)))
+        blob = assets._pack_res([('a', im, 0, 0, 1)], quiet, art_colours=True)
+        off = (16 + 56 + 63) & ~63
+        self.assertEqual(blob[off + 4 * len(assets.PAL):off + 4 * len(assets.PAL) + 4], bytes((255, 12, 0, 255)))
+        # without art_colours (the Color builder) the palette is PAL
+        blob = assets._pack_res([('a', im, 0, 0, 1)], quiet)
+        self.assertEqual(blob[off + 4 * len(assets.PAL):off + 4 * len(assets.PAL) + 4], bytes(4))
+
+
+if __name__ == '__main__':
+    unittest.main()
+
+
+ECONOMY_JSON = os.path.join(os.path.dirname(__file__), '..', 'data', 'economy', 'com.playgendary.tom-1.15.1.json')
+
+
+class Features(unittest.TestCase):
+    """Optional features: detected from the APK's data and art; an off one is
+    left out of the art and packed neutral."""
+
+    def setUp(self):
+        import json
+        with open(ECONOMY_JSON) as f:
+            self.econ = json.load(f)
+        self.sprites = set().union(*(f.sprites | f.title_sprites for f in features.FEATURES.values()))
+
+    def test_detect(self):
+        log = []
+        self.assertEqual(features.detect(self.econ, self.sprites, log.append), features.all_on())
+        no_missions = dict(self.econ, missions=[])
+        on = features.detect(no_missions, self.sprites, log.append)
+        self.assertFalse(on['missions'])
+        self.assertTrue(on['levels'])
+        on = features.detect(self.econ, self.sprites - {'Exp_bar'}, log.append)
+        self.assertFalse(on['levels'])          # data but no art: off too
+        self.assertFalse(features.detect(self.econ, self.sprites - {'wall_switch_0'}, log.append)['wall_switches'])
+
+    def test_left_out(self):
+        on = dict(features.all_on(), missions=False)
+        skip, tskip = features.left_out(on)
+        self.assertIn('Missions_icon', skip)
+        self.assertNotIn('Exp_bar', skip)
+        self.assertEqual(tskip, set())
+
+    def test_pack_bits_and_neutral_tables(self):
+        full = economy.pack(self.econ, log=lambda *_: None)
+        self.assertEqual(full[:8], economy.MAGIC)
+        self.assertEqual(struct.unpack_from('<I', full, 8)[0], 7)
+        # without missions and levels: same size (same layout), bits cleared,
+        # and the data no longer required
+        bare = dict(self.econ, missions=[], constants={k: v for k, v in self.econ['constants'].items()
+                                                         if k != 'level_xp'})
+        off = economy.pack(bare, log=lambda *_: None)
+        self.assertEqual(len(off), len(full))
+        self.assertEqual(struct.unpack_from('<I', off, 8)[0], features.FEATURES['wall_switches'].bit)

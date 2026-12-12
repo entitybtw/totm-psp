@@ -1,0 +1,406 @@
+{
+ "source": "tomb-of-the-mask-color-1-10-57.xapk",
+ "package": "com.playgendary.tombpaint",
+ "versionName": "1.10.57",
+ "versionCode": 95,
+ "metadata_version": 31,
+ "level_blob": "levels",
+ "enum_LevelTileType": {
+  "None": 0,
+  "Enter": 1,
+  "Exit": 2,
+  "Wall": 3,
+  "WallEmpty": 5,
+  "Star": 4,
+  "BonusDoor": 6,
+  "Ice": 7,
+  "Spikes": 8,
+  "MSpikes": 98,
+  "Coin": 19,
+  "Dot": 31,
+  "ZoneExit": 43,
+  "Fish": 102,
+  "PortalH1": 49,
+  "PortalH2": 50,
+  "PortalH3": 51,
+  "PortalH4": 52,
+  "PortalH5": 53,
+  "PortalH6": 54,
+  "PortalH7": 55,
+  "PortalV1": 61,
+  "PortalV2": 62,
+  "PortalV3": 63,
+  "PortalV4": 64,
+  "PortalV5": 65,
+  "PortalV6": 66,
+  "PortalV7": 67,
+  "TramplinUL": 69,
+  "TramplinUR": 68,
+  "TramplinDL": 57,
+  "TramplinDR": 56,
+  "CannonRight": 74,
+  "CannonLeft": 73,
+  "CannonUp": 85,
+  "CannonDown": 97,
+  "BatRight": 76,
+  "BatLeft": 77,
+  "BatUp": 88,
+  "BatDown": 89,
+  "PlatformRight": 78,
+  "PlatformLeft": 79,
+  "PlatformUp": 90,
+  "PlatformDown": 91,
+  "BonusWall": 114,
+  "BonusTeethRight": 113,
+  "BonusTeethLeft": 115,
+  "CloseBrick": 12,
+  "LightBall1": 24,
+  "LightBall2": 36,
+  "LightBall3": 48,
+  "LightBall4": 60,
+  "LightBall5": 72,
+  "LightBall6": 84,
+  "LightBallTrigger1": 23,
+  "LightBallTrigger2": 35,
+  "LightBallTrigger3": 47,
+  "LightBallTrigger4": 59,
+  "LightBallTrigger5": 71,
+  "LightBallTrigger6": 83,
+  "MonkeysTrigger1": 13,
+  "MonkeysTrigger2": 14,
+  "MonkeysTrigger3": 15,
+  "SnakeEnter1": 80,
+  "SnakeEnter2": 92,
+  "SnakeEnter3": 104,
+  "SnakeEnter4": 116,
+  "SnakeEnter5": 128,
+  "SnakeEnter6": 140,
+  "SnakeExit1": 81,
+  "SnakeExit2": 93,
+  "SnakeExit3": 105,
+  "SnakeExit4": 117,
+  "SnakeExit5": 129,
+  "SnakeExit6": 141,
+  "SnakeTrigger1": 82,
+  "SnakeTrigger2": 94,
+  "SnakeTrigger3": 106,
+  "SnakeTrigger4": 118,
+  "SnakeTrigger5": 130,
+  "SnakeTrigger6": 142,
+  "PowerupCoinAddict": 145,
+  "PowerupFreeze": 146,
+  "PowerupMagnet": 147,
+  "PowerupScoreBoost": 148,
+  "RotationCW": 109,
+  "RotationCCW": 110,
+  "TimerWall": 121,
+  "Player": 255
+ },
+ "enum_names_not_in_runtime": [],
+ "remap_to_runtime": {},
+ "levels": 348,
+ "flags": {
+  "0": 348
+ },
+ "max_w": 13,
+ "max_h": 14,
+ "max_cells": 169,
+ "tiles": [
+  {
+   "value": 0,
+   "name": "None",
+   "runtime_value": 0,
+   "cells": 2,
+   "levels": 2
+  },
+  {
+   "value": 1,
+   "name": "Enter",
+   "runtime_value": 1,
+   "cells": 346,
+   "levels": 346
+  },
+  {
+   "value": 3,
+   "name": "Wall",
+   "runtime_value": 3,
+   "cells": 20833,
+   "levels": 348
+  },
+  {
+   "value": 8,
+   "name": "Spikes",
+   "runtime_value": 8,
+   "cells": 3,
+   "levels": 3
+  },
+  {
+   "value": 13,
+   "name": "MonkeysTrigger1",
+   "runtime_value": 13,
+   "cells": 2,
+   "levels": 2
+  },
+  {
+   "value": 14,
+   "name": "MonkeysTrigger2",
+   "runtime_value": 14,
+   "cells": 16,
+   "levels": 16
+  },
+  {
+   "value": 15,
+   "name": "MonkeysTrigger3",
+   "runtime_value": 15,
+   "cells": 1,
+   "levels": 1
+  },
+  {
+   "value": 19,
+   "name": "Coin",
+   "runtime_value": 19,
+   "cells": 16020,
+   "levels": 348
+  },
+  {
+   "value": 49,
+   "name": "PortalH1",
+   "runtime_value": 49,
+   "cells": 26,
+   "levels": 13
+  },
+  {
+   "value": 50,
+   "name": "PortalH2",
+   "runtime_value": 50,
+   "cells": 14,
+   "levels": 7
+  },
+  {
+   "value": 51,
+   "name": "PortalH3",
+   "runtime_value": 51,
+   "cells": 4,
+   "levels": 2
+  },
+  {
+   "value": 52,
+   "name": "PortalH4",
+   "runtime_value": 52,
+   "cells": 4,
+   "levels": 2
+  },
+  {
+   "value": 53,
+   "name": "PortalH5",
+   "runtime_value": 53,
+   "cells": 2,
+   "levels": 1
+  },
+  {
+   "value": 54,
+   "name": "PortalH6",
+   "runtime_value": 54,
+   "cells": 4,
+   "levels": 2
+  },
+  {
+   "value": 55,
+   "name": "PortalH7",
+   "runtime_value": 55,
+   "cells": 2,
+   "levels": 1
+  },
+  {
+   "value": 56,
+   "name": "TramplinDR",
+   "runtime_value": 56,
+   "cells": 26,
+   "levels": 19
+  },
+  {
+   "value": 57,
+   "name": "TramplinDL",
+   "runtime_value": 57,
+   "cells": 33,
+   "levels": 24
+  },
+  {
+   "value": 61,
+   "name": "PortalV1",
+   "runtime_value": 61,
+   "cells": 24,
+   "levels": 12
+  },
+  {
+   "value": 62,
+   "name": "PortalV2",
+   "runtime_value": 62,
+   "cells": 8,
+   "levels": 4
+  },
+  {
+   "value": 63,
+   "name": "PortalV3",
+   "runtime_value": 63,
+   "cells": 6,
+   "levels": 3
+  },
+  {
+   "value": 64,
+   "name": "PortalV4",
+   "runtime_value": 64,
+   "cells": 2,
+   "levels": 1
+  },
+  {
+   "value": 65,
+   "name": "PortalV5",
+   "runtime_value": 65,
+   "cells": 2,
+   "levels": 1
+  },
+  {
+   "value": 67,
+   "name": "PortalV7",
+   "runtime_value": 67,
+   "cells": 4,
+   "levels": 2
+  },
+  {
+   "value": 68,
+   "name": "TramplinUR",
+   "runtime_value": 68,
+   "cells": 19,
+   "levels": 13
+  },
+  {
+   "value": 69,
+   "name": "TramplinUL",
+   "runtime_value": 69,
+   "cells": 32,
+   "levels": 24
+  },
+  {
+   "value": 73,
+   "name": "CannonLeft",
+   "runtime_value": 73,
+   "cells": 35,
+   "levels": 33
+  },
+  {
+   "value": 74,
+   "name": "CannonRight",
+   "runtime_value": 74,
+   "cells": 44,
+   "levels": 39
+  },
+  {
+   "value": 76,
+   "name": "BatRight",
+   "runtime_value": 76,
+   "cells": 21,
+   "levels": 20
+  },
+  {
+   "value": 77,
+   "name": "BatLeft",
+   "runtime_value": 77,
+   "cells": 10,
+   "levels": 10
+  },
+  {
+   "value": 80,
+   "name": "SnakeEnter1",
+   "runtime_value": 80,
+   "cells": 82,
+   "levels": 82
+  },
+  {
+   "value": 81,
+   "name": "SnakeExit1",
+   "runtime_value": 81,
+   "cells": 82,
+   "levels": 82
+  },
+  {
+   "value": 82,
+   "name": "SnakeTrigger1",
+   "runtime_value": 82,
+   "cells": 83,
+   "levels": 83
+  },
+  {
+   "value": 85,
+   "name": "CannonUp",
+   "runtime_value": 85,
+   "cells": 30,
+   "levels": 27
+  },
+  {
+   "value": 88,
+   "name": "BatUp",
+   "runtime_value": 88,
+   "cells": 21,
+   "levels": 18
+  },
+  {
+   "value": 89,
+   "name": "BatDown",
+   "runtime_value": 89,
+   "cells": 20,
+   "levels": 19
+  },
+  {
+   "value": 92,
+   "name": "SnakeEnter2",
+   "runtime_value": 92,
+   "cells": 19,
+   "levels": 19
+  },
+  {
+   "value": 93,
+   "name": "SnakeExit2",
+   "runtime_value": 93,
+   "cells": 19,
+   "levels": 19
+  },
+  {
+   "value": 94,
+   "name": "SnakeTrigger2",
+   "runtime_value": 94,
+   "cells": 19,
+   "levels": 19
+  },
+  {
+   "value": 97,
+   "name": "CannonDown",
+   "runtime_value": 97,
+   "cells": 30,
+   "levels": 27
+  },
+  {
+   "value": 98,
+   "name": "MSpikes",
+   "runtime_value": 98,
+   "cells": 682,
+   "levels": 250
+  },
+  {
+   "value": 102,
+   "name": "Fish",
+   "runtime_value": 102,
+   "cells": 43,
+   "levels": 38
+  },
+  {
+   "value": 121,
+   "name": "TimerWall",
+   "runtime_value": 121,
+   "cells": 128,
+   "levels": 74
+  }
+ ],
+ "unknown": [],
+ "runtime_unhandled": []
+}

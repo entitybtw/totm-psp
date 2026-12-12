@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Tomb of the Mask PSP builder
+Comment=Build Tomb of the Mask for the PSP from your own copies of the game
+Exec=totm-builder
+Icon=totm-builder
+Categories=Game;Utility;
+Terminal=false

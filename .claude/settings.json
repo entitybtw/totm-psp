@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./**/*.apk)",
+      "Read(./**/*.xapk)",
+      "Read(./**/*.apks)",
+      "Read(./**/*.obb)",
+      "Read(./**/*.nsp)",
+      "Read(./**/*.xci)",
+      "Read(./**/*.sb3)",
+      "Read(./**/*.keys)",
+      "Read(./dist/**)",
+      "Read(./.venv/**)",
+      "Read(./build/bvenv/**)",
+      "Read(./build/pkg/**)"
+    ]
+  }
+}

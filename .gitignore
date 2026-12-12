@@ -1,0 +1,59 @@
+# Open work of the maintainer: local, never committed (docs/NEXT.md)
+/docs/NEXT.md
+
+# Game files and anything extracted from them: never committed.
+# The builder reads them from the user's own copies.
+*.apk
+*.xapk
+*.apks
+*.obb
+*.nsp
+*.xci
+*.ipa
+*.sb3
+*.unity3d
+*.unityweb
+*.fsb
+*.bank
+*.wasm
+*.data
+*.pak
+*.DAT
+*.dat
+/build/
+/dist/
+/archive/
+/hostroot/
+
+# Keys and private material
+*.keys
+*.key
+*.pem
+.env
+
+# Built binaries
+*.o
+*.elf
+*.prx
+*.PBP
+*.pbp
+*.SFO
+*.AppImage
+*.whl
+*.raw
+
+# The engine copied into the builder by builder/packaging/build.sh
+/builder/totm_builder/resources/engine/
+/builder/totm_builder/resources/engine-color/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+/builder/build/
+
+# Emulator/runtime state and crash dumps
+*.log
+core
+core.*
+*progress.bin

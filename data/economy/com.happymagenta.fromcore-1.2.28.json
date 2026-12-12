@@ -1,0 +1,1616 @@
+{
+ "source": {
+  "shield_cost": "DataManager.get_pwShieldCost 0x50fa4c",
+  "shields_max": "DataManager.get_pwShieldsCountMax 0x50fbc4",
+  "shield_seconds": "DataManager.get_pwShieldEffect 0x50fbcc",
+  "revive_cost": "DataManager.get_reviveCost 0x51111c",
+  "revive_timeout": "DataManager.get_reviveTimeout 0x511140",
+  "revives_arcade": "DataManager.get_revivesCountStages 0x511148",
+  "revives_story": "DataManager.get_revivesCountStory 0x511150",
+  "chest_cost": "DataManager.get_spinCost 0x510e24",
+  "chest_cooldown": "DataManager.get_spinCooldown 0x510b14",
+  "free_chests_max": "DataManager.get_spinMax 0x510b0c",
+  "roulette_coin_base": "DataManager.get_rouletteMoneyBaseValue 0x5110dc",
+  "roulette_coin_min": "DataManager.get_rouletteMoneyBoxMin 0x5110e4",
+  "roulette_coin_max": "DataManager.get_rouletteMoneyBoxMax 0x5110ec",
+  "roulette_weight_coins": "DataManager.get_rouletteBoxChanceMoney 0x5110fc",
+  "roulette_weight_shield": "DataManager.get_rouletteBoxChanceShields 0x511104",
+  "roulette_weight_energy": "DataManager.get_rouletteBoxChanceEnergy 0x51110c",
+  "roulette_win_chance": "DataManager.get_rouletteWinChances 0x5110ac",
+  "all_dots_reward": "DataManager.get_allDotsReward 0x50fa3c",
+  "coin_chance": "DataManager.get_coinChance 0x511180",
+  "bonus_coin_chance": "DataManager.get_bonusCoinChance 0x51118c",
+  "powerup_cooldown": "DataManager.get_powerupCooldown 0x511158",
+  "powerup_cooldown_var": "DataManager.get_powerupCooldownVar 0x511160",
+  "powerup_weight_addict": "DataManager.get_powerupAddictChance 0x511198",
+  "powerup_weight_freeze": "DataManager.get_powerupFreezeChance 0x5111a0",
+  "powerup_weight_magnet": "DataManager.get_powerupMagnetChance 0x5111a8",
+  "powerup_weight_score": "DataManager.get_powerupScoreChance 0x5111b0",
+  "powerup_score_add": "DataManager.get_powerupScoreAdd 0x5111b8",
+  "bonus_zone_cooldown": "DataManager.get_zoneBonusCooldown 0x51181c",
+  "bonus_zone_cooldown_var": "DataManager.get_zoneBonusCooldownVar 0x511828",
+  "player_speed": "DataManager.get_playerSpeed 0x511114",
+  "snake_speed": "DataManager.get_snakeSpeed 0x5116f8",
+  "lava_speed_init": "DataManager.get_lavaSpeedInit 0x511168",
+  "lava_speed_max": "DataManager.get_lavaSpeedMax 0x511174",
+  "energy_max": "DataManager.get_energyMax 0x4fa614",
+  "energy_cooldown": "DataManager.get_energyCooldown 0x51094c",
+  "energy_refill_cost": "DataManager.get_energyRefillCost 0x510b04",
+  "mask_unlock_cost": "DataManager.MaskUnlockCost 0x4fc830 (indexed by mask index)",
+  "powerup_seconds_coin_addict": "DataManager.get_pwCoinAddictEffect 0x50fbdc (indexed by upgrade level, clamped)",
+  "powerup_seconds_freeze": "DataManager.get_pwFreezeEffect 0x50fcc8 (indexed by upgrade level, clamped)",
+  "powerup_seconds_magnet": "DataManager.get_pwMagnetEffect 0x50fdb4 (indexed by upgrade level, clamped)",
+  "powerup_seconds_score_booster": "DataManager.get_pwScoreBoosterEffect 0x50fea0 (indexed by upgrade level, clamped)",
+  "level_xp": "DataManager.get_levelTargets 0x510284 (string literal)",
+  "upgrade_cost": "DataManager..ctor 0x515124 (i32 array)",
+  "masks": "data.unity3d GameSettings (path_id 1) _masksDataList; unlock_cost = mask_unlock_cost[id], 0 past its end",
+  "colors": "data.unity3d GameController (path_id 4826) mainColors/subColors",
+  "missions": "DataManager..ctor string[] targets per MissionType, ActiveMissionsInfo rewards; flags by MissionType name (MISSION_RULES)"
+ },
+ "constants": {
+  "shield_cost": 200,
+  "shields_max": 10,
+  "shield_seconds": 30.0,
+  "revive_cost": {
+   "choice": [
+    0,
+    200
+   ]
+  },
+  "revive_timeout": 5.0,
+  "revives_arcade": 3,
+  "revives_story": 1,
+  "chest_cost": 200,
+  "chest_cooldown": 14400,
+  "free_chests_max": 1,
+  "roulette_coin_base": 25,
+  "roulette_coin_min": 8,
+  "roulette_coin_max": 12,
+  "roulette_weight_coins": 5,
+  "roulette_weight_shield": 3,
+  "roulette_weight_energy": 0,
+  "all_dots_reward": 25,
+  "coin_chance": 0.05000000074505806,
+  "bonus_coin_chance": 0.30000001192092896,
+  "powerup_cooldown": 5.0,
+  "powerup_cooldown_var": 5.0,
+  "powerup_weight_addict": 10,
+  "powerup_weight_freeze": 10,
+  "powerup_weight_magnet": 10,
+  "powerup_weight_score": 10,
+  "powerup_score_add": 5,
+  "bonus_zone_cooldown": 40.0,
+  "bonus_zone_cooldown_var": 20.0,
+  "player_speed": 5.0,
+  "snake_speed": 1.6699999570846558,
+  "lava_speed_init": 0.1899999976158142,
+  "lava_speed_max": 0.3799999952316284,
+  "energy_max": 5,
+  "energy_cooldown": 1800,
+  "energy_refill_cost": 1000,
+  "mask_unlock_cost": [
+   0,
+   200,
+   500,
+   1000,
+   1000,
+   1000,
+   2000,
+   3000,
+   4000,
+   5000
+  ],
+  "powerup_seconds_coin_addict": [
+   10,
+   12,
+   15,
+   18,
+   21,
+   24,
+   27,
+   30,
+   35,
+   40
+  ],
+  "powerup_seconds_freeze": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14
+  ],
+  "powerup_seconds_magnet": [
+   5,
+   6,
+   8,
+   10,
+   12,
+   14,
+   16,
+   18,
+   19,
+   20
+  ],
+  "powerup_seconds_score_booster": [
+   5,
+   6,
+   8,
+   10,
+   12,
+   14,
+   16,
+   18,
+   19,
+   20
+  ],
+  "level_xp": [
+   0,
+   1000,
+   3600,
+   8670,
+   17458,
+   31738,
+   54015,
+   87802,
+   138000,
+   211415,
+   317460,
+   469104,
+   684163,
+   987038,
+   1411063,
+   2001669,
+   2820643,
+   3951851,
+   5508926,
+   7645579
+  ],
+  "upgrade_cost": [
+   200,
+   400,
+   800,
+   1000,
+   1500,
+   2000,
+   3000,
+   4000,
+   5000
+  ]
+ },
+ "notes": {
+  "revive_cost": "choice [0, x]: 0 while a DataManager byte getter is < 13 (tutorial)"
+ },
+ "package": "com.happymagenta.fromcore",
+ "version": "1.2.28",
+ "apk": "tomb-of-the-mask-1-2-28.apk",
+ "metadata_version": 24,
+ "uncertain": {
+  "roulette_win_chance": {
+   "fall_through": [
+    50,
+    0
+   ]
+  }
+ },
+ "mask_feature_types": [
+  "None",
+  "MoreCoins",
+  "MoreAddicts",
+  "MoreFreezes",
+  "MoreMagnets",
+  "MoreBoosters",
+  "MoreBonusSections",
+  "NoSnakes",
+  "NoMonkeys"
+ ],
+ "masks": [
+  {
+   "id": 0,
+   "name": "Travelboy",
+   "disabled": null,
+   "type": 0,
+   "level_to_unlock": 0,
+   "unlock_cost": 0,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 0,
+   "name_key": "str.char.name.0",
+   "sprites": {
+    "idle": [
+     "0_Char_idle_1",
+     "0_Char_idle_2",
+     "0_Char_idle_3",
+     "0_Char_idle_4",
+     "0_Char_idle_5",
+     "0_Char_idle_6"
+    ],
+    "run": [
+     "0_Char_run_1",
+     "0_Char_run_2",
+     "0_Char_run_3",
+     "0_Char_run_4",
+     "0_Char_run_5",
+     "0_Char_run_6",
+     "0_Char_run_7",
+     "0_Char_run_8",
+     "0_Char_run_9",
+     "0_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "0_Char_long_jump_1",
+     "0_Char_long_jump_2",
+     "0_Char_long_jump_3",
+     "0_Char_long_jump_4",
+     "0_Char_long_jump_5"
+    ],
+    "arrive": [
+     "0_Char_arrive_1",
+     "0_Char_arrive_2",
+     "0_Char_arrive_3",
+     "0_Char_arrive_4",
+     "0_Char_arrive_5",
+     "0_Char_arrive_6",
+     "0_Char_arrive_7",
+     "0_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskDefault"
+  },
+  {
+   "id": 1,
+   "name": "Cyclop",
+   "disabled": null,
+   "type": 1,
+   "level_to_unlock": 2,
+   "unlock_cost": 200,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 1,
+   "name_key": "str.char.name.1",
+   "sprites": {
+    "idle": [
+     "1_Char_idle_1",
+     "1_Char_idle_2",
+     "1_Char_idle_3",
+     "1_Char_idle_4",
+     "1_Char_idle_5",
+     "1_Char_idle_6"
+    ],
+    "run": [
+     "1_Char_run_1",
+     "1_Char_run_2",
+     "1_Char_run_3",
+     "1_Char_run_4",
+     "1_Char_run_5",
+     "1_Char_run_6",
+     "1_Char_run_7",
+     "1_Char_run_8",
+     "1_Char_run_9",
+     "1_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "1_Char_long_jump_1",
+     "1_Char_long_jump_2",
+     "1_Char_long_jump_3",
+     "1_Char_long_jump_4",
+     "1_Char_long_jump_5"
+    ],
+    "arrive": [
+     "1_Char_arrive_1",
+     "1_Char_arrive_2",
+     "1_Char_arrive_3",
+     "1_Char_arrive_4",
+     "1_Char_arrive_5",
+     "1_Char_arrive_6",
+     "1_Char_arrive_7",
+     "1_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskCyclop"
+  },
+  {
+   "id": 2,
+   "name": "Crow",
+   "disabled": null,
+   "type": 1,
+   "level_to_unlock": 4,
+   "unlock_cost": 500,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 4,
+   "name_key": "str.char.name.2",
+   "sprites": {
+    "idle": [
+     "2_Char_idle_1",
+     "2_Char_idle_2",
+     "2_Char_idle_3",
+     "2_Char_idle_4",
+     "2_Char_idle_5",
+     "2_Char_idle_6"
+    ],
+    "run": [
+     "2_Char_run_1",
+     "2_Char_run_2",
+     "2_Char_run_3",
+     "2_Char_run_4",
+     "2_Char_run_5",
+     "2_Char_run_6",
+     "2_Char_run_7",
+     "2_Char_run_8",
+     "2_Char_run_9",
+     "2_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "2_Char_long_jump_1",
+     "2_Char_long_jump_2",
+     "2_Char_long_jump_3",
+     "2_Char_long_jump_4",
+     "2_Char_long_jump_5"
+    ],
+    "arrive": [
+     "2_Char_arrive_1",
+     "2_Char_arrive_2",
+     "2_Char_arrive_3",
+     "2_Char_arrive_4",
+     "2_Char_arrive_5",
+     "2_Char_arrive_6",
+     "2_Char_arrive_7",
+     "2_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskCrow"
+  },
+  {
+   "id": 3,
+   "name": "Dog",
+   "disabled": null,
+   "type": 1,
+   "level_to_unlock": 6,
+   "unlock_cost": 1000,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 5,
+   "name_key": "str.char.name.3",
+   "sprites": {
+    "idle": [
+     "3_Char_idle_1",
+     "3_Char_idle_2",
+     "3_Char_idle_3",
+     "3_Char_idle_4",
+     "3_Char_idle_5",
+     "3_Char_idle_6"
+    ],
+    "run": [
+     "3_Char_run_1",
+     "3_Char_run_2",
+     "3_Char_run_3",
+     "3_Char_run_4",
+     "3_Char_run_5",
+     "3_Char_run_6",
+     "3_Char_run_7",
+     "3_Char_run_8",
+     "3_Char_run_9",
+     "3_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "3_Char_long_jump_1",
+     "3_Char_long_jump_2",
+     "3_Char_long_jump_3",
+     "3_Char_long_jump_4",
+     "3_Char_long_jump_5"
+    ],
+    "arrive": [
+     "3_Char_arrive_1",
+     "3_Char_arrive_2",
+     "3_Char_arrive_3",
+     "3_Char_arrive_4",
+     "3_Char_arrive_5",
+     "3_Char_arrive_6",
+     "3_Char_arrive_7",
+     "3_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskDog"
+  },
+  {
+   "id": 4,
+   "name": "Kitty",
+   "disabled": null,
+   "type": 1,
+   "level_to_unlock": 8,
+   "unlock_cost": 1000,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 8,
+   "name_key": "str.char.name.4",
+   "sprites": {
+    "idle": [
+     "4_Char_idle_1",
+     "4_Char_idle_2",
+     "4_Char_idle_3",
+     "4_Char_idle_4",
+     "4_Char_idle_5",
+     "4_Char_idle_6"
+    ],
+    "run": [
+     "4_Char_run_1",
+     "4_Char_run_2",
+     "4_Char_run_3",
+     "4_Char_run_4",
+     "4_Char_run_5",
+     "4_Char_run_6",
+     "4_Char_run_7",
+     "4_Char_run_8",
+     "4_Char_run_9",
+     "4_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "4_Char_long_jump_1",
+     "4_Char_long_jump_2",
+     "4_Char_long_jump_3",
+     "4_Char_long_jump_4",
+     "4_Char_long_jump_5"
+    ],
+    "arrive": [
+     "4_Char_arrive_1",
+     "4_Char_arrive_2",
+     "4_Char_arrive_3",
+     "4_Char_arrive_4",
+     "4_Char_arrive_5",
+     "4_Char_arrive_6",
+     "4_Char_arrive_7",
+     "4_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskKitty"
+  },
+  {
+   "id": 5,
+   "name": "Pirate",
+   "disabled": null,
+   "type": 1,
+   "level_to_unlock": 10,
+   "unlock_cost": 1000,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 9,
+   "name_key": "str.char.name.5",
+   "sprites": {
+    "idle": [
+     "5_Char_idle_1",
+     "5_Char_idle_2",
+     "5_Char_idle_3",
+     "5_Char_idle_4",
+     "5_Char_idle_5",
+     "5_Char_idle_6"
+    ],
+    "run": [
+     "5_Char_run_1",
+     "5_Char_run_2",
+     "5_Char_run_3",
+     "5_Char_run_4",
+     "5_Char_run_5",
+     "5_Char_run_6",
+     "5_Char_run_7",
+     "5_Char_run_8",
+     "5_Char_run_9",
+     "5_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "5_Char_long_jump_1",
+     "5_Char_long_jump_2",
+     "5_Char_long_jump_3",
+     "5_Char_long_jump_4",
+     "5_Char_long_jump_5"
+    ],
+    "arrive": [
+     "5_Char_arrive_1",
+     "5_Char_arrive_2",
+     "5_Char_arrive_3",
+     "5_Char_arrive_4",
+     "5_Char_arrive_5",
+     "5_Char_arrive_6",
+     "5_Char_arrive_7",
+     "5_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskPirate"
+  },
+  {
+   "id": 6,
+   "name": "Rabbit",
+   "disabled": null,
+   "type": 1,
+   "level_to_unlock": 12,
+   "unlock_cost": 2000,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 11,
+   "name_key": "str.char.name.6",
+   "sprites": {
+    "idle": [
+     "6_Char_idle_1",
+     "6_Char_idle_2",
+     "6_Char_idle_3",
+     "6_Char_idle_4",
+     "6_Char_idle_5",
+     "6_Char_idle_6"
+    ],
+    "run": [
+     "6_Char_run_1",
+     "6_Char_run_2",
+     "6_Char_run_3",
+     "6_Char_run_4",
+     "6_Char_run_5",
+     "6_Char_run_6",
+     "6_Char_run_7",
+     "6_Char_run_8",
+     "6_Char_run_9",
+     "6_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "6_Char_long_jump_1",
+     "6_Char_long_jump_2",
+     "6_Char_long_jump_3",
+     "6_Char_long_jump_4",
+     "6_Char_long_jump_5"
+    ],
+    "arrive": [
+     "6_Char_arrive_1",
+     "6_Char_arrive_2",
+     "6_Char_arrive_3",
+     "6_Char_arrive_4",
+     "6_Char_arrive_5",
+     "6_Char_arrive_6",
+     "6_Char_arrive_7",
+     "6_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskRabbit"
+  },
+  {
+   "id": 7,
+   "name": "Shapito",
+   "disabled": null,
+   "type": 1,
+   "level_to_unlock": 14,
+   "unlock_cost": 3000,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 12,
+   "name_key": "str.char.name.7",
+   "sprites": {
+    "idle": [
+     "7_Char_idle_1",
+     "7_Char_idle_2",
+     "7_Char_idle_3",
+     "7_Char_idle_4",
+     "7_Char_idle_5",
+     "7_Char_idle_6"
+    ],
+    "run": [
+     "7_Char_run_1",
+     "7_Char_run_2",
+     "7_Char_run_3",
+     "7_Char_run_4",
+     "7_Char_run_5",
+     "7_Char_run_6",
+     "7_Char_run_7",
+     "7_Char_run_8",
+     "7_Char_run_9",
+     "7_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "7_Char_long_jump_1",
+     "7_Char_long_jump_2",
+     "7_Char_long_jump_3",
+     "7_Char_long_jump_4",
+     "7_Char_long_jump_5"
+    ],
+    "arrive": [
+     "7_Char_arrive_1",
+     "7_Char_arrive_2",
+     "7_Char_arrive_3",
+     "7_Char_arrive_4",
+     "7_Char_arrive_5",
+     "7_Char_arrive_6",
+     "7_Char_arrive_7",
+     "7_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskShapito"
+  },
+  {
+   "id": 8,
+   "name": "Skull",
+   "disabled": null,
+   "type": 1,
+   "level_to_unlock": 17,
+   "unlock_cost": 4000,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 14,
+   "name_key": "str.char.name.8",
+   "sprites": {
+    "idle": [
+     "8_Char_idle_1",
+     "8_Char_idle_2",
+     "8_Char_idle_3",
+     "8_Char_idle_4",
+     "8_Char_idle_5",
+     "8_Char_idle_6"
+    ],
+    "run": [
+     "8_Char_run_1",
+     "8_Char_run_2",
+     "8_Char_run_3",
+     "8_Char_run_4",
+     "8_Char_run_5",
+     "8_Char_run_6",
+     "8_Char_run_7",
+     "8_Char_run_8",
+     "8_Char_run_9",
+     "8_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "8_Char_long_jump_1",
+     "8_Char_long_jump_2",
+     "8_Char_long_jump_3",
+     "8_Char_long_jump_4",
+     "8_Char_long_jump_5"
+    ],
+    "arrive": [
+     "8_Char_arrive_1",
+     "8_Char_arrive_2",
+     "8_Char_arrive_3",
+     "8_Char_arrive_4",
+     "8_Char_arrive_5",
+     "8_Char_arrive_6",
+     "8_Char_arrive_7",
+     "8_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskSkull"
+  },
+  {
+   "id": 9,
+   "name": "Voodoo",
+   "disabled": null,
+   "type": 1,
+   "level_to_unlock": 20,
+   "unlock_cost": 5000,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 15,
+   "name_key": "str.char.name.9",
+   "sprites": {
+    "idle": [
+     "9_Char_idle_1",
+     "9_Char_idle_2",
+     "9_Char_idle_3",
+     "9_Char_idle_4",
+     "9_Char_idle_5",
+     "9_Char_idle_6"
+    ],
+    "run": [
+     "9_Char_run_1",
+     "9_Char_run_2",
+     "9_Char_run_3",
+     "9_Char_run_4",
+     "9_Char_run_5",
+     "9_Char_run_6",
+     "9_Char_run_7",
+     "9_Char_run_8",
+     "9_Char_run_9",
+     "9_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "9_Char_long_jump_1",
+     "9_Char_long_jump_2",
+     "9_Char_long_jump_3",
+     "9_Char_long_jump_4",
+     "9_Char_long_jump_5"
+    ],
+    "arrive": [
+     "9_Char_arrive_1",
+     "9_Char_arrive_2",
+     "9_Char_arrive_3",
+     "9_Char_arrive_4",
+     "9_Char_arrive_5",
+     "9_Char_arrive_6",
+     "9_Char_arrive_7",
+     "9_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskVoodoo"
+  },
+  {
+   "id": 10,
+   "name": "Koala",
+   "disabled": null,
+   "type": 3,
+   "level_to_unlock": -1,
+   "unlock_cost": 0,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 6,
+   "name_key": "str.char.name.10",
+   "sprites": {
+    "idle": [
+     "10_Char_idle_1",
+     "10_Char_idle_2",
+     "10_Char_idle_3",
+     "10_Char_idle_4",
+     "10_Char_idle_5",
+     "10_Char_idle_6"
+    ],
+    "run": [
+     "10_Char_run_1",
+     "10_Char_run_2",
+     "10_Char_run_3",
+     "10_Char_run_4",
+     "10_Char_run_5",
+     "10_Char_run_6",
+     "10_Char_run_7",
+     "10_Char_run_8",
+     "10_Char_run_9",
+     "10_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "10_Char_long_jump_1",
+     "10_Char_long_jump_2",
+     "10_Char_long_jump_3",
+     "10_Char_long_jump_4",
+     "10_Char_long_jump_5"
+    ],
+    "arrive": [
+     "10_Char_arrive_1",
+     "10_Char_arrive_2",
+     "10_Char_arrive_3",
+     "10_Char_arrive_4",
+     "10_Char_arrive_5",
+     "10_Char_arrive_6",
+     "10_Char_arrive_7",
+     "10_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskKoala"
+  },
+  {
+   "id": 11,
+   "name": "Piggy",
+   "disabled": null,
+   "type": 3,
+   "level_to_unlock": -1,
+   "unlock_cost": 0,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 10,
+   "name_key": "str.char.name.11",
+   "sprites": {
+    "idle": [
+     "11_Char_idle_1",
+     "11_Char_idle_2",
+     "11_Char_idle_3",
+     "11_Char_idle_4",
+     "11_Char_idle_5",
+     "11_Char_idle_6"
+    ],
+    "run": [
+     "11_Char_run_1",
+     "11_Char_run_2",
+     "11_Char_run_3",
+     "11_Char_run_4",
+     "11_Char_run_5",
+     "11_Char_run_6",
+     "11_Char_run_7",
+     "11_Char_run_8",
+     "11_Char_run_9",
+     "11_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "11_Char_long_jump_1",
+     "11_Char_long_jump_2",
+     "11_Char_long_jump_3",
+     "11_Char_long_jump_4",
+     "11_Char_long_jump_5"
+    ],
+    "arrive": [
+     "11_Char_arrive_1",
+     "11_Char_arrive_2",
+     "11_Char_arrive_3",
+     "11_Char_arrive_4",
+     "11_Char_arrive_5",
+     "11_Char_arrive_6",
+     "11_Char_arrive_7",
+     "11_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskPiggy"
+  },
+  {
+   "id": 12,
+   "name": "Robot",
+   "disabled": null,
+   "type": 2,
+   "level_to_unlock": -1,
+   "unlock_cost": 0,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 3,
+   "name_key": "str.char.name.12",
+   "sprites": {
+    "idle": [
+     "12_Char_idle_1",
+     "12_Char_idle_2",
+     "12_Char_idle_3",
+     "12_Char_idle_4",
+     "12_Char_idle_5",
+     "12_Char_idle_6"
+    ],
+    "run": [
+     "12_Char_run_1",
+     "12_Char_run_2",
+     "12_Char_run_3",
+     "12_Char_run_4",
+     "12_Char_run_5",
+     "12_Char_run_6",
+     "12_Char_run_7",
+     "12_Char_run_8",
+     "12_Char_run_9",
+     "12_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "12_Char_long_jump_1",
+     "12_Char_long_jump_2",
+     "12_Char_long_jump_3",
+     "12_Char_long_jump_4",
+     "12_Char_long_jump_5"
+    ],
+    "arrive": [
+     "12_Char_arrive_1",
+     "12_Char_arrive_2",
+     "12_Char_arrive_3",
+     "12_Char_arrive_4",
+     "12_Char_arrive_5",
+     "12_Char_arrive_6",
+     "12_Char_arrive_7",
+     "12_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskRobot"
+  },
+  {
+   "id": 13,
+   "name": "Froggy",
+   "disabled": null,
+   "type": 3,
+   "level_to_unlock": -1,
+   "unlock_cost": 0,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 13,
+   "name_key": "str.char.name.13",
+   "sprites": {
+    "idle": [
+     "13_Char_idle_1",
+     "13_Char_idle_2",
+     "13_Char_idle_3",
+     "13_Char_idle_4",
+     "13_Char_idle_5",
+     "13_Char_idle_6"
+    ],
+    "run": [
+     "13_Char_run_1",
+     "13_Char_run_2",
+     "13_Char_run_3",
+     "13_Char_run_4",
+     "13_Char_run_5",
+     "13_Char_run_6",
+     "13_Char_run_7",
+     "13_Char_run_8",
+     "13_Char_run_9",
+     "13_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "13_Char_long_jump_1",
+     "13_Char_long_jump_2",
+     "13_Char_long_jump_3",
+     "13_Char_long_jump_4",
+     "13_Char_long_jump_5"
+    ],
+    "arrive": [
+     "13_Char_arrive_1",
+     "13_Char_arrive_2",
+     "13_Char_arrive_3",
+     "13_Char_arrive_4",
+     "13_Char_arrive_5",
+     "13_Char_arrive_6",
+     "13_Char_arrive_7",
+     "13_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskFroggy"
+  },
+  {
+   "id": 14,
+   "name": "Knight",
+   "disabled": null,
+   "type": 2,
+   "level_to_unlock": -1,
+   "unlock_cost": 0,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 7,
+   "name_key": "str.char.name.14",
+   "sprites": {
+    "idle": [
+     "14_Char_idle_1",
+     "14_Char_idle_2",
+     "14_Char_idle_3",
+     "14_Char_idle_4",
+     "14_Char_idle_5",
+     "14_Char_idle_6"
+    ],
+    "run": [
+     "14_Char_run_1",
+     "14_Char_run_2",
+     "14_Char_run_3",
+     "14_Char_run_4",
+     "14_Char_run_5",
+     "14_Char_run_6",
+     "14_Char_run_7",
+     "14_Char_run_8",
+     "14_Char_run_9",
+     "14_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "14_Char_long_jump_1",
+     "14_Char_long_jump_2",
+     "14_Char_long_jump_3",
+     "14_Char_long_jump_4",
+     "14_Char_long_jump_5"
+    ],
+    "arrive": [
+     "14_Char_arrive_1",
+     "14_Char_arrive_2",
+     "14_Char_arrive_3",
+     "14_Char_arrive_4",
+     "14_Char_arrive_5",
+     "14_Char_arrive_6",
+     "14_Char_arrive_7",
+     "14_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskKnight"
+  },
+  {
+   "id": 15,
+   "name": "Agent",
+   "disabled": null,
+   "type": 3,
+   "level_to_unlock": -1,
+   "unlock_cost": 0,
+   "features": [],
+   "main_color": null,
+   "index_in_shop": 2,
+   "name_key": "str.char.name.15",
+   "sprites": {
+    "idle": [
+     "15_Char_idle_1",
+     "15_Char_idle_2",
+     "15_Char_idle_3",
+     "15_Char_idle_4",
+     "15_Char_idle_5",
+     "15_Char_idle_6"
+    ],
+    "run": [
+     "15_Char_run_1",
+     "15_Char_run_2",
+     "15_Char_run_3",
+     "15_Char_run_4",
+     "15_Char_run_5",
+     "15_Char_run_6",
+     "15_Char_run_7",
+     "15_Char_run_8",
+     "15_Char_run_9",
+     "15_Char_run_10"
+    ],
+    "jump": [
+     "Hero_flight_1",
+     "Hero_flight_2",
+     "Hero_flight_3"
+    ],
+    "long_jump": [
+     "15_Char_long_jump_1",
+     "15_Char_long_jump_2",
+     "15_Char_long_jump_3",
+     "15_Char_long_jump_4",
+     "15_Char_long_jump_5"
+    ],
+    "arrive": [
+     "15_Char_arrive_1",
+     "15_Char_arrive_2",
+     "15_Char_arrive_3",
+     "15_Char_arrive_4",
+     "15_Char_arrive_5",
+     "15_Char_arrive_6",
+     "15_Char_arrive_7",
+     "15_Char_arrive_8"
+    ]
+   },
+   "jump_audio": "MaskAgent"
+  }
+ ],
+ "colors": {
+  "yellowColor": [
+   1.0,
+   0.9647058844566345,
+   0.0,
+   1.0
+  ],
+  "greenColor": [
+   0.0,
+   1.0,
+   0.8235294222831726,
+   1.0
+  ],
+  "freezeColor": [
+   0.729411780834198,
+   0.729411780834198,
+   0.729411780834198,
+   1.0
+  ]
+ },
+ "wall_colors": [
+  [
+   [
+    0.8392156958580017,
+    0.0,
+    1.0,
+    1.0
+   ],
+   [
+    0.8313725590705872,
+    0.0,
+    0.8392156958580017,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.3921568691730499,
+    0.0,
+    1.0,
+    1.0
+   ],
+   [
+    0.2235294133424759,
+    0.0,
+    1.0,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.8784313797950745,
+    0.0,
+    0.03921568766236305,
+    1.0
+   ],
+   [
+    0.8784313797950745,
+    0.15294118225574493,
+    0.0,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.0,
+    0.42352941632270813,
+    0.7803921699523926,
+    1.0
+   ],
+   [
+    0.0,
+    0.6117647290229797,
+    1.0,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.8078431487083435,
+    0.45490196347236633,
+    0.0,
+    1.0
+   ],
+   [
+    0.7019608020782471,
+    0.3137255012989044,
+    0.0,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.8549019694328308,
+    0.0,
+    0.24313725531101227,
+    1.0
+   ],
+   [
+    0.7019608020782471,
+    0.0,
+    0.24705882370471954,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.3529411852359772,
+    0.48235294222831726,
+    0.0,
+    1.0
+   ],
+   [
+    0.3333333432674408,
+    0.3529411852359772,
+    0.0,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.2980392277240753,
+    0.26274511218070984,
+    0.6352941393852234,
+    1.0
+   ],
+   [
+    0.26274511218070984,
+    0.40392157435417175,
+    0.6352941393852234,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.5098039507865906,
+    0.16862745583057404,
+    0.8235294222831726,
+    1.0
+   ],
+   [
+    0.33725491166114807,
+    0.14509804546833038,
+    0.7686274647712708,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.48235294222831726,
+    0.3607843220233917,
+    0.16078431904315948,
+    1.0
+   ],
+   [
+    0.4470588266849518,
+    0.2666666805744171,
+    0.14509804546833038,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.07450980693101883,
+    0.501960813999176,
+    0.5921568870544434,
+    1.0
+   ],
+   [
+    0.05098039284348488,
+    0.4588235318660736,
+    0.545098066329956,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.5647059082984924,
+    0.19607843458652496,
+    0.16078431904315948,
+    1.0
+   ],
+   [
+    0.47058823704719543,
+    0.16862745583057404,
+    0.07450980693101883,
+    1.0
+   ]
+  ],
+  [
+   [
+    0.0,
+    0.6274510025978088,
+    0.1725490242242813,
+    1.0
+   ],
+   [
+    0.0,
+    0.6274510025978088,
+    0.3294117748737335,
+    1.0
+   ]
+  ]
+ ],
+ "missions": [
+  {
+   "type": 0,
+   "in_one_run": false,
+   "match_value": true,
+   "repeatable": false,
+   "targets": [
+    [
+     2,
+     25
+    ],
+    [
+     7,
+     50
+    ],
+    [
+     12,
+     50
+    ],
+    [
+     17,
+     75
+    ],
+    [
+     22,
+     75
+    ],
+    [
+     37,
+     100
+    ],
+    [
+     49,
+     100
+    ]
+   ]
+  },
+  {
+   "type": 1,
+   "in_one_run": false,
+   "match_value": false,
+   "repeatable": true,
+   "targets": [
+    [
+     1,
+     25
+    ],
+    [
+     5,
+     50
+    ],
+    [
+     10,
+     50
+    ],
+    [
+     20,
+     75
+    ],
+    [
+     30,
+     75
+    ],
+    [
+     40,
+     100
+    ],
+    [
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "type": 2,
+   "in_one_run": false,
+   "match_value": false,
+   "repeatable": true,
+   "targets": [
+    [
+     500,
+     25
+    ],
+    [
+     1000,
+     50
+    ],
+    [
+     2000,
+     50
+    ],
+    [
+     3000,
+     75
+    ],
+    [
+     5000,
+     75
+    ],
+    [
+     7000,
+     100
+    ],
+    [
+     10000,
+     100
+    ]
+   ]
+  },
+  {
+   "type": 3,
+   "in_one_run": false,
+   "match_value": false,
+   "repeatable": true,
+   "targets": [
+    [
+     5,
+     25
+    ],
+    [
+     10,
+     50
+    ],
+    [
+     15,
+     50
+    ],
+    [
+     25,
+     75
+    ],
+    [
+     35,
+     75
+    ],
+    [
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "type": 4,
+   "in_one_run": false,
+   "match_value": true,
+   "repeatable": false,
+   "targets": [
+    [
+     5,
+     25
+    ],
+    [
+     10,
+     50
+    ],
+    [
+     15,
+     50
+    ],
+    [
+     20,
+     75
+    ],
+    [
+     25,
+     75
+    ],
+    [
+     35,
+     100
+    ],
+    [
+     45,
+     100
+    ]
+   ]
+  },
+  {
+   "type": 5,
+   "in_one_run": false,
+   "match_value": false,
+   "repeatable": true,
+   "targets": [
+    [
+     2,
+     25
+    ],
+    [
+     3,
+     50
+    ],
+    [
+     5,
+     50
+    ],
+    [
+     10,
+     75
+    ],
+    [
+     15,
+     75
+    ]
+   ]
+  },
+  {
+   "type": 6,
+   "in_one_run": true,
+   "match_value": false,
+   "repeatable": true,
+   "targets": [
+    [
+     200,
+     25
+    ],
+    [
+     500,
+     50
+    ],
+    [
+     1000,
+     50
+    ],
+    [
+     1500,
+     75
+    ],
+    [
+     2000,
+     75
+    ],
+    [
+     4000,
+     100
+    ],
+    [
+     7000,
+     100
+    ]
+   ]
+  },
+  {
+   "type": 7,
+   "in_one_run": false,
+   "match_value": false,
+   "repeatable": true,
+   "targets": [
+    [
+     3,
+     25
+    ],
+    [
+     5,
+     50
+    ],
+    [
+     10,
+     50
+    ],
+    [
+     15,
+     75
+    ],
+    [
+     20,
+     75
+    ],
+    [
+     25,
+     100
+    ],
+    [
+     30,
+     100
+    ]
+   ]
+  }
+ ],
+ "missing": [
+  "MissionsSettings",
+  "DataManager.get_scullChance",
+  "MaskData.id",
+  "MaskData.disabled",
+  "MaskData.unlockCost",
+  "MaskData.features",
+  "MaskData.customColor"
+ ]
+}
