@@ -1,8 +1,7 @@
 #include "story.h"
 #include "common/mask.h"
+#include "app_audio.h"
 #include <string.h>
-
-void app_game_sounds(const tm_game *g, int reset);   /* app.c */
 
 static tm_game sg;
 static uint8_t cells[TM_CELLS];

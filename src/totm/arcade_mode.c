@@ -13,6 +13,7 @@
 #include "common/ui.h"
 #include "host.h"
 #include "app.h"
+#include "app_audio.h"
 #include "common/mask.h"
 #include <pspctrl.h>
 #include <stddef.h>
@@ -67,10 +68,7 @@ static int load(void)
     return ok;
 }
 
-/* NumPlay's effects -> the reference's sounds (app.c) */
-void app_game_sounds(const tm_game *g, int reset);
-void app_game_sounds_pause(int paused);
-void app_tm_sound(const tm_game *g, int snd, int32_t x, int32_t y);
+/* NumPlay's effects -> the reference's sounds (app_audio.c) */
 static void on_sound(const tm_game *g, int snd, int32_t x, int32_t y) { if (sound_on) app_tm_sound(g, snd, x, y); }
 
 int arcade_mode_init(const uint8_t *sections, uint32_t size)
