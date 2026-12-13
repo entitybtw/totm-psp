@@ -731,6 +731,9 @@ int main(int argc, char **argv)
             arc_f0 = frames;
 #endif
             arcade_mode_progress()->coins = (uint32_t)app_coins();
+#ifdef TOTM_BOOT_TEST
+            now = 1;                     /* a fixed run, so frame dumps compare byte for byte */
+#endif
             arcade_mode_begin((unsigned)now);
             music_set(2);
             continue;

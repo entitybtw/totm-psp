@@ -217,6 +217,11 @@ test-psp: build/test/boot-test.elf build/test/TOTM.DAT
 	PPSSPPHeadless $< --timeout=30 > build/test/boot-test.log
 	grep -qx 'TOTM_BOOT_PASS' build/test/boot-test.log
 	! grep -q 'TIMEOUT' build/test/boot-test.log
+# boot-test frame dumps byte for byte against a reference (test/frames.sh):
+# frames-ref records it, frames-cmp checks a refactor changed no pixel
+.PHONY: frames-ref frames-cmp
+frames-ref frames-cmp: build/test/TOTM.DAT build/color/test/COLOR.DAT
+	MAKE='$(MAKE)' test/frames.sh $(@:frames-%=%)
 # the boot test with the UI in another language (TEST_LANG=ru|ja|ko|...)
 test-lang: build/test/boot-test-lang.elf build/test/TOTM.DAT
 	PPSSPPHeadless $< --timeout=30 > build/test/boot-test-lang.log

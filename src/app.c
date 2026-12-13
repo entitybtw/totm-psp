@@ -520,7 +520,11 @@ void glitch_mask(float dim, float stripes)
     /* WebGL inverts all stripes every 0.1 s; on the PSP LCD that whole-screen
      * flip reads as blinking (G1), so the stripes scroll 1 px every 3 vblanks
      * instead: the same 4 px / 0.2 s cycle, a quarter of the rows changing */
+#ifdef TOTM_BOOT_TEST
+    int y, off = 0;                    /* vblanks shift when PPSSPP misses one: pinned for frame compares */
+#else
     int y, off = (int)(sceDisplayGetVcount() / 3) & 3;
+#endif
     float k = popup_k, cy = popup_cy;
     if (dim > 1) dim = 1;
     if (stripes > 1) stripes = 1;

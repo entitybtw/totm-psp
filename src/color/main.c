@@ -265,7 +265,11 @@ static void start_stage(void)
     play("Fade_zoom");   /* GameStateController.PlayFadeSound (RunNewLevel) */
     stage_time = won_time = dead_time = 0;
     rv_end = 0;
+#ifdef COLOR_BOOT_TEST
+    color_begin(save_level, save_stage, save_coins, 1);   /* fixed, so frame dumps compare byte for byte */
+#else
     color_begin(save_level, save_stage, save_coins, (uint32_t)sceKernelGetSystemTimeLow());
+#endif
     fade_dir = -1; fade_t = 0;   /* RunNewLevel: the overlay waits 0.1 s, then fades out over 0.6 s */
 }
 
@@ -549,6 +553,9 @@ int main(int argc, char *argv[])
         sceRtcGetCurrentTick(&now);
         dt = (double)(now - last) / sceRtcGetTickResolution();
         last = now;
+#ifdef COLOR_BOOT_TEST
+        dt = 1.0 / 60;                 /* the scripted run counts frames, not time */
+#endif
         if (dt > 0.1) dt = 0.1;
         ui_clock += dt;
         if (ui_clock < HUD_SPLASH_END) {
@@ -633,7 +640,11 @@ int main(int argc, char *argv[])
             double was = won_time;
             if (was == 0) {
                 play("Roulette_win");   /* PlayerController.exitAudio */
+#ifdef COLOR_BOOT_TEST
+                congrats = 0;
+#else
                 congrats = hud_congrats_count() > 0 ? (int)(sceKernelGetSystemTimeLow() % (unsigned)hud_congrats_count()) : 0;
+#endif
             }
             won_time += dt;
             color_step(dt, -1);
