@@ -312,7 +312,7 @@ static void gates(void)
     float px = cell_f / 12, X, Y;
     uint32_t rgb = wall_rgb();
     int frame;
-    char c[12];
+    char c[20];
     if (arcade_mode_view) {
         X = sx(6 * TT); Y = sy(0); frame = G->gate_frame;
     } else {
@@ -420,7 +420,7 @@ static void quad_init(void)
             for (p = 0; p < 4; ++p) {
                 int many = s < QS_SECRET && p != QP_INNER, n = 0;
                 for (k = 1; k <= (many ? QS_VARIANTS : 1); ++k) {
-                    char c[32];
+                    char c[48];
                     int idx;
                     quad_name(c, sizeof c, s, q >> 1, q & 1, p, k);
                     if ((idx = res_sprite(c)) < 0) break;
@@ -1010,7 +1010,7 @@ static void effects(void)
     {
         int t = save_fx_t();
         if (t >= 0) {
-            char n[16];
+            char n[24];
             snprintf(n, sizeof n, "Hero_death_%d", 10 - t * 10 / (int)SAVE_FX_TICKS);
             webgl_sprite(n, sx(G->x), sy(G->y), YELLOW_RGB, 1);
         }

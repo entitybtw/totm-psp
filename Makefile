@@ -101,7 +101,7 @@ test-engine: $(TEST_PAK)
 	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-format-truncation -I test/stubs -I src test/engine_levels_test.c src/totm/engine.c src/totm/sval.c src/totm/level.c src/common/pak.c -lm -o build/engine-levels-test
 	./build/engine-levels-test $(TEST_PAK)
 test-stages: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/stage_bot_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-bot
+	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/stage_bot_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-bot
 	./build/stage-bot $(TEST_PAK)
 # every story stage clearable on the real rules by a route search (~1 min, up to ~2.5 GB: do not run in parallel)
 test-story: $(TEST_PAK) build/economy.c
@@ -110,18 +110,18 @@ test-story: $(TEST_PAK) build/economy.c
 # every sprite name arcade_view.c asks for (all stages + arcade runs) must exist in res.pak
 test-view: $(TEST_PAK) $(TEST_SECTIONS) build/economy.c build/test/TOTM.DAT
 	python3 -c "import struct,sys; sys.path.insert(0,'builder/totm_builder'); import container; r=container.unpack(open(sys.argv[1],'rb').read())['res.pak']; n=struct.unpack_from('<I',r,8)[0]; print('\\n'.join(r[16+i*56:16+i*56+40].split(b'\\0')[0].decode() for i in range(n)))" build/test/TOTM.DAT > build/res-sprites.txt
-	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/view_sprites_test.c src/common/arcade_view.c $(ARCADE_SRC) build/economy.c src/common/pak.c -lm -o build/view-test
+	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/view_sprites_test.c src/common/arcade_view.c $(ARCADE_SRC) build/economy.c src/common/pak.c -lm -o build/view-test
 	./build/view-test $(TEST_PAK) $(TEST_SECTIONS) build/res-sprites.txt
 # any level data (other versions, Color, unknown tile values, random grids) loads and plays without a memory error
 # extra paks: make test-anylevel ANYLEVEL_PAKS="build/TombOfTheMaskColor/game.pak"
 test-anylevel: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O1 -g -w -fsanitize=address,undefined -fno-sanitize-recover=undefined -I test/stubs -I src -I test test/anylevel_test.c src/common/arcade_view.c $(ARCADE_SRC) build/economy.c src/common/pak.c -lm -o build/anylevel-test
+	$(HOST_CC) -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-function -fsanitize=address,undefined -fno-sanitize-recover=undefined -I test/stubs -I src -I test test/anylevel_test.c src/common/arcade_view.c $(ARCADE_SRC) build/economy.c src/common/pak.c -lm -o build/anylevel-test
 	ASAN_OPTIONS=detect_leaks=0 ./build/anylevel-test $(TEST_PAK) $(ANYLEVEL_PAKS)
 test-tiles: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/stage_tiles_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-tiles
+	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/stage_tiles_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-tiles
 	./build/stage-tiles $(TEST_PAK)
 test-audit: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/stage_audit_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-audit
+	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/stage_audit_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-audit
 	./build/stage-audit $(TEST_PAK)
 test-switch: $(TEST_PAK) build/economy.c
 	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -I test/stubs -I src -I test test/switch_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/switch-test
