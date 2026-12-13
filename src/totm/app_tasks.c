@@ -5,7 +5,6 @@
 #define MAX_TASKS 16
 static Task tasks[MAX_TASKS];
 
-
 Task *task_start(void (*fn)(Task *), double arg)
 {
     int i;
