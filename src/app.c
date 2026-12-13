@@ -83,15 +83,6 @@ int sceIoDevctl(const char *dev, unsigned int cmd, void *indata, int inlen, void
 
 static void app_draw_hints(void);   /* the PSP button hints */
 
-/* a clip of the user's package (the "sfx" entry), at a volume of 0..1 */
-static const SfxClip *apk_clip(const char *name)
-{
-    int i;
-    for (i = 0; i < sfx_count; ++i)
-        if (!strcmp(sfx_clips[i].name, name)) return &sfx_clips[i];
-    return 0;
-}
-
 static void log_apk(const char *name)
 {
 #ifdef TOTM_BOOT_TEST
@@ -101,14 +92,11 @@ static void log_apk(const char *name)
 #endif
 }
 
-static unsigned apk_gain(double volume) { return (unsigned)(96 * volume + 0.5); }
-
+/* a clip of the user's package (the "sfx" entry), at a volume of 0..1 */
 static void play_apk_ex(const char *name, double pitch, double volume)
 {
-    const SfxClip *c = apk_clip(name);
     log_apk(name);
-    if (c && app_setting("effects"))
-        audio_play_pcm_ex(c->pcm, c->samples, (unsigned)(0x8000 * pitch), apk_gain(volume));
+    if (app_setting("effects")) sfx_play(name, pitch, volume);
 }
 
 static void play_apk_pitch(const char *name, double pitch) { play_apk_ex(name, pitch, 1); }
@@ -173,7 +161,7 @@ static struct {
 static void snake_loop_apply(void)
 {
     if (snake_loop.on)
-        audio_set_pcm(snake_loop.clip->pcm, apk_gain(snake_loop.vol),
+        audio_set_pcm(snake_loop.clip->pcm, sfx_gain(snake_loop.vol),
                       snake_loop.frozen || snake_loop.dead || snake_loop.menu);
 }
 
@@ -187,12 +175,12 @@ static void snake_loop_start(void)
 {
     snake_loop_stop();
     log_apk("Snake_move");
-    snake_loop.clip = apk_clip("Snake_move");
+    snake_loop.clip = sfx_find("Snake_move");
     if (!snake_loop.clip || !app_setting("effects")) return;
     snake_loop.on = 1;
     snake_loop.vol = 0.1f;
     snake_loop.frozen = snake_loop.freeze_was = snake_loop.dead = snake_loop.menu = 0;
-    audio_loop_pcm(snake_loop.clip->pcm, snake_loop.clip->samples, 0x8000, apk_gain(snake_loop.vol));
+    audio_loop_pcm(snake_loop.clip->pcm, snake_loop.clip->samples, 0x8000, sfx_gain(snake_loop.vol));
 }
 
 /* The reference's sounds at the moments its engine plays them, from the
@@ -3566,7 +3554,7 @@ static int home_idle(void)
 
 static void score_count_step(const tm_progress *p)
 {
-    const SfxClip *c = apk_clip("Score_count");
+    const SfxClip *c = sfx_find("Score_count");
     static double loop_t;
     if (lv_shown == 0xFFFFFFFFu || lv_shown > p->xp) lv_shown = p->xp;
     if (nl_pending && !nl_open && home_idle()) {           /* ShowNewLevel */

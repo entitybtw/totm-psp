@@ -15,7 +15,6 @@
 #include "app.h"
 #include "mask.h"
 #include <pspctrl.h>
-#include <pspiofilemgr.h>
 #include <stddef.h>
 
 #include <stdio.h>
@@ -31,9 +30,7 @@ static uint32_t dbl_ms;                /* the double-X window left */
 static uint32_t last_score;
 static int last_record;
 
-#define SAVE_GAME "TOMBOFTHEMASK"   /* data_save_path: ms0 or ef0 */
-static char save_path[96];
-#define SAVE_PATH data_save_path(save_path, sizeof save_path, SAVE_GAME, "ARCADE.BIN")
+#define SAVE_GAME "TOMBOFTHEMASK"   /* the save folder, on ms0 or ef0 */
 #define SAVE_MAGIC 0x4D544F54u
 
 typedef struct { uint32_t magic, size; tm_progress p; uint32_t sum; } SaveFile;
@@ -49,26 +46,18 @@ static uint32_t fnv(const void *d, uint32_t n)
 static void save(void)
 {
     SaveFile f;
-    SceUID fd;
     f.magic = SAVE_MAGIC; f.size = sizeof f.p; f.p = game.p;
     f.sum = fnv(&f, (uint32_t)offsetof(SaveFile, sum));
-    data_save_mkdir(SAVE_GAME);
-    fd = sceIoOpen(SAVE_PATH, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-    if (fd >= 0) { sceIoWrite(fd, &f, sizeof f); sceIoClose(fd); }
+    data_save_write(SAVE_GAME, "ARCADE.BIN", &f, sizeof f);
 }
 
 /* game.p from ARCADE.BIN; left as it was when the file is missing or bad */
 static int load(void)
 {
     SaveFile f;
-    SceUID fd = sceIoOpen(SAVE_PATH, PSP_O_RDONLY, 0);
-    int ok = 0;
-    if (fd >= 0) {
-        ok = sceIoRead(fd, &f, sizeof f) == (int)sizeof f && f.magic == SAVE_MAGIC &&
+    int ok = data_save_read(SAVE_GAME, "ARCADE.BIN", &f, sizeof f) == (int)sizeof f && f.magic == SAVE_MAGIC &&
              f.size == sizeof f.p && f.sum == fnv(&f, (uint32_t)offsetof(SaveFile, sum)) &&
              tm_progress_ok(&f.p);
-        sceIoClose(fd);
-    }
     if (ok) {
         int i;
         game.p = f.p;

@@ -7,7 +7,6 @@
 #include <pspdebug.h>
 #include <pspctrl.h>
 #include <pspiofilemgr.h>
-#include <psppower.h>
 #include <psprtc.h>
 #include <math.h>
 #include <stdio.h>
@@ -21,6 +20,7 @@
 #include "arcade_view.h"
 #include "draw.h"
 #include "data.h"
+#include "system.h"
 #include "sfx.h"
 #include "color/game.h"
 #include "color/hud.h"
@@ -29,12 +29,11 @@ PSP_MODULE_INFO("TombOfTheMaskColor", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 PSP_HEAP_SIZE_KB(-1024);
 
-#define SAVE_GAME "TOMBOFTHEMASKCOLOR"   /* data_save_path: ms0 or ef0 */
-static char save_file[96];
+#define SAVE_GAME "TOMBOFTHEMASKCOLOR"   /* the save folder, on ms0 or ef0 */
 #ifdef COLOR_BOOT_TEST
-#define SAVE_FILE data_save_path(save_file, sizeof save_file, SAVE_GAME, "PROGRESS_TEST.TXT")
+#define SAVE_NAME "PROGRESS_TEST.TXT"
 #else
-#define SAVE_FILE data_save_path(save_file, sizeof save_file, SAVE_GAME, "PROGRESS.TXT")
+#define SAVE_NAME "PROGRESS.TXT"
 #endif
 
 /* the whole stage drawn under the HUD */
@@ -51,24 +50,16 @@ static void save_write(void)
     char b[128];
     int n = snprintf(b, sizeof b, "level %d\nstage %d\ncoins %u\nmusic %d\nsound %d\nfps60 %d\n", save_level,
                      save_stage, (unsigned)save_coins, save_music, save_sound, save_fps60);
-    SceUID fd;
-    data_save_mkdir(SAVE_GAME);
-    fd = sceIoOpen(SAVE_FILE, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-    if (fd < 0) return;
-    sceIoWrite(fd, b, n);
-    sceIoClose(fd);
+    data_save_write(SAVE_GAME, SAVE_NAME, b, n);
 }
 
-/* the progress (and with `settings` the music / sound / fps toggles) from SAVE_FILE; 0 if none */
+/* the progress (and with `settings` the music / sound / fps toggles) from SAVE_NAME; 0 if none */
 static int save_read(int settings)
 {
     char b[128];
     int n, l = 0, s = 0, m = 1, f = 1, h = 1;
     unsigned c = 0;
-    SceUID fd = sceIoOpen(SAVE_FILE, PSP_O_RDONLY, 0);
-    if (fd < 0) return 0;
-    n = sceIoRead(fd, b, sizeof b - 1);
-    sceIoClose(fd);
+    n = data_save_read(SAVE_GAME, SAVE_NAME, b, sizeof b - 1);
     if (n <= 0) return 0;
     b[n] = 0;
     /* music / sound / fps60 are absent in older saves: on */
@@ -87,33 +78,7 @@ static int save_read(int settings)
  * (shotCannonAudio, shotFishesAudio, shotFishesOutAudio); the rest go by the clip names. Screens:
  * GameStateController soundScreenFade Fade_zoom / soundBtnDown Button, LevelCompletedBlockController
  * popupSound PopUp, PopupReviveController popupAudio PopUp / saveAudio Rescue_yes / exitAudio Rescue_no. */
-static const SfxClip *clip(const char *name)
-{
-    int i;
-    for (i = 0; name && i < sfx_count; ++i)
-        if (!strcmp(sfx_clips[i].name, name)) return &sfx_clips[i];
-    return 0;
-}
-
-static void play(const char *name)
-{
-    const SfxClip *c = clip(name);
-    if (c) audio_play_pcm(c->pcm, c->samples, 1);
-}
-
-/* a clip at a volume 0..1 (audio_play_pcm's 22050 Hz step and gain 96 at 1) */
-static void play_vol(const char *name, double vol)
-{
-    const SfxClip *c = clip(name);
-    if (c && vol > 0) audio_play_pcm_ex(c->pcm, c->samples, 0x8000, (unsigned)(96 * vol + 0.5));
-}
-
-/* a clip at a pitch (1 = as is): the 22050 Hz step scaled */
-static void play_pitch(const char *name, double pitch)
-{
-    const SfxClip *c = clip(name);
-    if (c) audio_play_pcm_ex(c->pcm, c->samples, (unsigned)(0x8000 * pitch + 0.5), 96);
-}
+static void play(const char *name) { sfx_play(name, 1, 1); }
 
 /* PlayerController's coin pitch run, as the TotM port's pickup_pitch (src/app.c): each coin adds
  * 0.02 to the pitch before playing and restarts a 0.1 s timer; when it runs out the pitch goes
@@ -143,8 +108,8 @@ static void on_sound(const tm_game *g, int snd, int32_t x, int32_t y)
     /* GameController.UpdateTimers shoots every stage's fishes; Hedgehogfish_attack / _off play at
      * the volume the ones near the player set (fish_vol: 1 - d^2 / 2.25 within 1.5 units), so a
      * stage without fishes, or with them far off, stays silent (as the TotM port's app_tm_sound) */
-    if (snd == TS_FISH_ATTACK || snd == TS_FISH_OFF) { play_vol(names[snd], g->fish_vol / 255.0); return; }
-    if (snd == TS_COIN) { play_pitch(names[snd], coin_pitch(g)); return; }
+    if (snd == TS_FISH_ATTACK || snd == TS_FISH_OFF) { sfx_play(names[snd], 1, g->fish_vol / 255.0); return; }
+    if (snd == TS_COIN) { sfx_play(names[snd], coin_pitch(g), 1); return; }
     if (snd > 0 && snd <= TS_PW_NONE) play(names[snd]);
 }
 
@@ -424,53 +389,8 @@ static void pop_input(int click, unsigned down)
     }
 }
 
-/* ---- HOME: back to the XMB */
-static int exit_callback(int a, int b, void *c)
-{
-    (void)a; (void)b; (void)c;
-    sceKernelExitGame();
-    return 0;
-}
-
-/* ---- sleep: the progress is saved on every change, so only the clock is set
- * again on resume in case the firmware brought it back to default */
-static int power_callback(int unknown, int flags, void *arg)
-{
-    (void)unknown; (void)arg;
-    if (flags & PSP_POWER_CB_RESUME_COMPLETE) scePowerSetClockFrequency(333, 333, 166);
-    return 0;
-}
-
-static int callback_thread(SceSize args, void *argp)
-{
-    (void)args; (void)argp;
-    sceKernelRegisterExitCallback(sceKernelCreateCallback("Exit Callback", exit_callback, NULL));
-    scePowerRegisterCallback(-1, sceKernelCreateCallback("Power Callback", power_callback, NULL));
-    sceKernelSleepThreadCB();
-    return 0;
-}
-
 #ifdef COLOR_BOOT_TEST
-#include <pspdisplay.h>
 static void boot_log(const char *s) { sceIoDevctl("emulator:", 2, (void *)s, strlen(s), 0, 0); }
-/* the shown frame to host0:/<name>.raw (tools/psp_raw_shot.py makes a PNG) */
-static void shot(const char *name)
-{
-    void *top; int width, format, y;
-    SceUID fd;
-    char path[64];
-    gfx_present();
-    sceDisplayGetFrameBuf(&top, &width, &format, PSP_DISPLAY_SETBUF_IMMEDIATE);
-    if (!top) return;
-    snprintf(path, sizeof path, "host0:/%s.raw", name);
-    fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-    if (fd < 0) return;
-    sceIoWrite(fd, &format, 4);
-    for (y = 0; y < 272; ++y)
-        sceIoWrite(fd, (char *)((uintptr_t)top | 0x40000000u) + (size_t)y * width * (format == 3 ? 4 : 2),
-                   480 * (format == 3 ? 4 : 2));
-    sceIoClose(fd);
-}
 #endif
 
 int main(int argc, char *argv[])
@@ -485,11 +405,7 @@ int main(int argc, char *argv[])
     char msg[128];
 #endif
     const char *failed;
-    scePowerSetClockFrequency(333, 333, 166);
-    {
-        int th = sceKernelCreateThread("exit_cb", callback_thread, 0x11, 0xFA0, 0, 0);
-        if (th >= 0) sceKernelStartThread(th, 0, 0);
-    }
+    system_start(0);   /* the progress is saved on every change */
     data_load(argc > 0 ? argv[0] : 0, "COLOR.DAT");
     levels = data_get("levels"); palettes = data_get("palettes"); masks = data_get("masks");
     respak = data_get("res.pak"); sfx = data_get("sfx"); font = data_get("font"); ui = data_get("ui");
@@ -562,8 +478,8 @@ int main(int argc, char *argv[])
             /* SplashScreen: nothing to press while it shows */
             draw();
 #ifdef COLOR_BOOT_TEST
-            if (frames == 30) shot("color_shot_splash");
-            if (frames == 140) shot("color_shot_preloader");
+            if (frames == 30) gfx_shot("color_shot_splash");
+            if (frames == 140) gfx_shot("color_shot_preloader");
             ++frames;
 #endif
             continue;
@@ -649,7 +565,7 @@ int main(int argc, char *argv[])
             won_time += dt;
             color_step(dt, -1);
 #ifdef COLOR_BOOT_TEST
-            if (was < 0.4 && won_time >= 0.4) shot("color_shot_won");
+            if (was < 0.4 && won_time >= 0.4) gfx_shot("color_shot_won");
 #endif
             /* LevelCompletedBlockController.popupSound after its 0.2 s delay */
             if (was < 0.2 && won_time >= 0.2) play("PopUp");
@@ -667,16 +583,16 @@ int main(int argc, char *argv[])
 #endif
         draw();
 #ifdef COLOR_BOOT_TEST
-        if (frames == 230) shot("color_shot_logo");
-        if (frames == 300) shot("color_shot_start");
-        if (frames == 480) shot("color_shot_walk");
-        if (frames == 560) shot("color_shot_revive");
-        if (frames == 580) shot("color_shot_completed");
-        if (frames == 600) shot("color_shot_settings");
-        if (frames == 620) shot("color_shot_credits");
-        if (frames == 640) shot("color_shot_overlay");
-        if (frames == 650) shot("color_shot_load");
-        if (frames == 660) shot("color_shot_popup_grow");
+        if (frames == 230) gfx_shot("color_shot_logo");
+        if (frames == 300) gfx_shot("color_shot_start");
+        if (frames == 480) gfx_shot("color_shot_walk");
+        if (frames == 560) gfx_shot("color_shot_revive");
+        if (frames == 580) gfx_shot("color_shot_completed");
+        if (frames == 600) gfx_shot("color_shot_settings");
+        if (frames == 620) gfx_shot("color_shot_credits");
+        if (frames == 640) gfx_shot("color_shot_overlay");
+        if (frames == 650) gfx_shot("color_shot_load");
+        if (frames == 660) gfx_shot("color_shot_popup_grow");
         if (++frames == 680) {
             const tm_game *g = color_game();
             snprintf(msg, sizeof msg, "COLOR_STAGE %d.%d %dx%d painted %d/%d\n", color_level() + 1, color_stage() + 1,

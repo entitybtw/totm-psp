@@ -35,7 +35,7 @@ ARCADE_SRC := src/arcade/game.c src/arcade/world.c src/arcade/player.c \
               src/arcade/things.c src/arcade/progress.c src/arcade/data.c src/arcade/economy.c
 ENGINE_SRC := src/main.c src/app.c src/arcade_mode.c src/arcade_view.c src/draw.c src/engine.c \
               src/lang.c src/level.c src/res.c src/story.c \
-              src/sval.c src/ui.c src/mask.c src/data.c src/gfx.c src/pak.c src/audio.c src/music.c $(ARCADE_SRC)
+              src/sval.c src/ui.c src/mask.c src/data.c src/gfx.c src/system.c src/sfx.c src/pak.c src/audio.c src/music.c $(ARCADE_SRC)
 ENGINE_HDR := $(wildcard src/*.h src/arcade/*.h)
 
 # ---- the original's balance data (prices, powerups, XP, missions, masks),
@@ -146,7 +146,7 @@ test-apk-versions:
 # ---- Tomb of the Mask: Color, the second engine (docs/COLOR.md): its own ELF/EBOOT and save,
 # the shared platform layer and the TotM rules (src/arcade/), never the TotM front end
 COLOR_SRC := src/color/main.c src/color/game.c src/color/hud.c src/arcade_view.c src/ui.c src/lang.c src/mask.c src/draw.c \
-             src/res.c src/data.c src/gfx.c src/audio.c src/music.c $(ARCADE_SRC)
+             src/res.c src/data.c src/gfx.c src/system.c src/sfx.c src/audio.c src/music.c $(ARCADE_SRC)
 COLOR_HDR := $(wildcard src/color/*.h) $(ENGINE_HDR)
 build/color/TombOfTheMaskColor.elf: $(COLOR_SRC) $(COLOR_HDR) Makefile
 	@mkdir -p $(@D)

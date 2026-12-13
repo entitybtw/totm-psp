@@ -607,3 +607,22 @@ int gfx_text_width(const char *utf8, int scale)
     return w > best ? w : best;
 }
 
+#if defined TOTM_BOOT_TEST || defined COLOR_BOOT_TEST
+void gfx_shot(const char *name)
+{
+    void *top; int width, format, y;
+    SceUID fd;
+    char path[64];
+    gfx_present();               /* the frame just drawn, not the one before */
+    sceDisplayGetFrameBuf(&top, &width, &format, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    if (!top) return;
+    snprintf(path, sizeof path, "host0:/%s.raw", name);
+    fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd < 0) return;
+    sceIoWrite(fd, &format, 4);
+    for (y = 0; y < 272; ++y)
+        sceIoWrite(fd, (char *)((uintptr_t)top | 0x40000000u) + (size_t)y * width * (format == 3 ? 4 : 2),
+                   480 * (format == 3 ? 4 : 2));
+    sceIoClose(fd);
+}
+#endif

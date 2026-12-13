@@ -21,6 +21,11 @@ void gfx_end_frame(void);
  * gfx_begin_frame presents a submitted frame first. */
 void gfx_submit(void);
 void gfx_present(void);
+#if defined TOTM_BOOT_TEST || defined COLOR_BOOT_TEST
+/* presents the frame just drawn and dumps it to host0:/<name>.raw (the PSP pixel
+ * format as a u32, then 272 rows of 480 pixels; tools/psp_raw_shot.py makes a PNG) */
+void gfx_shot(const char *name);
+#endif
 void gfx_set_interval(int vblanks);
 typedef struct {
     unsigned ge_wait_us, vblank_wait_us;   /* the last present's waits */

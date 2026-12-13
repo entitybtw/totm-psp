@@ -102,16 +102,54 @@ DataBlob data_get(const char *name)
     return b;
 }
 
-const char *data_save_path(char *out, unsigned n, const char *game, const char *file)
+/* "<dev>:/PSP/SAVEDATA/<game>/<file><ext>"; file 0: the folder */
+static const char *save_path(char *out, unsigned n, const char *game, const char *file, const char *ext)
 {
-    snprintf(out, n, file ? "%s:/PSP/SAVEDATA/%s/%s" : "%s:/PSP/SAVEDATA/%s", save_dev, game, file);
+    if (file) snprintf(out, n, "%s:/PSP/SAVEDATA/%s/%s%s", save_dev, game, file, ext);
+    else snprintf(out, n, "%s:/PSP/SAVEDATA/%s", save_dev, game);
     return out;
 }
 
-void data_save_mkdir(const char *game)
+int data_save_write(const char *game, const char *file, const void *buf, int len)
 {
-    char b[96];
-    snprintf(b, sizeof b, "%s:/PSP/SAVEDATA", save_dev);
-    sceIoMkdir(b, 0777);
-    sceIoMkdir(data_save_path(b, sizeof b, game, 0), 0777);
+    char path[96], tmp[96];
+    SceUID fd;
+    int n;
+    if (len <= 0) return 0;
+    snprintf(path, sizeof path, "%s:/PSP/SAVEDATA", save_dev);
+    sceIoMkdir(path, 0777);
+    sceIoMkdir(save_path(path, sizeof path, game, 0, ""), 0777);
+    save_path(path, sizeof path, game, file, "");
+    save_path(tmp, sizeof tmp, game, file, ".TMP");
+    fd = sceIoOpen(tmp, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd < 0) return 0;
+    n = sceIoWrite(fd, buf, len);
+    sceIoClose(fd);
+    if (n != len) { sceIoRemove(tmp); return 0; }
+    sceIoRemove(path);                 /* the rename does not replace an existing file */
+    return sceIoRename(tmp, path) >= 0;
+}
+
+static int read_file(const char *path, void *buf, int cap)
+{
+    SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
+    int n;
+    if (fd < 0) return 0;
+    n = sceIoRead(fd, buf, cap);
+    sceIoClose(fd);
+    return n > 0 ? n : 0;
+}
+
+int data_save_read(const char *game, const char *file, void *buf, int cap)
+{
+    char path[96];
+    int n = read_file(save_path(path, sizeof path, game, file, ""), buf, cap);
+    return n ? n : read_file(save_path(path, sizeof path, game, file, ".TMP"), buf, cap);
+}
+
+void data_save_remove(const char *game, const char *file)
+{
+    char path[96];
+    sceIoRemove(save_path(path, sizeof path, game, file, ""));
+    sceIoRemove(save_path(path, sizeof path, game, file, ".TMP"));
 }

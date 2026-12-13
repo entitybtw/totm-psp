@@ -7,7 +7,6 @@
 #include <pspctrl.h>
 #include <pspiofilemgr.h>
 #include <psprtc.h>
-#include <psppower.h>
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -26,8 +25,10 @@
 #include "arcade_view.h"
 #include "story.h"
 #include "data.h"
+#include "system.h"
 #include "sfx.h"
 #ifdef TOTM_BOOT_TEST
+#include <pspdisplay.h>
 #include "arcade/inner.h"
 #endif
 
@@ -45,14 +46,12 @@ PSP_HEAP_SIZE_KB(-1024);
 static Pak pak;
 static int in_arcade;
 
-#define SAVE_GAME "TOMBOFTHEMASK"   /* data_save_path: ms0 or ef0 */
+#define SAVE_GAME "TOMBOFTHEMASK"   /* the save folder, on ms0 or ef0 */
 #ifdef TOTM_BOOT_TEST
 #define SAVE_NAME "PROGRESS_TEST.TXT"   /* the scripted run starts fresh */
 #else
 #define SAVE_NAME "PROGRESS.TXT"
 #endif
-static char save_file[96];
-#define SAVE_FILE data_save_path(save_file, sizeof save_file, SAVE_GAME, SAVE_NAME)
 
 /* ------------------------------------------------------------ host services */
 static void host_music(int track) { music_set(track); }
@@ -89,17 +88,7 @@ static void host_arcade_icon(float x, float y, float size)
     ui_invalidate_texture();
 }
 
-static int host_save_write(const char *text, int len)
-{
-    SceUID fd;
-    if (len <= 0) return 0;
-    data_save_mkdir(SAVE_GAME);
-    fd = sceIoOpen(SAVE_FILE, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-    if (fd < 0) return 0;
-    sceIoWrite(fd, text, len);
-    sceIoClose(fd);
-    return 1;
-}
+static int host_save_write(const char *text, int len) { return data_save_write(SAVE_GAME, SAVE_NAME, text, len); }
 
 static void host_draw_story(double map_size) { arcade_view_draw_zoom(story_game(), &pak, map_size); }
 
@@ -142,15 +131,7 @@ static void *host_powerups(void) { return arcade_mode_progress(); }
 static void host_powerups_save(void) { arcade_mode_save(); }
 
 
-static int host_save_read(char *buf, int cap)
-{
-    SceUID fd = sceIoOpen(SAVE_FILE, PSP_O_RDONLY, 0);
-    int n;
-    if (fd < 0) return 0;
-    n = sceIoRead(fd, buf, cap);
-    sceIoClose(fd);
-    return n;
-}
+static int host_save_read(char *buf, int cap) { return data_save_read(SAVE_GAME, SAVE_NAME, buf, cap); }
 
 /* ------------------------------------------------------------ PSP input -> reference mouse */
 static float cur_x, cur_y;          /* stage units */
@@ -217,27 +198,6 @@ static void draw_cursor(void)
     }
 }
 
-#ifdef TOTM_BOOT_TEST
-#include <pspdisplay.h>
-/* Test builds: dump the shown frame to host0:/ for review (tools/psp_raw_shot.py). */
-static void shot(const char *name)
-{
-    void *top; int width, format, y;
-    SceUID fd;
-    char path[64];
-    gfx_present();               /* the frame just drawn, not the one before */
-    sceDisplayGetFrameBuf(&top, &width, &format, PSP_DISPLAY_SETBUF_IMMEDIATE);
-    if (!top) return;
-    snprintf(path, sizeof path, "host0:/%s.raw", name);
-    fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-    if (fd < 0) return;
-    sceIoWrite(fd, &format, 4);
-    for (y = 0; y < 272; ++y)
-        sceIoWrite(fd, (char *)((uintptr_t)top | 0x40000000u) + (size_t)y * width * (format == 3 ? 4 : 2),
-                   480 * (format == 3 ? 4 : 2));
-    sceIoClose(fd);
-}
-#endif
 
 /* Frame-time overlay (L + SELECT toggles it): CPU time of the last frame
  * (logic + building the display list), the GE wait and the vblank wait at
@@ -274,37 +234,6 @@ static void perf_overlay(void)
     ui_invalidate_texture();
 }
 
-/* HOME button -> "quit game?" -> back to the XMB (standard PSPSDK exit
- * callback, as in the MinionRush port). The arcade progress is saved first;
- * the reference progress is already saved on every change. */
-static int exit_callback(int a, int b, void *c)
-{
-    (void)a; (void)b; (void)c;
-    arcade_mode_save();
-    sceKernelExitGame();
-    return 0;
-}
-
-/* Sleep (power switch / auto-off): the arcade progress is saved on the way
- * down, as on HOME, so a battery that dies in sleep loses nothing; the clock
- * is set again on resume in case the firmware brought it back to default. */
-static int power_callback(int unknown, int flags, void *arg)
-{
-    (void)unknown; (void)arg;
-    if (flags & PSP_POWER_CB_SUSPENDING) arcade_mode_save();
-    if (flags & PSP_POWER_CB_RESUME_COMPLETE) scePowerSetClockFrequency(333, 333, 166);
-    return 0;
-}
-
-static int callback_thread(SceSize args, void *argp)
-{
-    (void)args; (void)argp;
-    sceKernelRegisterExitCallback(sceKernelCreateCallback("Exit Callback", exit_callback, NULL));
-    scePowerRegisterCallback(-1, sceKernelCreateCallback("Power Callback", power_callback, NULL));
-    sceKernelSleepThreadCB();
-    return 0;
-}
-
 int main(int argc, char **argv)
 {
     DataBlob game, sections, respak, tables, sfx, economy;
@@ -326,11 +255,7 @@ int main(int argc, char **argv)
 #endif
     /* the top of the official clock range (the PSP boots homebrew at 222 MHz):
      * 60 fps needs the headroom */
-    scePowerSetClockFrequency(333, 333, 166);
-    {
-        int th = sceKernelCreateThread("exit_cb", callback_thread, 0x11, 0xFA0, 0, 0);
-        if (th >= 0) sceKernelStartThread(th, 0, 0);
-    }
+    system_start(arcade_mode_save);   /* the reference progress is saved on every change */
     data_load(argc > 0 ? argv[0] : 0, "TOTM.DAT");
 #ifdef TOTM_BOOT_TEST
     {
@@ -377,7 +302,7 @@ int main(int argc, char **argv)
     audio_init();
     music_init();
 #ifdef TOTM_BOOT_TEST
-    sceIoRemove(SAVE_FILE);
+    data_save_remove(SAVE_GAME, SAVE_NAME);
 #endif
     app_init(&host, (int)pak.hdr->n_levels);
 #ifdef TOTM_TEST_LANG
@@ -579,15 +504,15 @@ int main(int argc, char **argv)
             gfx_submit();
             ui_invalidate_texture();
 #ifdef TOTM_BOOT_TEST
-            if (frames == AF(2120)) shot("shot_traps");
-            if (frames == AF(2125)) shot("shot_snakes");
-            if (frames == AF(2128)) shot("shot_monkeys");
-            if (frames == AF(2129)) shot("shot_bats");
-            if (frames == AF(2114)) shot("shot_arc_objs");
-            if (frames == AF(2110)) shot("shot_arcade");
-            if (frames == AF(2105)) shot("shot_arc_fx");
-            if (frames == AF(2062)) shot("shot_arc_gates");
-            if (frames == AF(2056)) shot("shot_arc_fadein");   /* the screen change fading in */   /* the gates closing */
+            if (frames == AF(2120)) gfx_shot("shot_traps");
+            if (frames == AF(2125)) gfx_shot("shot_snakes");
+            if (frames == AF(2128)) gfx_shot("shot_monkeys");
+            if (frames == AF(2129)) gfx_shot("shot_bats");
+            if (frames == AF(2114)) gfx_shot("shot_arc_objs");
+            if (frames == AF(2110)) gfx_shot("shot_arcade");
+            if (frames == AF(2105)) gfx_shot("shot_arc_fx");
+            if (frames == AF(2062)) gfx_shot("shot_arc_gates");
+            if (frames == AF(2056)) gfx_shot("shot_arc_fadein");   /* the screen change fading in */   /* the gates closing */
             if (frames + 1 == AF(2130)) {
                 /* entity check: stages with traps (5), cannons (16, 17), fish
                  * (20), ball triggers (24), timer walls (101), rotors (110),
@@ -604,7 +529,7 @@ int main(int argc, char **argv)
                     gfx_end_frame();
                     ui_invalidate_texture();
                     snprintf(nm, sizeof nm, "shot_stage%d", st[k] + 1);
-                    shot(nm);
+                    gfx_shot(nm);
                 }
                 /* a rotor mid quarter turn (stage 110): its parts drawn turned,
                  * not blinked out (NumPlay empties their cells while turning) */
@@ -622,7 +547,7 @@ int main(int argc, char **argv)
                     host_draw_story(2);
                     gfx_end_frame();
                     ui_invalidate_texture();
-                    shot("shot_rotor_turn");
+                    gfx_shot("shot_rotor_turn");
                     snprintf(b, sizeof b, "ROTOR_TURN rotor=%d step=%d\n", found, f);
                     sceIoDevctl("emulator:", 2, b, strlen(b), 0, 0);
                     if (found < 0) ok = 0;
@@ -637,11 +562,11 @@ int main(int argc, char **argv)
                 tg->pw_time[PW_SHIELD] = 0;
                 tm_hurt(tg, tg->x, tg->y);
             }
-            if (frames == AF(2136)) shot("shot_arc_blink");   /* BlinkGame, ~6 ticks in */
-            if (frames == AF(2290)) shot("shot_arc_revive");
-            if (frames == AF(2294)) shot("shot_arc_revive_focus");   /* D-pad focus on @200 */
-            if (frames == AF(2365)) shot("shot_arc_resumed");
-            if (frames == AF(2367)) shot("shot_arc_pause");
+            if (frames == AF(2136)) gfx_shot("shot_arc_blink");   /* BlinkGame, ~6 ticks in */
+            if (frames == AF(2290)) gfx_shot("shot_arc_revive");
+            if (frames == AF(2294)) gfx_shot("shot_arc_revive_focus");   /* D-pad focus on @200 */
+            if (frames == AF(2365)) gfx_shot("shot_arc_resumed");
+            if (frames == AF(2367)) gfx_shot("shot_arc_pause");
             {
                 static int sf;   /* the Resurrect effect: 5 frames in */
                 if (!sf && arcade_view_save_effect_on()) sf = frames;
@@ -649,7 +574,7 @@ int main(int argc, char **argv)
                     char b[48];
                     int n = snprintf(b, sizeof b, "SAVE_FX frame %d\n", sf);
                     sceIoDevctl("emulator:", 2, b, n, 0, 0);
-                    shot("shot_arc_savefx");
+                    gfx_shot("shot_arc_savefx");
                 }
             }
             if (frames == AF(2369)) {
@@ -658,7 +583,7 @@ int main(int argc, char **argv)
                 int n = snprintf(b, sizeof b, "ARC_PAUSE popup=%d count=%d\n", A_popup(), app_arcade_pause_counting());
                 sceIoDevctl("emulator:", 2, b, n, 0, 0);
                 if (A_popup() || !app_arcade_pause_counting()) ok = 0;
-                shot("shot_arc_resume");
+                gfx_shot("shot_arc_resume");
             }
             if (++frames == AF(2370)) {
                 const tm_game *ag = arcade_mode_game();
@@ -758,61 +683,61 @@ int main(int argc, char **argv)
              * (title_pre counts); the Logo over the opaque mask, then the
              * mask 0.5 s and 1.5 s into its fade out */
             static int rv0;
-            if (title_pre == 40) shot("shot_splash");          /* the credits, held */
-            if (title_pre == 150) shot("shot_title_logo");
+            if (title_pre == 40) gfx_shot("shot_splash");          /* the credits, held */
+            if (title_pre == 150) gfx_shot("shot_title_logo");
             if (!rv0 && app_reveal_active()) {
                 char b[40];
                 int n = snprintf(b, sizeof b, "REVEAL title frame %d\n", title_pre);
                 rv0 = title_pre;
                 sceIoDevctl("emulator:", 2, b, n, 0, 0);
             }
-            if (rv0 && title_pre == rv0 + 30) shot("shot_title_reveal_a");
-            if (rv0 && title_pre == rv0 + 90) shot("shot_title_reveal_b");
+            if (rv0 && title_pre == rv0 + 30) gfx_shot("shot_title_reveal_a");
+            if (rv0 && title_pre == rv0 + 90) gfx_shot("shot_title_reveal_b");
         }
-        if (frames == 48) shot("shot_title");
-        if (frames == 75) shot("shot_title_zoom");     /* 0.42 s after the tap */
-        if (frames == 125) shot("shot_home_reveal");   /* the mask ~0.5 s over Home */
+        if (frames == 48) gfx_shot("shot_title");
+        if (frames == 75) gfx_shot("shot_title_zoom");     /* 0.42 s after the tap */
+        if (frames == 125) gfx_shot("shot_home_reveal");   /* the mask ~0.5 s over Home */
         {   /* the screen opening like a popup after the title (app.c screen_window) */
             static int welcome_at;
             if (!welcome_at && !strcmp(A_backdrop(), "Welcome")) welcome_at = frames;
-            if (welcome_at && frames == welcome_at + 1) shot("shot_screen_open");
+            if (welcome_at && frames == welcome_at + 1) gfx_shot("shot_screen_open");
         }
-        if (frames == 140) shot("shot_welcome");
-        if (frames == 290) shot("shot_home");
-        if (frames == 390) shot("shot_popup");
-        if (frames == 446) shot("shot_stageinfo");
-        if (frames == 340) shot("shot_stageinfo_in");    /* ShowContent: cells sliding in (~0.55 s) */
-        if (frames == 456) shot("shot_stageinfo_out");   /* HideContentAnimated (~0.13 s) */
+        if (frames == 140) gfx_shot("shot_welcome");
+        if (frames == 290) gfx_shot("shot_home");
+        if (frames == 390) gfx_shot("shot_popup");
+        if (frames == 446) gfx_shot("shot_stageinfo");
+        if (frames == 340) gfx_shot("shot_stageinfo_in");    /* ShowContent: cells sliding in (~0.55 s) */
+        if (frames == 456) gfx_shot("shot_stageinfo_out");   /* HideContentAnimated (~0.13 s) */
         if (frames == 560) app_action("TestReviveShow3"); /* no revives left: GAME OVER */
-        if (frames == 596) shot("shot_revive3");
+        if (frames == 596) gfx_shot("shot_revive3");
         if (frames == 599) app_action("TestReviveHide");
         if (frames == 600) app_action("TestReviveShow");   /* the overlay only (no death) */
-        if (frames == 618) shot("shot_revive_in");        /* the box growing (0.3 s) */
-        if (frames == 652) shot("shot_revive");
+        if (frames == 618) gfx_shot("shot_revive_in");        /* the box growing (0.3 s) */
+        if (frames == 652) gfx_shot("shot_revive");
         if (frames == 654) app_action("TestReviveHide");
-        if (frames == 660) shot("shot_game");
+        if (frames == 660) gfx_shot("shot_game");
         if (frames == 662) app_action("TestShake");        /* the death shake alone */
-        if (frames == 671) shot("shot_shake");
+        if (frames == 671) gfx_shot("shot_shake");
         /* a real story death: BlinkGame on the app's timer (the stage stops
          * ticking), the die sprites at the player, no frozen effects */
         if (frames == 672) app_action("TestDie");
-        if (frames == 675) shot("shot_die_a");
-        if (frames == 686) shot("shot_die_b");
-        if (frames == 698) shot("shot_die_c");
+        if (frames == 675) gfx_shot("shot_die_a");
+        if (frames == 686) gfx_shot("shot_die_b");
+        if (frames == 698) gfx_shot("shot_die_c");
         if (frames == 699) app_action("TestUndie");
         if (!strcmp(A_backdrop(), "Game") && frames < 660) {
             /* the stage start (reference Display Map | Run entry, map fade-in) */
             static int ent;
-            if (++ent == 15) shot("shot_entry_a");
-            if (ent == 45) shot("shot_entry_b");
-            if (ent == 130) shot("shot_entry_c");
+            if (++ent == 15) gfx_shot("shot_entry_a");
+            if (ent == 45) gfx_shot("shot_entry_b");
+            if (ent == 130) gfx_shot("shot_entry_c");
         }
-        if (frames == 760) shot("shot_game2");
+        if (frames == 760) gfx_shot("shot_game2");
         if (frames == 140 && strcmp(A_backdrop(), "Welcome")) ok = 0;
         if (frames == 290 && strcmp(A_backdrop(), "Home")) ok = 0;
         if (frames == 690 && strcmp(A_backdrop(), "Game")) ok = 0;
         if (frames == 720) app_action("GamePause");
-        if (frames == 760) shot("shot_pause");
+        if (frames == 760) gfx_shot("shot_pause");
         /* the pause popup (popup_view, 1x): a real cursor click on its Play
          * button at (35, -40) must resume */
         if (frames == 762) { cur_x = 35 / RES_SCALE; cur_y = -40 / RES_SCALE; focus_valid = 0; }
@@ -822,25 +747,25 @@ int main(int argc, char **argv)
             sceIoDevctl("emulator:", 2, b, n, 0, 0);
             if (frames == 775 && A_popup()) ok = 0;
         }
-        if (frames == 785) shot("shot_resume");   /* the 3-2-1 countdown */
+        if (frames == 785) gfx_shot("shot_resume");   /* the 3-2-1 countdown */
         if (frames == 789) app_action("TestStars3");
         if (frames == 790) app_action("TestWin");
         /* the exit's BlinkGame: the background flashes yellow and fades */
-        if (frames == 793) shot("shot_exit_a");
-        if (frames == 805) shot("shot_exit_b");
+        if (frames == 793) gfx_shot("shot_exit_a");
+        if (frames == 805) gfx_shot("shot_exit_b");
         /* the win stars: StageStarEffect one by one (Star_get_1..10, 30 fps, 0.3 s apart) */
         if (frames >= 888 && frames <= 924 && frames % 6 == 0) {   /* win at 790 + 1.0 s */
             char n[24];
             snprintf(n, sizeof n, "shot_winstar_%d", frames);
             { char b[80]; int k = snprintf(b, sizeof b, "WINSTAR %d t %.3f dp %.3f pop %d st %g\n", frames, A.TIMER, A.DisplayProgress, A.PopUp, E.CollectedStars);
               sceIoDevctl("emulator:", 2, b, k, 0, 0); }
-            shot(n);
+            gfx_shot(n);
         }
-        if (frames == 960) shot("shot_win");
+        if (frames == 960) gfx_shot("shot_win");
         /* ShowNodePrize: dots bar out right, the prize row in from the left */
         if (frames == 961) app_action("TestNodePrize");
-        if (frames == 962) shot("shot_nodeprize_a");
-        if (frames == 964) shot("shot_nodeprize_b");
+        if (frames == 962) gfx_shot("shot_nodeprize_a");
+        if (frames == 964) gfx_shot("shot_nodeprize_b");
         /* the win popup's Next (BtnNextStagePressed): back to the map, the
          * stage 2 info opens there after the unlock; its close stays on Home */
         if (frames == 965) app_action("ResultsNext");
@@ -850,7 +775,7 @@ int main(int argc, char **argv)
             sceIoDevctl("emulator:", 2, b, n, 0, 0);
         }
         if (frames == 1210) {
-            shot("shot_nextstage");
+            gfx_shot("shot_nextstage");
             if (!A_popup() || A.CurrentLevel != 2 || strcmp(A_backdrop(), "Home")) ok = 0;
             app_action("StageInfoClose");
         }
@@ -858,16 +783,16 @@ int main(int argc, char **argv)
         /* the map's end: the last stage and NodeComingSoon (the draw clamps the target) */
         if (frames == 1246) A.HomeLevelScrollProgress = 1e6;
         if (frames == 1247) A.HomeLevelScroll = A.HomeLevelScrollProgress;
-        if (frames == 1248) shot("shot_map_end");
+        if (frames == 1248) gfx_shot("shot_map_end");
         if (frames == 1249) A.HomeLevelScroll = A.HomeLevelScrollProgress = 0;
         if (frames == 972 || frames == 980 || frames == 990 || frames == 1004) {   /* Game -> Home transition */
-            char n[24]; snprintf(n, sizeof n, "shot_leave_%d", frames); shot(n);
+            char n[24]; snprintf(n, sizeof n, "shot_leave_%d", frames); gfx_shot(n);
         }
         /* AnimateLastStage on the map after the stage 1 win (stage 2 unlocks) */
-        if (frames == 1014) shot("shot_unlock_a");   /* stars set one by one */
-        if (frames == 1040) shot("shot_unlock_b");   /* border shrunk, MoveTo */
-        if (frames == 1056) shot("shot_unlock_c");   /* the lock pops */
-        if (frames == 1088) shot("shot_unlock_d");   /* stage 2 open, border on it */
+        if (frames == 1014) gfx_shot("shot_unlock_a");   /* stars set one by one */
+        if (frames == 1040) gfx_shot("shot_unlock_b");   /* border shrunk, MoveTo */
+        if (frames == 1056) gfx_shot("shot_unlock_c");   /* the lock pops */
+        if (frames == 1088) gfx_shot("shot_unlock_d");   /* stage 2 open, border on it */
         if (frames == 1250) app_action("GoArcadeTab");
         /* the shop's D-pad: RIGHT x3 at x 0: block 2 then 4 (CYCLOP) selected,
          * scrolled into view, the focus box on its button; ShopTab0 then
@@ -891,38 +816,38 @@ int main(int argc, char **argv)
             int h = app_focus_hint(&fx, &fy, &fw, &fh), n;
             n = snprintf(b, sizeof b, "SHOP_FOCUS %d %.1f %.1f %.1f %.1f valid %d\n", h, fx, fy, fw, fh, focus_valid);
             sceIoDevctl("emulator:", 2, b, n, 0, 0);
-            shot("shot_shop_nav");
+            gfx_shot("shot_shop_nav");
         }
         if (frames == 1289) app_action("ShopTab0");
-        if (frames == 1290) shot("shot_shop");
+        if (frames == 1290) gfx_shot("shot_shop");
         if (frames == 1292) app_action("ShopTab1");
-        if (frames == 1298) shot("shot_powerups");
+        if (frames == 1298) gfx_shot("shot_powerups");
         if (frames == 1300) app_action("GoArcadeTab");
         if (frames == 1302) app_action("SettingsPopUp");
-        if (frames == 1330) shot("shot_settings");
+        if (frames == 1330) gfx_shot("shot_settings");
         if (frames == 1331) app_action("TestCredits");   /* swaps the open popup's rows */
-        if (frames == 1333) shot("shot_credits");
+        if (frames == 1333) gfx_shot("shot_credits");
         if (frames == 1334) app_action("ClosePopUp");
         if (frames == 1340) app_action("RouletteOpen");
-        if (frames == 1365) shot("shot_chest");
+        if (frames == 1365) gfx_shot("shot_chest");
         if (frames == 1366) app_action("RouletteSpin");
-        if (frames == 1410) shot("shot_roulette");
-        if (frames == 1740) shot("shot_roulette2");
-        if (frames == 1940) shot("shot_reward");
+        if (frames == 1410) gfx_shot("shot_roulette");
+        if (frames == 1740) gfx_shot("shot_roulette2");
+        if (frames == 1940) gfx_shot("shot_reward");
         if (frames == 1945) app_action("RouletteClose");   /* on the prize panel: claims it */
         /* the chest again: no free one now, OPEN @200; with too few coins
          * PopupNoCoins comes up (shot_nocoins), O closes it, then the chest */
         if (frames == 1970) app_action("RouletteOpen");
-        if (frames == 1995) shot("shot_chest2");
+        if (frames == 1995) gfx_shot("shot_chest2");
         if (frames == 1996) app_action("RouletteSpin");
-        if (frames == 2015) shot("shot_nocoins");
+        if (frames == 2015) gfx_shot("shot_nocoins");
         if (frames == 2017) app_action("ClosePopUp");
         if (frames == 2019) app_action("ClosePopUp");
         if (frames == 2037) {                         /* slot 0 done: BtnMissions' badge "1" on the next shot */
             tm_progress *mp = arcade_mode_progress();
             if (!tm_mission_ready(mp, 0)) mp->mission_progress[0] = tm_mission_goal_of(mp, 0);
         }
-        if (frames == 2039) shot("shot_arcade_tab");   /* ArcadeNode, no run yet */
+        if (frames == 2039) gfx_shot("shot_arcade_tab");   /* ArcadeNode, no run yet */
         /* PopupMissions from BtnMissions: the chest above counted for
          * "OPEN CHEST" missions; a done one is claimed */
         if (frames == 2041) app_action("MissionsOpen");
@@ -938,7 +863,7 @@ int main(int argc, char **argv)
             snprintf(b, sizeof b, "MISSIONS open=%d ready=%d types=%d,%d,%d xp=%u coins=%.0f\n", A_popup(), r,
                      mp->mission_type[0], mp->mission_type[1], mp->mission_type[2], (unsigned)mp->xp, app_coins());
             sceIoDevctl("emulator:", 2, (void *)b, strlen(b), 0, 0);
-            shot("shot_missions");
+            gfx_shot("shot_missions");
             for (k = 0; k < 3; ++k)
                 if (tm_mission_ready(mp, k)) { char a[16]; snprintf(a, sizeof a, "MissionClaim%d", k); app_action(a); break; }
         }
@@ -956,13 +881,13 @@ int main(int argc, char **argv)
             unsigned lv = tm_level(mp->xp);
             if (lv < 20) mp->xp = tm_level_xp[lv];
         }
-        if (frames == 2150) shot("shot_lvcount");
-        if (frames == 2215) shot("shot_nl_eagle");      /* PopupNewLevel: the eagle clip (opens ~2195) */
+        if (frames == 2150) gfx_shot("shot_lvcount");
+        if (frames == 2215) gfx_shot("shot_nl_eagle");      /* PopupNewLevel: the eagle clip (opens ~2195) */
         if (frames == 2345) {                         /* the box live (eagle 0.9 s + 0.76 s) */
             char b[64];
             int n = snprintf(b, sizeof b, "NEWLEVEL popup=%d\n", A_popup());
             sceIoDevctl("emulator:", 2, (void *)b, n, 0, 0);
-            shot("shot_newlevel");
+            gfx_shot("shot_newlevel");
             app_action("NewLevelClose");
         }
         /* NAV1: a level reached while the arcade starts: the count runs out
@@ -1017,7 +942,7 @@ int main(int argc, char **argv)
                 char b[96];
                 void *top;
                 int bw, pf, i, bad = 0;
-                shot("shot_reset_arcade");
+                gfx_shot("shot_reset_arcade");
                 sceDisplayGetFrameBuf(&top, &bw, &pf, PSP_DISPLAY_SETBUF_IMMEDIATE);
                 for (i = 0; i < 2; ++i) {       /* 5551 pixels: summed 5-bit channels */
                     static const int at[2][2] = {{100, 150}, {420, 70}};
@@ -1044,8 +969,8 @@ int main(int argc, char **argv)
             }
             if (post_reset > 3000) { sceIoDevctl("emulator:", 2, "RESET_ARCADE stuck\n", 19, 0, 0); ok = 0; }
         }
-        if (frames == 2428) shot("shot_arcade_hide");  /* HideContentCoroutine shrinking */
-        if (frames == 2442) shot("shot_arc_fadeout");  /* the glitch mask closing over Home */
+        if (frames == 2428) gfx_shot("shot_arcade_hide");  /* HideContentCoroutine shrinking */
+        if (frames == 2442) gfx_shot("shot_arc_fadeout");  /* the glitch mask closing over Home */
         if (app_title_ready()) ++frames;
         else ++title_pre;
 #endif
