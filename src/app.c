@@ -2629,14 +2629,14 @@ static void hud_powerup_bar(float l, float r, const char *icon, double fill)
 /* ScreenHud BlockTop/MaskTop, shared by the arcade and the stages: Mask_top (2 x 100, solid black over a
  * 10-row dither at the bottom) tiled across the width (Image type 2), black, its bottom edge 28 units under
  * the top, so the score row sits on black that breaks up into the map */
-static void hud_mask_top(float bottom)
+static void hud_mask_top(float bottom, float transparency)
 {
     const ResSprite *c = rl_art("Mask_top");
     float w, h, x;
     if (!c || !c->w) return;
     w = 2.0f * c->w / c->res, h = 2.0f * c->h / c->res * bottom / 56;
     dr_page(c->page);
-    for (x = 0; x < 480; x += w) dr_sprite(c->x, c->y, c->w, c->h, x, bottom - h, w, h, res_pen_rgba(0, 0));
+    for (x = 0; x < 480; x += w) dr_sprite(c->x, c->y, c->w, c->h, x, bottom - h, w, h, res_pen_rgba(0, transparency));
 }
 
 /* ScreenHud PowerupNameBg (0, 48): Powerup_text_back sliced (6, 7, 6, 7),
@@ -2707,7 +2707,7 @@ void app_arcade_hud(const tm_game *g)
 {
     float top = 136 - 24;
     char t[24];
-    hud_mask_top(56);
+    hud_mask_top(56, 0);
     hud_coins((unsigned)g->p.coins);
     /* score and multiplier */
     snprintf(t, sizeof t, "%u", (unsigned)g->score);
@@ -3889,9 +3889,9 @@ static void draw_game(void)
     /* (the reference's in-level timers are removed on the maintainer's request)
      * PSP: the mask (bottom edge 56 px) covers a fifth of the landscape screen
      * (a sliver of the portrait one), where a stage's movers come and go
-     * (stage 41), so on the stages it is squeezed to half its height: still
-     * opaque, ending just under the coin and star row */
-    hud_mask_top(28);
+     * (stage 41), so on the stages it keeps its height but is half transparent:
+     * what moves under the coin and star row stays in sight */
+    hud_mask_top(56, 50);
     /* the same ScreenHud as the arcade: BlockCoins top left, BtnShield
      * bottom left ([] or /\ uses a shield on PSP) */
     hud_coins(E.Coins > 0 ? (unsigned)E.Coins : 0);

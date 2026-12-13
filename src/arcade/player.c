@@ -435,7 +435,10 @@ void tm_player_triggers(tm_game *g) {
     if (t == T_CLOSE) {
       int idx = tm_index(g, x, y);
       if (idx >= 0) g->tile[idx] = T_BRICK, g->look[idx] = (uint8_t)(g->look[idx] & 7);
-      tm_fx(g, FX_BRICK, x * TT, y * TT, 0, 0);
+      /* CloseBrickController.OnRemove: DotController.OnRemove's IceDestroyEffect, then a pooled
+       * walls[wallIndex] with neighbours = new bool[9] and a PowerupEffect in activeColor */
+      tm_fx(g, FX_ICE, x * TT, y * TT, 0, 0);
+      tm_fx(g, FX_BRICK, x * TT, y * TT, 1, 0);
     } else if (t == T_TIMER_WALL && !tm_timer_wall_on(g, x, y)) {
       tm_activate_timer_wall(g, x, y);
     }

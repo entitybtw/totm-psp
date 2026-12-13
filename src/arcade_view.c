@@ -83,8 +83,10 @@ static int solid_look(int x, int y)
             if (turn_ro->x + turn_ro->px[i] == x && turn_ro->y + turn_ro->py[i] == y) { t = turn_ro->tile[i]; break; }
     }
     if (arcade_mode_view && lane_of(x) < 0) return t != T_EMPTY || !(tm_look(G, x, y) & 128);
+    /* not T_BRICK: the walls' neighbours are set once by the level loader, so a wall made later
+     * (a close brick left, the zone's bricks) stays a block of its own next to the old walls */
     return t == T_WALL || t == T_INNER || t == T_SPIKES || t == T_MSPIKES || t == T_BONUS_WALL ||
-           t == T_BRICK || (t == T_TIMER_WALL && !timer_art) || t == T_SW_ON || t == T_SWITCHER;
+           (t == T_TIMER_WALL && !timer_art) || t == T_SW_ON || t == T_SWITCHER;
 }
 
 /* the solid neighbours of (x, y) as bits u r d l ul ur dr dl (quad_block's input) */
@@ -471,7 +473,7 @@ enum { L_WALL, L_COIN, L_BULLET, L_EFFECT };
 static int tile_layer(uint8_t t)
 {
     switch (t) {
-    case T_DOT: case T_COIN: case T_STAR: case T_EXIT: case T_ICE: case T_ZONE_EXIT: case T_DOOR:
+    case T_DOT: case T_COIN: case T_STAR: case T_EXIT: case T_ICE: case T_ZONE_EXIT: case T_CLOSE: case T_DOOR:
     case T_ADDICT: case T_FREEZE: case T_MAGNET: case T_BOOST: case T_ROTOR_CW: case T_ROTOR_CCW:
         return L_COIN;
     case T_FISH: case T_TEETH_R: case T_TEETH_L:
@@ -511,8 +513,7 @@ static void cell_tile(int x, int y, uint8_t t, float X, float Y, float dir)
         }
         /* fall through */
     case T_EMPTY: case T_WALL: case T_INNER: case T_BONUS_WALL: case T_BRICK:
-    case T_CLOSE:
-        if (t == T_EMPTY || t == T_CLOSE || solid_look(x, y) || t == T_BRICK) {
+        if (t == T_EMPTY || solid_look(x, y) || t == T_BRICK) {
             set_fx(0, -100, 0);
             ui_square(X, Y, 50 * cell_f);                             /* the prefab's wall_bg */
             /* wall type 5 (style 6) is wallBonusPrefab, the Secret_* set, in TotM and Color alike */
@@ -581,7 +582,9 @@ static void cell_tile(int x, int y, uint8_t t, float X, float Y, float dir)
         snprintf(c, sizeof c, "Exit_%d", 1 + (int)(T * 10) % 3);
         webgl_sprite(c, X, Y, dot_rgb(), 1);
         break;
-    case T_ICE: case T_ZONE_EXIT:
+    /* CloseBrick prefab (1.15.1 APK): the Ice sprite, the same sorting layer and tint, an empty
+     * frame until left, when it becomes a T_BRICK */
+    case T_ICE: case T_ZONE_EXIT: case T_CLOSE:
         webgl_sprite("Ice", X, Y, dot_rgb(), 1);
         break;
     case T_ROTOR_CW: case T_ROTOR_CCW:
@@ -974,6 +977,10 @@ static void effects(void)
                 particles(f, PS_ICE, (uint32_t)(f->x * 31 + f->y * 17 + i), f->dx ? tm_freeze_rgb : 0, tm_freeze_rgb);
             else
                 particles(f, PS_ICE, (uint32_t)(f->x * 31 + f->y * 17 + i), rgb, f->type == FX_BAT && !f->dx ? wall_rgb() : rgb);
+            break;
+        case FX_BRICK:      /* dx 1, a close brick left: PowerupEffect, P_effect_1..4 at 20 fps in
+                             * activeColor (the walls' colour, as the landing dust) */
+            if (f->dx && t < 12) { snprintf(n, sizeof n, "P_effect_%d", 1 + t / 3); webgl_sprite(n, X, Y, wall_rgb(), 1); }
             break;
         case FX_PORTAL:     /* PortalEnterEffect: Portal_enter_1..7 at 20 fps, yellow */
             if (t < 21) { snprintf(n, sizeof n, "Portal_enter_%d", 1 + t / 3); webgl_sprite(n, X, Y, YELLOW_RGB, 1); }
