@@ -31,11 +31,10 @@ LIBS     := -lpspgu -lpspge -lpspdisplay -lpspctrl -lpsprtc -lpspaudio -lpsppowe
             -lpspdebug -lpspnet -lpspnet_apctl
 .DEFAULT_GOAL := engine
 
-ARCADE_SRC := src/arcade/game.c src/arcade/world.c src/arcade/player.c \
-              src/arcade/things.c src/arcade/progress.c src/arcade/data.c src/arcade/economy.c
-ENGINE_SRC := src/totm/main.c src/totm/app.c src/totm/arcade_mode.c src/common/arcade_view.c src/common/draw.c src/totm/engine.c \
-              src/common/lang.c src/totm/level.c src/common/res.c src/totm/story.c \
-              src/totm/sval.c src/common/ui.c src/common/mask.c src/platform/data.c src/platform/gfx.c src/platform/system.c src/platform/sfx.c src/common/pak.c src/platform/audio.c src/platform/music.c $(ARCADE_SRC)
+ARCADE_SRC := $(wildcard src/arcade/*.c)
+PLATFORM_SRC := $(wildcard src/platform/*.c)
+COMMON_SRC := $(wildcard src/common/*.c)
+ENGINE_SRC := $(wildcard src/totm/*.c) $(COMMON_SRC) $(PLATFORM_SRC) $(ARCADE_SRC)
 ENGINE_HDR := $(wildcard src/platform/*.h src/common/*.h src/totm/*.h src/arcade/*.h)
 
 # ---- the original's balance data (prices, powerups, XP, missions, masks),
@@ -145,8 +144,9 @@ test-apk-versions:
 
 # ---- Tomb of the Mask: Color, the second engine (docs/COLOR.md): its own ELF/EBOOT and save,
 # the shared platform layer and the TotM rules (src/arcade/), never the TotM front end
-COLOR_SRC := src/color/main.c src/color/game.c src/color/hud.c src/common/arcade_view.c src/common/ui.c src/common/lang.c src/common/mask.c src/common/draw.c \
-             src/common/res.c src/platform/data.c src/platform/gfx.c src/platform/system.c src/platform/sfx.c src/platform/audio.c src/platform/music.c $(ARCADE_SRC)
+# Color links without pak.c (TotM story data reader).
+COLOR_SRC := $(wildcard src/color/*.c) $(filter-out src/common/pak.c,$(COMMON_SRC)) \
+             $(PLATFORM_SRC) $(ARCADE_SRC)
 COLOR_HDR := $(wildcard src/color/*.h) $(ENGINE_HDR)
 build/color/TombOfTheMaskColor.elf: $(COLOR_SRC) $(COLOR_HDR) Makefile
 	@mkdir -p $(@D)
