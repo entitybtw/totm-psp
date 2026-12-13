@@ -5,6 +5,7 @@
 #include "app.h"
 #include "app_audio.h"
 #include "app_popup.h"
+#include "app_tasks.h"
 #include <pspdisplay.h>
 #include <psputility.h>
 #include "engine.h"
@@ -64,35 +65,6 @@ static void app_draw_hints(void);   /* the PSP button hints */
 static void music(int track)
 {
     if (host.music) host.music(app_setting("music") ? track : 0);
-}
-
-/* ------------------------------------------------------------ tasks */
-typedef struct Task Task;
-struct Task { void (*fn)(Task *); int step; double t; double arg; };
-#define MAX_TASKS 16
-static Task tasks[MAX_TASKS];
-
-static Task *task_start(void (*fn)(Task *), double arg)
-{
-    int i;
-    for (i = 0; i < MAX_TASKS; ++i)
-        if (!tasks[i].fn) {
-            tasks[i].fn = fn; tasks[i].step = 0; tasks[i].t = A.TIMER; tasks[i].arg = arg;
-            return &tasks[i];
-        }
-    return 0;
-}
-
-static void task_stop_all(void (*fn)(Task *))
-{
-    int i;
-    for (i = 0; i < MAX_TASKS; ++i) if (tasks[i].fn == fn) tasks[i].fn = 0;
-}
-
-static void tasks_step(void)
-{
-    int i;
-    for (i = 0; i < MAX_TASKS; ++i) if (tasks[i].fn) tasks[i].fn(&tasks[i]);
 }
 
 /* The win popup's StageStarEffect (StageResultsController.AnimateStageProgress,
