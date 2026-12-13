@@ -285,10 +285,22 @@ static int exit_callback(int a, int b, void *c)
     return 0;
 }
 
+/* Sleep (power switch / auto-off): the arcade progress is saved on the way
+ * down, as on HOME, so a battery that dies in sleep loses nothing; the clock
+ * is set again on resume in case the firmware brought it back to default. */
+static int power_callback(int unknown, int flags, void *arg)
+{
+    (void)unknown; (void)arg;
+    if (flags & PSP_POWER_CB_SUSPENDING) arcade_mode_save();
+    if (flags & PSP_POWER_CB_RESUME_COMPLETE) scePowerSetClockFrequency(333, 333, 166);
+    return 0;
+}
+
 static int callback_thread(SceSize args, void *argp)
 {
     (void)args; (void)argp;
     sceKernelRegisterExitCallback(sceKernelCreateCallback("Exit Callback", exit_callback, NULL));
+    scePowerRegisterCallback(-1, sceKernelCreateCallback("Power Callback", power_callback, NULL));
     sceKernelSleepThreadCB();
     return 0;
 }
