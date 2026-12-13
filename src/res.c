@@ -123,7 +123,6 @@ const ResSprite *res_sprite_at(int i)
 
 const void *res_page(int p) { return p >= 0 && (uint32_t)p < n_pages ? pages + (uint32_t)p * RES_PAGE_BYTES : 0; }
 const uint32_t *res_palette(void) { return palette; }
-int res_page_count(void) { return (int)n_pages; }
 
 #ifdef TOTM_USAGE
 #include <stdio.h>

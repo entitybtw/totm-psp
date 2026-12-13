@@ -34,7 +34,7 @@ LIBS     := -lpspgu -lpspge -lpspdisplay -lpspctrl -lpsprtc -lpspaudio -lpsppowe
 ARCADE_SRC := src/arcade/game.c src/arcade/world.c src/arcade/player.c \
               src/arcade/things.c src/arcade/progress.c src/arcade/data.c src/arcade/economy.c
 ENGINE_SRC := src/main.c src/app.c src/arcade_mode.c src/arcade_view.c src/draw.c src/engine.c \
-              src/game.c src/lang.c src/level.c src/physics.c src/res.c src/story.c \
+              src/lang.c src/level.c src/res.c src/story.c \
               src/sval.c src/ui.c src/mask.c src/data.c src/gfx.c src/pak.c src/audio.c src/music.c $(ARCADE_SRC)
 ENGINE_HDR := $(wildcard src/*.h src/arcade/*.h)
 
@@ -84,20 +84,13 @@ color-data:
 # ---- host tests
 TEST_PAK := build/TombOfTheMask/game.pak
 TEST_SECTIONS := build/TombOfTheMask/sections.bin
-.PHONY: test test-physics test-game test-arcade test-engine test-stages test-story test-view test-anylevel \
+.PHONY: test test-levels test-arcade test-engine test-stages test-story test-view test-anylevel \
         test-tiles test-audit test-switch test-ball test-economy test-builder test-apk-versions
-test: test-physics test-game test-arcade test-engine test-stages test-story test-view test-anylevel \
+test: test-levels test-arcade test-engine test-stages test-story test-view test-anylevel \
       test-tiles test-audit test-switch test-ball test-economy test-builder
 
-test-physics:
-	@mkdir -p build
-	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -I src test/physics_test.c src/physics.c -o build/physics-test
-	./build/physics-test
-test-game:
-	@mkdir -p build
+test-levels:
 	python3 tools/test_android_levels.py
-	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -I src test/game_test.c src/game.c src/physics.c -lm -o build/game-test
-	./build/game-test
 test-arcade: $(TEST_SECTIONS) build/economy.c
 	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Wno-unused-function -I src -I test test/arcade_test.c $(ARCADE_SRC) build/economy.c -o build/arcade-test
 	./build/arcade-test $(TEST_SECTIONS)

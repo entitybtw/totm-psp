@@ -46,20 +46,6 @@ unsigned tm_level(uint32_t xp) {
   return n;
 }
 
-/* ------------------------------------------------------------------ the shop */
-bool tm_buy_shield(tm_progress *p) {
-  if (p->shields >= tm_eco.shields_max || p->coins < tm_eco.shield_cost) return false;
-  p->coins -= tm_eco.shield_cost;
-  p->shields++;
-  return true;
-}
-
-bool tm_buy_upgrade(tm_progress *p, int which) {
-  if (which < 0 || which > 3 || p->upgrades[which] >= tm_upgrade_count || p->coins < tm_upgrade_cost[p->upgrades[which]]) return false;
-  p->coins -= tm_upgrade_cost[p->upgrades[which]];
-  p->upgrades[which]++;
-  return true;
-}
 
 /* ------------------------------------------------------------------ masks: the APK's MaskData by name */
 const tm_mask_info *tm_mask_find(const char *name) {
@@ -155,7 +141,7 @@ bool tm_claim_mission(tm_progress *p, int slot, uint32_t *rng) {
 }
 
 /* ------------------------------------------------------------------ the chest's wheel */
-bool tm_chest_free(const tm_progress *p) { return p->chest_free || p->chest_wait == 0; }
+static bool tm_chest_free(const tm_progress *p) { return p->chest_free || p->chest_wait == 0; }
 
 /* RouletteContent: (kind, value): 0 coins x 25, 1 a box, 3 a shield */
 const uint8_t tm_wheel_content[8][2] = {{0, 1}, {0, 8}, {0, 1}, {1, 1}, {0, 1}, {0, 10}, {0, 1}, {3, 1}};

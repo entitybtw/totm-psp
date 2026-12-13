@@ -7,7 +7,7 @@
 #define TM_BOT_H
 #include <stdlib.h>
 #include <string.h>
-#include "game.h"
+#include "arcade/game.h"
 
 #define BOT_WAIT 21                      /* a wait: steps (6 of them: the rotors' 2.1 s) */
 

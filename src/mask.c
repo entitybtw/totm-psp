@@ -28,7 +28,7 @@ void mask_reset(void)
 
 int mask_worn(void) { return worn; }
 const tm_mask_info *mask_worn_info(void) { return valid(worn) ? &tm_masks[worn] : 0; }
-int mask_owned(int i) { return valid(i) && owned[i]; }
+static int mask_owned(int i) { return valid(i) && owned[i]; }
 void mask_give(int i) { if (valid(i)) owned[i] = 1; }
 
 int mask_wear(int i)

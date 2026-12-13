@@ -23,8 +23,7 @@ Host tests use `HOST_CC` (default `cc`); builder tests use `PYTHON`
 
 | Target | What it checks |
 |---|---|
-| `test-physics` | `src/physics.c` collision and movement primitives. |
-| `test-game` | Android level files vs `data/` (`tools/test_android_levels.py`), then `src/game.c` on top of physics. |
+| `test-levels` | Every level in `game.pak` has sane dimensions, RLE runs and one spawn (`tools/test_android_levels.py`). |
 | `test-arcade` | Arcade start checks and NumPlay's bot run on the extracted sections; the run hash must equal NumPlay's reference (`0x93b0be5c`). Also the mask animation states. |
 | `test-engine` | `src/engine.c` loads and steps every story stage without non-finite positions. |
 | `test-stages` | NumPlay's route-search bot clears every stage NumPlay itself clears (0..199 minus its known misses). |

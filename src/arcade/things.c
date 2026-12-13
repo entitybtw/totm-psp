@@ -228,20 +228,6 @@ void tm_arm_trap(tm_game *g, int x, int y, int dx, int dy) {
   if (a) a->wait = 30, a->frame = 0;
 }
 
-/* ------------------------------------------------------------------ platforms (PlatformController: 3.33 units
- * a second, a 0.5 s rest at each wall, then back; a standing player in the way is picked up) */
-bool tm_platform_at(const tm_game *g, int32_t x, int32_t y, int *which) {
-  for (int p = 0; p < TM_PLATFORMS; p++) {
-    const tm_platform *pl = &g->plat[p];
-    if (!pl->active) continue;
-    for (int i = 0; i < pl->count; i++)
-      if (iabs(pl->x + pl->bx[i] * TT - x) < HALF && iabs(pl->y + pl->by[i] * TT - y) < HALF) {
-        if (which) *which = p;
-        return true;
-      }
-  }
-  return false;
-}
 
 static void platform_step(tm_game *g, int p) {
   tm_platform *pl = &g->plat[p];

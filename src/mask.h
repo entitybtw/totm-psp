@@ -15,7 +15,6 @@ enum { MASK_OWNED, MASK_BUY, MASK_AT_LEVEL, MASK_CHEST };
 void mask_reset(void);                       /* only the Default masks owned, the first of them worn */
 int mask_worn(void);                         /* index into tm_masks */
 const tm_mask_info *mask_worn_info(void);    /* NULL before the economy is loaded */
-int mask_owned(int i);
 void mask_give(int i);
 int mask_wear(int i);                        /* 0 if i is not owned */
 int mask_state(int i, unsigned player_level);

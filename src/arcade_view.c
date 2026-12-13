@@ -26,12 +26,10 @@ static int arcade_mode_view;
 static const tm_game *G;
 static const Pak *P;
 static double T;                       /* seconds (the arcade's steps / 60) */
-static double elements;
 static uint32_t wall_now;              /* the walls' colour this frame (GameController.get_wallColor) */
 static int timer_art;                  /* the package has the TimerWall prefab's Timer_wall_0..10 */
 static int style;
 
-static double frac(double v) { return v - floor(v); }
 /* world units to stage x / y. Kept in double: the cells' and actors' pixels land on .5 ties, and
  * the double path's rounding decides them (a float version moved the map by a pixel). Called a
  * few dozen times a frame; the per-sprite paths below use the frame's float constants. */
@@ -58,8 +56,6 @@ void arcade_view_set_story(int on, double timer, int32_t ex, int32_t ey, int hid
 /* a sprite's ghost under the map's fade-in ghost */
 static float map_ghosted(float g) { return map_ghost_f + (100 - map_ghost_f) * g / 100; }
 static void set_fx(float c, float b, float g) { ui_set_fx(c, b, map_ghosted(g)); }
-
-static void fx_elements(void) { set_fx(33, 0, (float)elements); }
 
 /* ---- walls: the solid neighbours of the arcade tiles */
 static int lane_of(int x)
@@ -218,7 +214,6 @@ static uint32_t hash32(uint32_t h)
     h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
     return h;
 }
-static double rnd(uint32_t seed, int k) { return (hash32(seed * 2654435761u + (uint32_t)k) & 0xffff) / 65535.0; }
 
 /* the effect prefabs' ParticleSystems, replayed from the effect's age (a
  * fixed seed per effect, so a frame can be drawn any number of times).
@@ -1113,7 +1108,6 @@ void arcade_view_draw_zoom(const tm_game *g, const Pak *pak, double map_size)
     wall_now = wall_color(g);
     frame_colors();
     if (!quad_ok) quad_init();   /* timer_art too, before solid_look reads it */
-    elements = 50 * (sin((720 * T + 180) * 3.14159265 / 180) + 1);
     cx = g->cam_x / (double)TT; cy = g->cam_y / (double)TT;
     x0 = (int)floor(cx - half_w); x1 = (int)ceil(cx + half_w);
     y0 = (int)floor(cy - half_h); y1 = (int)ceil(cy + half_h);

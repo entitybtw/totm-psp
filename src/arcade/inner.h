@@ -52,7 +52,6 @@ void tm_arm_trap(tm_game *g, int x, int y, int dx, int dy);
 void tm_wake_ball(tm_game *g, int x, int y);
 void tm_remove_monkeys(tm_game *g);
 void tm_remove_snakes(tm_game *g);
-bool tm_platform_at(const tm_game *g, int32_t x, int32_t y, int *which);
 void tm_ball_checkpoint(tm_game *g);
 void tm_ball_reset(tm_game *g, tm_ball *b);
 
@@ -62,9 +61,6 @@ void tm_switches_step(tm_game *g);
 void tm_player_triggers(tm_game *g);
 void tm_swipe(tm_game *g, int dx, int dy);
 void tm_hurt(tm_game *g, int32_t kx, int32_t ky);              /* a hit from something at (kx, ky) */
-void tm_stop_at(tm_game *g, int32_t x, int32_t y, bool save);
-void tm_land(tm_game *g);
-void tm_set_dir(tm_game *g, int dx, int dy);
 void tm_set_pstate(tm_game *g, int st);   /* UpdatePlayerState: a new state restarts its frames */
 
 /* game.c */

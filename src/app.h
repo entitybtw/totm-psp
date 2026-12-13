@@ -30,7 +30,4 @@ typedef struct {
 extern TotmApp A;
 
 int app_setting(const char *name);      /* TotM Settings[name] == true */
-void app_set_setting(const char *name, int on);
-void app_broadcast(const char *name);   /* the project's broadcasts */
-void app_switch_backdrop(const char *name);
 #endif

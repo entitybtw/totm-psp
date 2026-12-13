@@ -47,7 +47,6 @@ int app_focus_hint(float *x, float *y, float *w, float *h);
 void app_focus_release(void);
 void app_home_tab(int dir);        /* L / R: the previous / next Home tab */
 void app_home_chest(void);         /* TRIANGLE: the chest (roulette) */
-void app_draw_hints(void);         /* the PSP button hints */
 double app_map_size(void);        /* Settings: map size x1..x3 (stages and arcade) */
 double app_coins(void);           /* one wallet for story, arcade and roulette */
 void app_set_coins(double c);
@@ -69,5 +68,4 @@ void app_arcade_hud(const tm_game *g);    /* the run's HUD (WebGL ScreenHud) */
 void glitch_mask(float dim, float stripes);
 void app_arcade_revive_draw(void);   /* the Home map's arrow-key scroll */
 /* the level loader reports the stage's style through this */
-void app_set_level_style(double wall_style, double wall_color, double wall_brightness, double lava);
 #endif

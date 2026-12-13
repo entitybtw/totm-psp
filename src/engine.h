@@ -26,17 +26,7 @@ typedef struct {
 extern TotmEngine E;
 
 void engine_init_lists(void);
-void setup_player(void);
 void TickLoop(void);
-void cam_pos_loop(void);
-void QuickDelete(double pos, double length, const char *tool);
-void QuickAdd(SV x, SV y, const char *type, SV s1, SV s2, SV s3, SV s4, SV s5, SV s6, SV xf,
-              SV yf);
-void CheckBlock_Special(SV x, SV y, const char *tool, const char *source, SV pos);
-void CheckBlock_Fixed(SV x, SV y, const char *tool, const char *source, SV pos);
-void CheckEnemiesCollisions(SV x, SV y, SV pos, const char *source, int no_reset);
-void CreateEffect(SV x, SV y, const char *type, SV orientation, int pics_trap);
-double engine_tool_length(const char *tool);
 
 /* Provided by the front end: "Sound : <name>" broadcasts, other broadcasts
  * (GameWin, GameDie), and the reference's random integer pick. */

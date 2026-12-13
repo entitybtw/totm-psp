@@ -52,7 +52,6 @@ int pak_open(Pak *p, const char *path)
         p->data = NULL;
         return -1;
     }
-    p->owned = 1;
     return 0;
 }
 
@@ -62,10 +61,6 @@ int pak_open_mem(Pak *p, void *data, uint32_t size)
 
     p->data = (uint8_t *)data;
     p->size = size;
-    /* Opening a buffer we were handed (the copy embedded in the EBOOT) must not
-     * free it: the caller owns it, and the same bytes are opened again when a
-     * menu switches titles.  Only pak_open(), which allocates, owns. */
-    p->owned = 0;
 
     if (size < sizeof(PakHeader))
         return -1;
@@ -106,29 +101,6 @@ int pak_open_mem(Pak *p, void *data, uint32_t size)
     return 0;
 }
 
-int pak_peek(const void *data, uint32_t size, uint32_t *game_id,
-             uint32_t *levels, uint32_t *goal)
-{
-    const PakHeader *h = (const PakHeader *)data;
-
-    if (size < sizeof(PakHeader))
-        return -1;
-    if (memcmp(data, PAK_MAGIC, PAK_MAGIC_LEN) != 0)
-        return -1;
-    if (h->version != PAK_VERSION)
-        return -1;
-    if (game_id) *game_id = h->game_id;
-    if (levels)  *levels  = h->n_levels;
-    if (goal)    *goal    = h->goal;
-    return 0;
-}
-
-void pak_close(Pak *p)
-{
-    if (p->owned)
-        free(p->data);
-    memset(p, 0, sizeof(*p));
-}
 
 /* Unpack one level's RLE stream into a fresh Grid. */
 int grid_load(const Pak *p, int level, Grid *g)

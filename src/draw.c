@@ -82,13 +82,6 @@ void dr_silhouette(int on)
     bound_page = -1;
 }
 
-void dr_linear(int on)
-{
-    if (on == linear) return;
-    dr_flush();
-    linear = on;
-    bound_page = -1;
-}
 
 void dr_page(int page)
 {

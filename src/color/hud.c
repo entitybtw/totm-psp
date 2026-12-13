@@ -582,7 +582,7 @@ static void time_frame(float left, float hw, float hh)
     const float x0 = floorf(240 - hw), y0 = floorf(136 - hh);
     const int w = (int)(hw * 2), h = (int)(hh * 2);
     const float a = left * 6.2831853f, lim = left >= 1 ? 4 : diamond(cosf(a), sinf(a));
-    int x, y, pass;
+    int y, pass;
     if (left <= 0) return;
     /* pass 0: the rows of the top and bottom borders, horizontal runs; pass 1: the side
      * columns between them, vertical runs */

@@ -14,6 +14,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+static float ui_text_width(const char *text, float size);   /* _get width -> $_width */
+
 static ResFx fx;
 static float size_pct = 100;
 static uint32_t pen_rgb = 0x0000ff;
@@ -31,7 +33,6 @@ static int n_clickables;
 static uint32_t tint_override;
 /* a new effect ends a ui_set_tint */
 void ui_set_fx(float c, float b, float g) { fx.color = c; fx.brightness = b; fx.ghost = g; tint_override = 0; }
-ResFx ui_fx(void) { return fx; }
 void ui_set_size(float p) { size_pct = p; }
 void ui_pen_color(uint32_t rgb) { pen_rgb = rgb; pen_alpha_t = 0; }
 void ui_pen_transparency(float t) { pen_alpha_t = t; }
@@ -49,17 +50,14 @@ static int digits3(const char *s, int at)
 }
 
 /* "CCCBBBGGG": Color = -100 + CCC, Brightness = -200 + BBB, Ghost = -100 + GGG */
-void ui_set_fx_code(const char *code)
+static void ui_set_fx_code(const char *code)
 {
     if (!code || strlen(code) < 9) { ui_set_fx(0, 0, 0); return; }
     ui_set_fx(-100.0f + digits3(code, 0), -200.0f + digits3(code, 3), -100.0f + digits3(code, 6));
 }
 
 const char *ui_current_click(void) { return current_click; }
-void ui_set_current_click(const char *s) { snprintf(current_click, sizeof current_click, "%s", s); }
-int ui_mouse_down(void) { return mouse_down; }
-float ui_mouse_x(void) { return mouse_x; }
-float ui_mouse_y(void) { return mouse_y; }
+static void ui_set_current_click(const char *s) { snprintf(current_click, sizeof current_click, "%s", s); }
 int ui_clickables(const UiClickable **list) { *list = clickables; return n_clickables; }
 void ui_frame_begin(void) { n_clickables = 0; }
 
@@ -148,7 +146,7 @@ static void stamp_index(int i, float x, float y, float size, ResFx f, float dire
  * pixel grid (icons: the reference art is 4 texels a pixel at resolution 2, so
  * 1.51 px per art pixel at the PSP scale gave uneven columns; it is drawn at
  * 2 px, like Print's font). px_per_texel: screen pixels per texture texel. */
-void ui_stamp_px(const char *sprite, float x, float y, float px_per_texel)
+static void ui_stamp_px(const char *sprite, float x, float y, float px_per_texel)
 {
     const ResSprite *c = res_sprite_at(res_sprite(sprite));
     float l, t;
@@ -237,7 +235,7 @@ static float fit_size(const char *text, float size)
     return size;
 }
 
-float ui_text_width(const char *text, float size)
+static float ui_text_width(const char *text, float size)
 {
     float w = 0, e = eff(size);
     const char *p = text;
@@ -454,8 +452,8 @@ static int pressed(float x, float y, float w, float h, int clickable, const char
            (mouse_down && clickable && !current_click[0] && inside(x, y, w, h));
 }
 
-void ui_draw_button(float x, float y, float w, float h, int fill, uint32_t fill_rgb,
-                    uint32_t outline_rgb, int clicked)
+static void ui_draw_button(float x, float y, float w, float h, int fill, uint32_t fill_rgb,
+                           uint32_t outline_rgb, int clicked)
 {
     if (clicked) {
         ui_rect(x, y - 3, w, h - 6, fill, fill_rgb, 1, outline_rgb, 0, "");
@@ -522,8 +520,8 @@ static int is(const char *a, const char *b)
     return !*a && !*b;
 }
 
-void ui_button_content(float x, float y, const char *type, const char *text, const char *picture,
-                       int big)
+static void ui_button_content(float x, float y, const char *type, const char *text, const char *picture,
+                              int big)
 {
     ui_set_fx(0, -100, 0);
     if (is(type, "text")) {
@@ -658,38 +656,6 @@ void ui_icon_button(float x, float y, float w, float h, const char *icon_code, i
     }
 }
 
-void ui_text_button(float x, float y, float w, float h, const char *text, const char *action,
-                    int clickable, const char *code)
-{
-    char xs[16];
-    ui_set_fx_code(code);
-    snprintf(xs, sizeof xs, "%g", x);
-    if (pressed(x, y, w, h, clickable, action)) {
-        ui_set_current_click(action);
-        ui_print("", "", 2, 'c', text, xs, y - 2);
-    } else {
-        ui_print("", "", 2, 'c', text, xs, y);
-    }
-}
-
-void ui_text_tab_button(float x, float y, float w, float h, const char *text, const char *action,
-                        int status, int clickable, const char *code)
-{
-    char xs[16];
-    int st;
-    ui_set_fx_code(code);
-    snprintf(xs, sizeof xs, "%g", x);
-    reg(x, y, w, h, action, clickable && !status);
-    st = !strcmp(action, current_click) || status ||
-         (mouse_down && clickable && !current_click[0] && inside(x, y, w, h));
-    if (st) {
-        if (!current_click[0] && !status) ui_set_current_click(action);
-        ui_print("", "", 2, 'c', text, xs, (mouse_down && !status) ? y - 2 : y);
-    } else {
-        fx.ghost = 50 + (-100.0f + digits3(code, 6)) / 2;
-        ui_print("", "", 2, 'c', text, xs, y);
-    }
-}
 
 void ui_click_zone(float x, float y, float w, float h, const char *action, int clickable)
 {

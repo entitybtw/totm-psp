@@ -25,6 +25,12 @@
 
 #include "gfx.h"
 
+/* `rot` is quarter turns clockwise (0..3), `flip` mirrors horizontally.  The
+ * destination box is the un-rotated box; w and h swap for odd turns. */
+static void gfx_sprite_ex(int sx, int sy, int sw, int sh,
+                          float dx, float dy, float dw, float dh,
+                          uint32_t color, int rot, int flip);
+
 #ifdef GFX_DUMP
 #ifndef DUMP_PATH
 #define DUMP_PATH  "host0:/shot.raw"
@@ -343,9 +349,9 @@ void gfx_sprite_angle(int sx, int sy, int sw, int sh, float x, float y,
     }
 }
 
-void gfx_sprite_ex(int sx, int sy, int sw, int sh,
-                   float dx, float dy, float dw, float dh,
-                   uint32_t color, int rot, int flip)
+static void gfx_sprite_ex(int sx, int sy, int sw, int sh,
+                          float dx, float dy, float dw, float dh,
+                          uint32_t color, int rot, int flip)
 {
     float u0, v0, u1, v1;
     float uu[4], vv[4], xs[4], ys[4];
@@ -466,12 +472,6 @@ void gfx_rect(float x, float y, float w, float h, uint32_t color)
     gfx_perf.draws++; gfx_perf.verts += 2;
 }
 
-void gfx_rect_blend(float x, float y, float w, float h, uint32_t color)
-{
-    /* Blending is enabled globally in gfx_init(); only the colour decides
-     * how much shows through. */
-    gfx_rect(x, y, w, h, color);
-}
 
 /* ----------------------------------------------------------------- font */
 void gfx_font_set(const GfxGlyph *glyphs, int n, int ascent, int cap, int line)
@@ -484,7 +484,6 @@ void gfx_font_set(const GfxGlyph *glyphs, int n, int ascent, int cap, int line)
 }
 
 int gfx_font_ascent(void) { return font_ascent; }
-int gfx_font_line(void)   { return font_line; }
 
 static const GfxGlyph *glyph_of(uint32_t cp)
 {
@@ -608,8 +607,3 @@ int gfx_text_width(const char *utf8, int scale)
     return w > best ? w : best;
 }
 
-void gfx_text_center(float cx, float y, const char *utf8, uint32_t color,
-                     int scale)
-{
-    gfx_text(cx - gfx_text_width(utf8, scale) * 0.5f, y, utf8, color, scale);
-}

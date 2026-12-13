@@ -48,7 +48,7 @@ int app_setting(const char *name)
     return i && sv_true(sl_item(&A.settings, i + 1));
 }
 
-void app_set_setting(const char *name, int on)
+static void app_set_setting(const char *name, int on)
 {
     int i = sl_index_of(&A.settings, S(name));
     if (i) sl_replace(&A.settings, i + 1, S(on ? "true" : "false"));
@@ -80,6 +80,8 @@ static const char *const sound_map[][2] = {
 #include <pspiofilemgr.h>
 int sceIoDevctl(const char *dev, unsigned int cmd, void *indata, int inlen, void *outdata, int outlen);
 #endif
+
+static void app_draw_hints(void);   /* the PSP button hints */
 
 /* a clip of the user's package (the "sfx" entry), at a volume of 0..1 */
 static const SfxClip *apk_clip(const char *name)
@@ -808,7 +810,7 @@ static void roulette_claim(void);
 /* ------------------------------------------------------------ backdrops */
 static void enter_backdrop(const char *name);
 
-void app_switch_backdrop(const char *name)
+static void app_switch_backdrop(const char *name)
 {
     snprintf(A.backdrop, sizeof A.backdrop, "%s", name);
     enter_backdrop(name);
@@ -1073,7 +1075,7 @@ static void mask_click(const char *c)
 static void reset_game(void);
 static void home_scroll_sync(void);
 
-void app_broadcast(const char *b)
+static void app_broadcast(const char *b)
 {
     if (ieq(b, "GoMapTab") || ieq(b, "GoShopTab") || ieq(b, "GoArcadeTab")) shop_sel = -1;
     if (ieq(b, "GoMapTab")) snprintf(A.MenuTab, sizeof A.MenuTab, "map");
@@ -4318,7 +4320,7 @@ static void hint_row(int n, const int *b, const char *const *label)
     }
 }
 
-void app_draw_hints(void)
+static void app_draw_hints(void)
 {
     if (!strcmp(A.backdrop, "StartGame") || (A.DisplayProgress > 0.5 && !rv_arcade)) return;
     popup_view(1, 0);
@@ -4368,10 +4370,6 @@ void app_draw(void)
     ui_flush();
 }
 
-void app_set_level_style(double ws, double wc, double wb, double lava)
-{
-    A.WallStyle = ws; A.WallColor = wc; A.WallBrightness = wb; A.lava = lava;
-}
 
 const char *A_backdrop(void) { return A.backdrop; }
 int app_new_level_pending(void) { return nl_pending; }

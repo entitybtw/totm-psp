@@ -7,6 +7,10 @@
 #include <stdio.h>
 #include <string.h>
 
+static void CheckBlock_Special(SV x, SV y, const char *tool, const char *source, SV pos);
+static void CheckBlock_Fixed(SV x, SV y, const char *tool, const char *source, SV pos);
+static void CreateEffect(SV x, SV y, const char *type, SV orientation, int pics_trap);
+
 TotmEngine E;
 
 #define TPS (E.tick_per_s)
@@ -101,14 +105,9 @@ static void RemoveFromMap_FixIndex(double progress, double offset, const char *t
     }
 }
 
-/* ------------------------------------------------------------ setup player */
-void setup_player(void)
-{
-    E.Px = 0; E.Py = 0; E.Xforce = 0; E.Yforce = -1;
-}
 
 /* ------------------------------------------------------------ QuickDelete / QuickAdd */
-void QuickDelete(double pos, double length, const char *tool)
+static void QuickDelete(double pos, double length, const char *tool)
 {
     SList *m, *mi;
     int i;
@@ -121,8 +120,8 @@ void QuickDelete(double pos, double length, const char *tool)
     RemoveFromMap_FixIndex(E.temp_index, length, tool, 0);
 }
 
-void QuickAdd(SV x, SV y, const char *type, SV s1, SV s2, SV s3, SV s4, SV s5, SV s6, SV xf,
-              SV yf)
+static void QuickAdd(SV x, SV y, const char *type, SV s1, SV s2, SV s3, SV s4, SV s5, SV s6, SV xf,
+                     SV yf)
 {
     SList *m = map_of(type), *mi = index_of_map(type);
     SV k = key3(N(R(sv_num(x))), N(R(sv_num(y))), type);
@@ -166,7 +165,7 @@ void QuickAdd(SV x, SV y, const char *type, SV s1, SV s2, SV s3, SV s4, SV s5, S
 static SV E0(void) { return S(""); }
 
 /* ------------------------------------------------------------ CheckEnemiesCollisions */
-void CheckEnemiesCollisions(SV x, SV y, SV pos, const char *source, int no_reset)
+static void CheckEnemiesCollisions(SV x, SV y, SV pos, const char *source, int no_reset)
 {
     SV k = key2(x, y);
     SV p = pos, none = S("");
@@ -364,7 +363,7 @@ static SV tool_key(SV x, SV y, const char *tool)
     return key3(x, y, tool);    /* join(join(X, ':'), join(Y, join(':', Tool))) */
 }
 
-void CheckBlock_Special(SV x, SV y, const char *tool, const char *source, SV pos)
+static void CheckBlock_Special(SV x, SV y, const char *tool, const char *source, SV pos)
 {
     SV k;
     if (!streq(E.temp_collision, "false")) return;
@@ -436,7 +435,7 @@ void CheckBlock_Special(SV x, SV y, const char *tool, const char *source, SV pos
     }
 }
 
-void CheckBlock_Fixed(SV x, SV y, const char *tool, const char *source, SV pos)
+static void CheckBlock_Fixed(SV x, SV y, const char *tool, const char *source, SV pos)
 {
     (void)pos;
     if (!streq(E.temp_collision, "false")) return;
@@ -669,7 +668,7 @@ static void DeleteWallsnake(SV x, SV y, double pos);
 static void DeleteEffect(double pos, double length, const char *tool);
 static void GenerateWallsnake(SV x, SV y);
 
-double engine_tool_length(const char *tool)
+static double engine_tool_length(const char *tool)
 {
     /* a small memo of ToolListLength lookups (the list never changes) */
     static char names[48][24];
@@ -887,14 +886,6 @@ static void Buzzsaw_Move(double progress, double x, double y, double xf, double 
     SPSET(progress, k);
 }
 
-void cam_pos_loop(void)
-{
-    int i, n;
-    if (!E.EditorMode && E.GameStatus != 1 && E.FPS > 0) {
-        n = (int)ceil(100.0 / E.FPS);
-        for (i = 0; i < n; ++i) cam_pos();
-    }
-}
 
 static void MovingBlock_CheckCollisions(double progress, double x, double y, double xf, double yf,
                                         int same_align, double length)
@@ -938,7 +929,7 @@ static void TickMap_Effects(double progress)
     }
 }
 
-void CreateEffect(SV x, SV y, const char *type, SV orientation, int pics_trap)
+static void CreateEffect(SV x, SV y, const char *type, SV orientation, int pics_trap)
 {
     SList *m = &E.map_effects, *mi = &E.mapi_effects;
     if (!strcmp(type, "wallsnake")) {

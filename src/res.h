@@ -26,7 +26,6 @@ int res_glyph(unsigned ch);
 #define RES_PAGE_BYTES (512u * 512u / 2u)   /* T4 */
 const void *res_page(int page);
 const uint32_t *res_palette(void);        /* 16 x RGBA8888, 16-byte aligned */
-int res_page_count(void);
 
 /* reference colour/brightness/ghost on art drawn white: the vertex colour. */
 uint32_t res_fx_tint(ResFx fx, int tintable);

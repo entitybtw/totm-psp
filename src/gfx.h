@@ -44,11 +44,6 @@ void gfx_load_font(const uint8_t *rgba, int w, int h);
 void gfx_sprites_begin(void);
 void gfx_sprite(int sx, int sy, int sw, int sh,
                 float dx, float dy, float dw, float dh, uint32_t color);
-/* `rot` is quarter turns clockwise (0..3), `flip` mirrors horizontally.  The
- * destination box is the un-rotated box; w and h swap for odd turns. */
-void gfx_sprite_ex(int sx, int sy, int sw, int sh,
-                   float dx, float dy, float dw, float dh,
-                   uint32_t color, int rot, int flip);
 /* Rotate a textured rectangle about an arbitrary screen-space pivot. */
 void gfx_sprite_angle(int sx, int sy, int sw, int sh, float x, float y,
                       float w, float h, float cx, float cy, float angle,
@@ -59,7 +54,6 @@ void gfx_sprites_flush(void);
 void gfx_sprite_texture(const void *pixels);
 
 void gfx_rect(float x, float y, float w, float h, uint32_t color);
-void gfx_rect_blend(float x, float y, float w, float h, uint32_t color);
 
 /* The game's own bitmap font, baked into the pak (ASCII + Cyrillic). */
 typedef struct {
@@ -72,11 +66,8 @@ typedef struct {
 
 void gfx_font_set(const GfxGlyph *glyphs, int n, int ascent, int cap, int line);
 int  gfx_font_ascent(void);
-int  gfx_font_line(void);
 
 void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale);
 int  gfx_text_width(const char *utf8, int scale);
-void gfx_text_center(float cx, float y, const char *utf8, uint32_t color,
-                     int scale);
 
 #endif

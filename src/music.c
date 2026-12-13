@@ -75,9 +75,3 @@ void music_set(int track)
     if (track >= 0 && track <= 3) { requested = track; gain = 256; }
 }
 void music_gain(int g) { gain = g < 0 ? 0 : g > 256 ? 256 : g; }
-void music_shutdown(void)
-{
-    running = 0;
-    if (thread_id >= 0) { sceKernelWaitThreadEnd(thread_id, 0); sceKernelDeleteThread(thread_id); }
-    thread_id = -1;
-}

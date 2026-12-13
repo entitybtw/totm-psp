@@ -92,15 +92,6 @@ void audio_init(void)
     }
 }
 
-void audio_shutdown(void)
-{
-    active = 0;
-    if (thread_id >= 0) { sceKernelWaitThreadEnd(thread_id, 0); sceKernelDeleteThread(thread_id); }
-    if (channel >= 0) sceAudioChRelease(channel);
-    if (lock_id >= 0) sceKernelDeleteSema(lock_id);
-    lock_id = -1;
-    thread_id = channel = -1;
-}
 
 void audio_play_pcm_ex(const short *data, unsigned samples, unsigned step_q16, unsigned gain_q8)
 {

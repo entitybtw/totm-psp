@@ -93,7 +93,6 @@ int arcade_mode_init(const uint8_t *sections, uint32_t size)
     return 1;
 }
 
-int arcade_mode_ready(void) { return ready; }
 
 void arcade_mode_begin(uint32_t seed)
 {
@@ -210,7 +209,6 @@ void arcade_mode_draw(const Pak *pak)
     ui_flush();
 }
 
-void arcade_mode_sound(int on) { sound_on = on; }
 
 tm_progress *arcade_mode_progress(void) { return &game.p; }
 void arcade_mode_save(void) { save(); }

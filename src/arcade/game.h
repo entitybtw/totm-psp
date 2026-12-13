@@ -391,8 +391,6 @@ int tm_mask_frame(const tm_game *g);                   /* the frame of that list
 int32_t tm_lava_shown(const tm_game *g);              /* the lava's top as drawn, units */
 
 /* the shop, masks, missions and the wheel (progress.c) */
-bool tm_buy_shield(tm_progress *p);
-bool tm_buy_upgrade(tm_progress *p, int which);
 bool tm_mission_ready(const tm_progress *p, int slot);
 uint32_t tm_mission_goal_of(const tm_progress *p, int slot);
 uint32_t tm_mission_shown(const tm_progress *p, int slot);
@@ -400,7 +398,6 @@ bool tm_claim_mission(tm_progress *p, int slot, uint32_t *rng);
 void tm_mission_add(tm_progress *p, int type, uint32_t amount);
 void tm_mission_new_run(tm_progress *p);
 void tm_mission_credit_stages(tm_progress *p, uint32_t cleared);   /* PSP: type 0 from stages already cleared */
-bool tm_chest_free(const tm_progress *p);
 int tm_mission_kind(int type);                         /* 0 adds up, 1 one run (at least), 2 exactly */
 typedef struct {
   int32_t angle;                       /* the wheel's turn, 1024ths of a degree (it turns the negative way) */

@@ -46,7 +46,7 @@ static int key_search(const char *key)
     return -1;
 }
 
-const char *tr_lang(int lang, const char *key)
+static const char *tr_lang(int lang, const char *key)
 {
     int k = key_index(key);
     const char *s;
@@ -98,15 +98,6 @@ const char *tr_int(char *out, int n, const char *key, long v)
     return tr_str(out, n, key, a);
 }
 
-const char *tr_english(const char *prefix, const char *english)
-{
-    size_t pl = strlen(prefix);
-    int k;
-    for (k = 0; k < res_str_count; ++k)
-        if (!strncmp(res_str_keys[k], prefix, pl) && res_strs[k] && !strcasecmp(res_strs[k], english))
-            return tr(res_str_keys[k]);
-    return 0;
-}
 
 const char *lang_name(int lang)
 {

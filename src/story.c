@@ -16,7 +16,6 @@ static int have_loadout, want_shield;
 void story_set_loadout(const tm_progress *p) { if (p) { loadout = *p; have_loadout = 1; } }
 void story_use_shield(void) { want_shield = 1; }
 int story_shields(void) { return sg.p.shields; }
-void story_add_shields(int n) { int v = sg.p.shields + n; sg.p.shields = (uint8_t)(v < 0 ? 0 : v > 10 ? 10 : v); }
 
 /* SaveGame for coins (paid by the caller): 1 per stage */
 int story_revive(void)
@@ -40,7 +39,7 @@ int story_begin(const uint8_t *c, int w, int h, int lava, int index)
 }
 
 /* the player's level points and missions (DataManager), shared by both modes */
-void story_copy_missions(tm_progress *to, const tm_progress *from)
+static void story_copy_missions(tm_progress *to, const tm_progress *from)
 {
     to->xp = from->xp;
     memcpy(to->mission_type, from->mission_type, sizeof to->mission_type);

@@ -277,12 +277,3 @@ void level_reset_for_game(double coin_chance)
     E.previous_temp_collision = S("wall");
 }
 
-int level_count_collectables(const char *type)
-{
-    int i, n = 0;
-    for (i = 1; i < sl_len(&E.mapi_coll); i += 2) {
-        double pos = sl_numat(&E.mapi_coll, i + 1);
-        if (sv_contains(type, sl_str(&E.map_coll, pos + 1))) ++n;
-    }
-    return n;
-}

@@ -75,11 +75,6 @@ double sv_num(SV v)
     return parse_num(v.s, &d) && d == d ? d : 0.0;
 }
 
-int sv_is_num(SV v)
-{
-    double d;
-    return parse_num(v.s, &d);
-}
 
 static int ci_cmp(const char *a, const char *b)
 {
@@ -99,8 +94,6 @@ static int cmp(SV a, SV b)
 }
 
 int sv_eq(SV a, SV b) { return cmp(a, b) == 0; }
-int sv_lt(SV a, SV b) { return cmp(a, b) < 0; }
-int sv_gt(SV a, SV b) { return cmp(a, b) > 0; }
 
 int sv_true(SV v)
 {
@@ -177,7 +170,7 @@ double sl_numat(const SList *l, double index)
     return i < 0 ? 0.0 : l->num[i];
 }
 
-int sv_eqs(const char *a, const char *b)
+static int sv_eqs(const char *a, const char *b)
 {
     double x, y;
     if (parse_num(a, &x) && parse_num(b, &y)) return x == y;
@@ -223,20 +216,6 @@ void sl_append(SList *l, SV v)
     
 }
 
-void sl_insert(SList *l, double index, SV v)
-{
-    int i = (int)floor(index) - 1;
-    if (i < 0 || i > l->n) return;
-    grow(l);
-    memmove(l->items + i + 1, l->items + i, sizeof(SV) * (size_t)(l->n - i));
-    memmove(l->kh + i + 1, l->kh + i, sizeof(unsigned) * (size_t)(l->n - i));
-    memmove(l->ch + i + 1, l->ch + i, sizeof(unsigned) * (size_t)(l->n - i));
-    memmove(l->num + i + 1, l->num + i, sizeof(double) * (size_t)(l->n - i));
-    memmove(l->isnum + i + 1, l->isnum + i, (size_t)(l->n - i));
-    l->n++;
-    set_at(l, i, v);
-    
-}
 
 void sl_delete(SList *l, double index)
 {
@@ -326,12 +305,6 @@ int sl_text_contains(const SList *l, const char *needle)
     return 0;
 }
 
-int sl_text_contains_any(const SList *l, const char *needle)
-{
-    int i;
-    for (i = 0; i < l->n; ++i) if (sv_contains(l->items[i].s, needle)) return 1;
-    return 0;
-}
 
 void sl_load(SList *l, const char *const *items, int n)
 {

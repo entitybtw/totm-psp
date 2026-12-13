@@ -15,7 +15,7 @@ void tm_set_pstate(tm_game *g, int st) {
   g->pstate = (uint8_t)st, g->anim = 0, g->anim_timer = 0;
 }
 
-void tm_set_dir(tm_game *g, int dx, int dy) {
+static void tm_set_dir(tm_game *g, int dx, int dy) {
   g->dx = (int8_t)dx, g->dy = (int8_t)dy;
   if (dx || dy) {
     tm_set_pstate(g, ST_JUMP);
@@ -56,7 +56,7 @@ void tm_swipe(tm_game *g, int dx, int dy) {
 }
 
 /* GameController.PlayerLandedWithDirection */
-void tm_land(tm_game *g) {
+static void tm_land(tm_game *g) {
   g->cam_ease = 0;
   if (g->zone_changed && g->mode == MODE_ARCADE) {
     g->zone_changed = 0;
@@ -115,7 +115,7 @@ void tm_switches_step(tm_game *g) {
   if (g->sw_frame_off < 6) g->sw_frame_off++;
 }
 
-void tm_stop_at(tm_game *g, int32_t x, int32_t y, bool save) {
+static void tm_stop_at(tm_game *g, int32_t x, int32_t y, bool save) {
   int odx = g->dx, ody = g->dy;
   g->x = x;
   if (!g->running) g->y = y;

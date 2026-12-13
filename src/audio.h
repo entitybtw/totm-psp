@@ -1,7 +1,6 @@
 #ifndef AUDIO_H
 #define AUDIO_H
 void audio_init(void);
-void audio_shutdown(void);
 void audio_enable(int enabled);
 /* A mono s16 clip at 44100 Hz, or 22050 Hz when rate22050 is set. */
 void audio_play_pcm(const short *data, unsigned samples, int rate22050);
@@ -17,5 +16,4 @@ void audio_hold_all(int hold);
 void music_init(void);
 void music_set(int track);
 void music_gain(int g);   /* 0..256 volume of the current track */
-void music_shutdown(void);
 #endif

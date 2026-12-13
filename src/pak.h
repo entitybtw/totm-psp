@@ -119,7 +119,6 @@ typedef struct {
 typedef struct {
     uint8_t *data;
     uint32_t size;
-    int      owned;    /* data was allocated here: pak_close() frees it   */
     PakHeader *hdr;
     PakLevel *index;
     const uint8_t *cellmap;
@@ -141,7 +140,6 @@ typedef struct {
 
 int  pak_open(Pak *p, const char *path);
 int  pak_open_mem(Pak *p, void *data, uint32_t size);
-void pak_close(Pak *p);
 int  grid_load(const Pak *p, int level, Grid *g);
 void grid_free(Grid *g);
 

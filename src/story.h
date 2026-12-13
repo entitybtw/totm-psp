@@ -16,9 +16,7 @@ void story_entry(int32_t *x, int32_t *y);   /* the start cell, units */
 void story_set_loadout(const tm_progress *p);
 void story_use_shield(void);            /* on the next step (double tap / the PSP key) */
 int story_shields(void);
-void story_add_shields(int n);
 int story_revive(void);                 /* back to the last landing; 0 when none left */
 int story_revives_left(void);
-void story_copy_missions(tm_progress *to, const tm_progress *from);
 void story_end(tm_progress *out);       /* SaveGameResults: xp and missions into out */
 #endif
