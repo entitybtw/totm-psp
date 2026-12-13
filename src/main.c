@@ -143,14 +143,7 @@ static float focus_x, focus_y, focus_w, focus_h;
 static int focus_move(int dx, int dy)
 {
     const UiClickable *c;
-    int n = ui_clickables(&c), i, best = -1;
-    float bd = 1e9f;
-    for (i = 0; i < n; ++i) {
-        float vx = c[i].x - cur_x, vy = c[i].y - cur_y, along = vx * dx + vy * dy, side;
-        if (along < 4) continue;
-        side = fabsf(vx * dy) + fabsf(vy * dx);
-        if (along + side * 2.5f < bd) { bd = along + side * 2.5f; best = i; }
-    }
+    int n = ui_clickables(&c), best = ui_focus_nearest(c, n, sizeof *c, cur_x, cur_y, dx, dy, 4);
     if (best < 0) return 0;
     cur_x = c[best].x; cur_y = c[best].y;
     focus_valid = 1; cursor_hidden = 0;

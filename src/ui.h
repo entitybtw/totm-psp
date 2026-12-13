@@ -71,5 +71,10 @@ const char *ui_current_click(void);
 /* Clickables registered while drawing this frame (for D-pad focus). */
 typedef struct { float x, y, w, h; char action[40]; } UiClickable;
 int ui_clickables(const UiClickable **list);
+/* The pad pointer's D-pad step, the same in both games: the nearest of n boxes ahead of
+ * (x, y) in the direction (dx, dy), at least min_along ahead, the distance off to the side
+ * weighing 2.5 times; its index, -1 when there is none. Each box is `stride` bytes and
+ * starts with its centre, float x, y (UiClickable, Color's HudHit). */
+int ui_focus_nearest(const void *boxes, int n, unsigned stride, float x, float y, int dx, int dy, float min_along);
 void ui_frame_begin(void);
 #endif

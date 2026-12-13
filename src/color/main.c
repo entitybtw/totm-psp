@@ -320,14 +320,7 @@ static int hit_at(float x, float y)
 static void nav_focus(int dx, int dy)
 {
     const HudHit *h;
-    int n = hud_hits(&h), i, best = -1;
-    float bd = 1e9f;
-    for (i = 0; i < n; ++i) {
-        float vx = h[i].x - cur_x, vy = h[i].y - cur_y, along = vx * dx + vy * dy, side;
-        if (along < 3) continue;   /* TotM's 4 stage units */
-        side = fabsf(vx * dy) + fabsf(vy * dx);
-        if (along + side * 2.5f < bd) bd = along + side * 2.5f, best = i;
-    }
+    int n = hud_hits(&h), best = ui_focus_nearest(h, n, sizeof *h, cur_x, cur_y, dx, dy, 3);   /* TotM's 4 stage units */
     if (best < 0) return;
     cur_x = h[best].x; cur_y = h[best].y;
     cur_focus = h[best].id; cur_hidden = 0;

@@ -61,6 +61,20 @@ static void ui_set_current_click(const char *s) { snprintf(current_click, sizeof
 int ui_clickables(const UiClickable **list) { *list = clickables; return n_clickables; }
 void ui_frame_begin(void) { n_clickables = 0; }
 
+int ui_focus_nearest(const void *boxes, int n, unsigned stride, float x, float y, int dx, int dy, float min_along)
+{
+    int i, best = -1;
+    float bd = 1e9f;
+    for (i = 0; i < n; ++i) {
+        const float *c = (const float *)((const char *)boxes + (unsigned)i * stride);
+        float vx = c[0] - x, vy = c[1] - y, along = vx * dx + vy * dy, side;
+        if (along < min_along) continue;
+        side = fabsf(vx * dy) + fabsf(vy * dx);
+        if (along + side * 2.5f < bd) { bd = along + side * 2.5f; best = i; }
+    }
+    return best;
+}
+
 /* ------------------------------------------------------------ pen */
 /* A pen line: reference strokes with round caps of the pen's diameter; the
  * caps are drawn square here (the UI's lines are mostly 2 px). */
