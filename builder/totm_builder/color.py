@@ -305,7 +305,7 @@ def build(apk: str, env, fsb: dict, log=print) -> dict:
     gc, masks, congrats = _unity(apk)
     out = {'levels': raw, 'palettes': palettes(gc), 'masks': _masks_entry(masks),
            'res.pak': assets._pack_res(_sprites(env, masks, log), log), 'font': _font(env), 'ui': _ui(env, congrats),
-           # SplashScreen's LogoPG / LogoHM in full colour (src/res.c res_images). The table format wants a
+           # SplashScreen's LogoPG / LogoHM in full colour (src/common/res.c res_images). The table format wants a
            # language: Color ships one, English, and no strings of its own here
            'tables': assets._tables({}, ['en'], [], {'en': []}, assets.splash_images(env))}
     out.update(_sounds(fsb, masks, log))

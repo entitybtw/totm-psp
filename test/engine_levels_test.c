@@ -1,13 +1,13 @@
-/* The reference engine (src/engine.c) on every Android stage: load,
+/* The reference engine (src/totm/engine.c) on every Android stage: load,
  * reset, then 20 s of random dashes per stage. Checks it neither crashes nor
  * produces non-finite positions, and reports how many stages were won/died. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "pak.h"
-#include "engine.h"
-#include "level.h"
+#include "common/pak.h"
+#include "totm/engine.h"
+#include "totm/level.h"
 
 static int won, died;
 void engine_sound(const char *name) { (void)name; }

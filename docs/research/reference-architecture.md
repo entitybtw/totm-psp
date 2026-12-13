@@ -26,7 +26,7 @@ jloau in 2024; original game & sounds: Playgendary Limited.
   size 50 * MapZoom % (art is 24 px at 1x). Camera MapX/MapY eases to Px/Py
   by 1/8 per tick (cam pos).
 
-## GUI protocol (ported in src/ui.c)
+## GUI protocol (ported in src/common/ui.c)
 - Buttons: pressed if Action == CurrentClick or (mouse down, clickable,
   CurrentClick == '' and inside). Stage loop: on press CurrentClick = '';
   while down, a >5 px move turns it into 'Scroll' (unless 'Slider'); on

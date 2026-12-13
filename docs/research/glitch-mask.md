@@ -35,7 +35,7 @@ Sources: WebGL `build/webgl-ref/data.unity3d` (prefabs, sprites, CanvasScaler)
 - So the logo screen is black for 2.1 s, then comes out of black in 2 s
   (stripes opaque for the first second, fading out in the second).
 
-## PSP port (src/app.c)
+## PSP port (src/totm/app.c)
 - glitch_mask(dim, stripes): the look above.
 - popups: dim 0.784 (Popup_and_Loading_Layer, PopupSaveGame 0.6 per its
   controller).

@@ -76,7 +76,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import level_versions  # noqa: E402
 
 # --------------------------------------------------------------------------
-# pak layout -- keep in sync with src/pak.h
+# pak layout -- keep in sync with src/common/pak.h
 # --------------------------------------------------------------------------
 PAK_MAGIC = b"TOTMPK2\0"
 PAK_VERSION = 5

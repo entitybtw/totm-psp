@@ -2,7 +2,7 @@
  * layer (9) only. So a ball goes through a closed timer wall (TimerWall, layer 12) and is stopped by a wall,
  * which it leaves as it is (StoppedByTransform: stopAudio, RemoveWithEffect). The first stage with a ball. */
 #include <stdio.h>
-#include "pak.h"
+#include "common/pak.h"
 #include "arcade/game.h"
 #include "arcade/inner.h"
 

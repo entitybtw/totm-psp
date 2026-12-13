@@ -73,7 +73,7 @@ typedef struct { int music, sound, fps60; } HudSettings;
  * pressed: the HUD_HIT_* held down (Button_tap), -1 none */
 void hud_draw_popup(int which, float dp, int pressed, const HudSettings *s);
 
-/* The pad's pointer over the popups, as the TotM port's (src/main.c focus_move, stick_cursor,
+/* The pad's pointer over the popups, as the TotM port's (src/totm/main.c focus_move, stick_cursor,
  * draw_cursor): the buttons drawn this frame (screen pixels, centre and size; hud_draw clears
  * the list), and the cyan frame round the focused one or the free cursor's cross at (x, y). */
 typedef struct { float x, y, w, h; int id; } HudHit;

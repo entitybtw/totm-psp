@@ -3,17 +3,17 @@ the PSP game's data entries.
 
 Inputs are the user's own files; nothing here is written to the source tree.
 
-Entries (see src/data.h for the container):
+Entries (see src/platform/data.h for the container):
   res.pak         the APK sprites the engine draws, in 512x512 4-bit (CLUT)
                   pages at their original resolution, trimmed to their opaque
                   box; white/black-only art is flagged so the runtime can
                   apply colour/brightness/ghost effects as a vertex tint.
   tables          (TBL2) the font glyphs, every APK language's
-                  strings and the full-colour splash logos (src/res.c)
+                  strings and the full-colour splash logos (src/common/res.c)
   sfx             selected original Android clips, 22050 Hz mono s16
   music_*.ogg     menu and game music, the logo jingle (22050 Hz mono Vorbis)
 
-res.pak layout (little endian), read by src/res.c:
+res.pak layout (little endian), read by src/common/res.c:
   "RESPAK3\\0" u32 n_entries u32 n_pages
   entry[n]: char name[40] u8 pad u8 page u8 flags u8 res
               u16 x y w h  i16 left top (box corner relative to the rotation
@@ -38,7 +38,7 @@ import splash_logos
 
 PAGE = 512
 FLAG_TINT = 1          # only red/black: colour effects recolour it
-# the package's music clips -> the data entries src/music.c plays
+# the package's music clips -> the data entries src/platform/music.c plays
 MUSIC = {'music_menu': 'music_menu.ogg', 'music_gameplay': 'music_game.ogg', 'music_logo': 'music_logo.ogg'}
 # names other versions use for the same sprite / sound (the engine's name
 # first).  1.2.28: the shop's big powerup icons and coin pack have no prefix,
@@ -75,7 +75,7 @@ def _sound(fsb: dict, name: str):
     return None
 
 
-# original Android clips for the popups, effects and the arcade (src/app.c play_sound)
+# original Android clips for the popups, effects and the arcade (src/totm/app.c play_sound)
 SFX = ['Rescue_yes', 'Rescue_no', 'Game_over', 'Revive_2', '1_star', '2_star', '3_star',
        'PopUp', 'Wheel', 'Wheel_start', 'Wheel_stop', 'Spin_won', 'Roulette_win', 'Buy',
        'Shield', 'DoubleTap', 'Upgrade', 'Unlock', 'Button_2', 'Stage_unlock',
@@ -83,7 +83,7 @@ SFX = ['Rescue_yes', 'Rescue_no', 'Game_over', 'Revive_2', '1_star', '2_star', '
        'Coin_addict', 'Freeze_1', 'Magnet', 'Score_booster', 'Power_up_off',
        'Logo', 'Fade_zoom_1', 'Stone_start', 'Stone_stop', 'Locked_cube', 'Locked_cube_open',
        'Hedgehogfish_attack', 'Hedgehogfish_off', 'Snake_prestart', 'Snake_move', 'Snake_start',
-       # the story stages' sounds (src/app.c sound_map) and the default mask's move clip
+       # the story stages' sounds (src/totm/app.c sound_map) and the default mask's move clip
        'Landing', 'Death', 'Win', 'Coin_1', 'Coin_3', 'Star_pick_up', 'Ice', 'Tramplin', 'Portal',
        'Bat_2', 'Spikesinwalls_on_off', 'Cannon', 'Platform', 'Monkey_in', 'Monkey_out',
        'Monkey_stone_drop', 'Rotator', 'MaskDefault']

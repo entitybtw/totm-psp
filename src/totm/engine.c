@@ -1,7 +1,7 @@
 /* The "Engine" sprite of the reference project, rewritten in C procedure by
  * procedure (names kept). The map lives in the same reference lists as in the
  * project (Map | Fixed / Special / Collectables / Effects and their
- * MapIndex lists), see src/sval.h. */
+ * MapIndex lists), see src/totm/sval.h. */
 #include "engine.h"
 #include <math.h>
 #include <stdio.h>

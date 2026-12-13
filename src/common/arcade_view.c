@@ -9,10 +9,10 @@
 #include "res.h"
 #include "ui.h"
 #include "draw.h"
-#include "gfx.h"
+#include "platform/gfx.h"
 #include "mask.h"
 #include <math.h>
-#include "fastmath.h"
+#include "platform/fastmath.h"
 #include <stdio.h>
 #include <string.h>
 

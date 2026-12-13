@@ -4,7 +4,7 @@
  * swaps every Wall_Switch_On / _Off cell, flips the switchers and plays the
  * switch sound once; the 20 fps sprite indices then run to their ends. */
 #include <stdio.h>
-#include "pak.h"
+#include "common/pak.h"
 #include "arcade/game.h"
 #include "arcade/inner.h"
 

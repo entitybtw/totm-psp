@@ -1,5 +1,5 @@
 #include "story.h"
-#include "mask.h"
+#include "common/mask.h"
 #include <string.h>
 
 void app_game_sounds(const tm_game *g, int reset);   /* app.c */

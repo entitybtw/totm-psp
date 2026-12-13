@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "pak.h"
+#include "common/pak.h"
 #include "arcade/inner.h"
 #include "arcade_bot.h"
 

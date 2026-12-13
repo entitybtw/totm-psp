@@ -3,7 +3,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include "sfx.h"
+#include "platform/sfx.h"
 
 static const uint8_t *base;
 static const ResSprite *sprites;

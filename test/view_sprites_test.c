@@ -8,11 +8,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "pak.h"
+#include "common/pak.h"
 #include "arcade/inner.h"
 #include "arcade/data.h"
-#include "arcade_view.h"
-#include "res.h"
+#include "common/arcade_view.h"
+#include "common/res.h"
 /* the WebGL sprites (gates) go through the reference pak and draw.c: not drawn here */
 const ResSprite *res_sprite_at(int i) { (void)i; return 0; }
 uint32_t res_pen_rgba(uint32_t rgb, float tr) { (void)tr; return rgb; }

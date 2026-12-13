@@ -1,5 +1,5 @@
 /* Tomb of the Mask: Color for the PSP -- the platform loop: data, input, the stage view, sounds, the save.
- * The rules are src/color/game.c on top of the TotM engine (src/arcade/); the renderer is src/arcade_view.c.
+ * The rules are src/color/game.c on top of the TotM engine (src/arcade/); the renderer is src/common/arcade_view.c.
  * The game data (COLOR.DAT / DATA.PSAR) comes from the user's own package via the builder (color.py).
  * The splash, the game logo, then one stage after another through the screen overlay; death -> X revive
  * (50 coins) / O retry; START: the settings screen (music, sound). */
@@ -12,16 +12,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "gfx.h"
-#include "audio.h"
-#include "res.h"
-#include "ui.h"
-#include "mask.h"
-#include "arcade_view.h"
-#include "draw.h"
-#include "data.h"
-#include "system.h"
-#include "sfx.h"
+#include "platform/gfx.h"
+#include "platform/audio.h"
+#include "common/res.h"
+#include "common/ui.h"
+#include "common/mask.h"
+#include "common/arcade_view.h"
+#include "common/draw.h"
+#include "platform/data.h"
+#include "platform/system.h"
+#include "platform/sfx.h"
 #include "color/game.h"
 #include "color/hud.h"
 
@@ -80,7 +80,7 @@ static int save_read(int settings)
  * popupSound PopUp, PopupReviveController popupAudio PopUp / saveAudio Rescue_yes / exitAudio Rescue_no. */
 static void play(const char *name) { sfx_play(name, 1, 1); }
 
-/* PlayerController's coin pitch run, as the TotM port's pickup_pitch (src/app.c): each coin adds
+/* PlayerController's coin pitch run, as the TotM port's pickup_pitch (src/totm/app.c): each coin adds
  * 0.02 to the pitch before playing and restarts a 0.1 s timer; when it runs out the pitch goes
  * back to 1, so a quick chain of coins rises into one long sound */
 static double coin_pitch(const tm_game *g)
@@ -126,7 +126,7 @@ static int congrats;                             /* the completed level's congra
 static int fade_dir;
 static double fade_t;
 static void (*fade_then)(void);
-/* the port's popups as the TotM port runs them (src/app.c ChangeDisplayProgress, t_wait_popup):
+/* the port's popups as the TotM port runs them (src/totm/app.c ChangeDisplayProgress, t_wait_popup):
  * pop_dp eases to 0.5 (the mask) and then to 1 (the box) while pop is wanted, back to 0.5
  * and 0 when not; a popup asked for while another shows takes its place at 0.5 */
 static int pop, pop_want;   /* HUD_POP_* shown and wanted (0 none) */
@@ -295,7 +295,7 @@ static void reset_stage(void)
     start_stage();
 }
 
-/* ---- the pad's pointer over the popups, as the TotM port's (src/main.c: focus_move,
+/* ---- the pad's pointer over the popups, as the TotM port's (src/totm/main.c: focus_move,
  * stick_cursor, press_hides_cursor, draw_cursor, and ui_input's click on release): the D-pad
  * jumps to the nearest button in its direction and frames it in cyan, the analog stick moves a
  * free cross, X presses what is under it (Button_tap while held) and acts on the release over

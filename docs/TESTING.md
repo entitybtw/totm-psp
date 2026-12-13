@@ -25,7 +25,7 @@ Host tests use `HOST_CC` (default `cc`); builder tests use `PYTHON`
 |---|---|
 | `test-levels` | Every level in `game.pak` has sane dimensions, RLE runs and one spawn (`tools/test_android_levels.py`). |
 | `test-arcade` | Arcade start checks and NumPlay's bot run on the extracted sections; the run hash must equal NumPlay's reference (`0x93b0be5c`). Also the mask animation states. |
-| `test-engine` | `src/engine.c` loads and steps every story stage without non-finite positions. |
+| `test-engine` | `src/totm/engine.c` loads and steps every story stage without non-finite positions. |
 | `test-stages` | NumPlay's route-search bot clears every stage NumPlay itself clears (0..199 minus its known misses). |
 | `test-story` | Every story stage of the package is clearable on the real rules (death on) by a best-first route search; the route is replayed. ~1 min, up to ~2.5 GB: do not run in parallel. |
 | `test-view` | Every sprite name `arcade_view.c` asks for, over all stages and arcade runs, exists in the build's `res.pak`. Needs `build/test/TOTM.DAT`. |

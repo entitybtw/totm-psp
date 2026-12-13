@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "pak.h"
+#include "common/pak.h"
 #include "arcade/game.h"
 
 static int drawn(int t)

@@ -1,11 +1,11 @@
 #include "draw.h"
 #include "res.h"
 #include "resdata.h"
-#include "gfx.h"
+#include "platform/gfx.h"
 #include <pspgu.h>
 #include <pspkernel.h>
 #include <math.h>
-#include "fastmath.h"
+#include "platform/fastmath.h"
 #include <string.h>
 
 typedef struct { float u, v; uint32_t c; float x, y, z; } V;

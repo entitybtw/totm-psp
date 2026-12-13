@@ -4,16 +4,16 @@
  * the story) or the results, the pause (app.c PopupPause and its 3-2-1).
  * Sounds come from the Android game's own SFX via the effect hook. */
 #include "arcade_mode.h"
-#include "data.h"
-#include "arcade_view.h"
-#include "draw.h"
+#include "platform/data.h"
+#include "common/arcade_view.h"
+#include "common/draw.h"
 #include "arcade/data.h"
-#include "audio.h"
-#include "gfx.h"
-#include "ui.h"
+#include "platform/audio.h"
+#include "platform/gfx.h"
+#include "common/ui.h"
 #include "host.h"
 #include "app.h"
-#include "mask.h"
+#include "common/mask.h"
 #include <pspctrl.h>
 #include <stddef.h>
 

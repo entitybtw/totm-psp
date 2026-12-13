@@ -9,7 +9,7 @@
 #include "lang.h"
 #include "draw.h"
 #include <math.h>
-#include "fastmath.h"
+#include "platform/fastmath.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -1,7 +1,7 @@
 #ifndef TOTM_ARCADE_MODE_H
 #define TOTM_ARCADE_MODE_H
 #include <stdint.h>
-#include "pak.h"
+#include "common/pak.h"
 #include "arcade/game.h"
 
 /* sections: the Android "sections" TextAsset blob (kept by reference). */

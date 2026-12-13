@@ -180,7 +180,7 @@ def _code_missions(img, meta, schema):
             for k, (n, t) in enumerate(zip(names, tgt))]
 
 
-# MaskData sprite lists -> the engine's animations (src/mask.h MASK_*, in this order)
+# MaskData sprite lists -> the engine's animations (src/common/mask.h MASK_*, in this order)
 MASK_ANIMS = (("idle", "spritesIdle"), ("run", "spritesRun"), ("jump", "spritesJump"),
               ("long_jump", "spritesLongJump"), ("arrive", "spritesArrive"))
 
@@ -357,7 +357,7 @@ def shop_masks(d):
 
 def mask_art_names(d):
     """{res.pak "Android" entry name: Unity sprite name} of every mask frame:
-    mask<position in shop_masks>_<animation><frame from 1> (src/mask.c)."""
+    mask<position in shop_masks>_<animation><frame from 1> (src/common/mask.c)."""
     out = {}
     for i, m in enumerate(shop_masks(d)):
         for a, _ in MASK_ANIMS:

@@ -33,10 +33,10 @@ LIBS     := -lpspgu -lpspge -lpspdisplay -lpspctrl -lpsprtc -lpspaudio -lpsppowe
 
 ARCADE_SRC := src/arcade/game.c src/arcade/world.c src/arcade/player.c \
               src/arcade/things.c src/arcade/progress.c src/arcade/data.c src/arcade/economy.c
-ENGINE_SRC := src/main.c src/app.c src/arcade_mode.c src/arcade_view.c src/draw.c src/engine.c \
-              src/lang.c src/level.c src/res.c src/story.c \
-              src/sval.c src/ui.c src/mask.c src/data.c src/gfx.c src/system.c src/sfx.c src/pak.c src/audio.c src/music.c $(ARCADE_SRC)
-ENGINE_HDR := $(wildcard src/*.h src/arcade/*.h)
+ENGINE_SRC := src/totm/main.c src/totm/app.c src/totm/arcade_mode.c src/common/arcade_view.c src/common/draw.c src/totm/engine.c \
+              src/common/lang.c src/totm/level.c src/common/res.c src/totm/story.c \
+              src/totm/sval.c src/common/ui.c src/common/mask.c src/platform/data.c src/platform/gfx.c src/platform/system.c src/platform/sfx.c src/common/pak.c src/platform/audio.c src/platform/music.c $(ARCADE_SRC)
+ENGINE_HDR := $(wildcard src/platform/*.h src/common/*.h src/totm/*.h src/arcade/*.h)
 
 # ---- the original's balance data (prices, powerups, XP, missions, masks),
 # read from the APK once into data/economy (numbers only)
@@ -99,36 +99,36 @@ test-sections: $(TEST_SECTIONS) build/economy.c
 	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Wno-unused-function -I src -I test test/sections_bot_test.c $(ARCADE_SRC) build/economy.c -o build/sections-bot
 	./build/sections-bot $(TEST_SECTIONS)
 test-engine: $(TEST_PAK)
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-format-truncation -I test/stubs -I src test/engine_levels_test.c src/engine.c src/sval.c src/level.c src/pak.c -lm -o build/engine-levels-test
+	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-format-truncation -I test/stubs -I src test/engine_levels_test.c src/totm/engine.c src/totm/sval.c src/totm/level.c src/common/pak.c -lm -o build/engine-levels-test
 	./build/engine-levels-test $(TEST_PAK)
 test-stages: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/stage_bot_test.c $(ARCADE_SRC) build/economy.c src/pak.c -o build/stage-bot
+	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/stage_bot_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-bot
 	./build/stage-bot $(TEST_PAK)
 # every story stage clearable on the real rules by a route search (~1 min, up to ~2.5 GB: do not run in parallel)
 test-story: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/story_bot_test.c $(ARCADE_SRC) build/economy.c src/pak.c -o build/story-bot
+	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/story_bot_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/story-bot
 	./build/story-bot $(TEST_PAK)
 # every sprite name arcade_view.c asks for (all stages + arcade runs) must exist in res.pak
 test-view: $(TEST_PAK) $(TEST_SECTIONS) build/economy.c build/test/TOTM.DAT
 	python3 -c "import struct,sys; sys.path.insert(0,'builder/totm_builder'); import container; r=container.unpack(open(sys.argv[1],'rb').read())['res.pak']; n=struct.unpack_from('<I',r,8)[0]; print('\\n'.join(r[16+i*56:16+i*56+40].split(b'\\0')[0].decode() for i in range(n)))" build/test/TOTM.DAT > build/res-sprites.txt
-	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/view_sprites_test.c src/arcade_view.c $(ARCADE_SRC) build/economy.c src/pak.c -lm -o build/view-test
+	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/view_sprites_test.c src/common/arcade_view.c $(ARCADE_SRC) build/economy.c src/common/pak.c -lm -o build/view-test
 	./build/view-test $(TEST_PAK) $(TEST_SECTIONS) build/res-sprites.txt
 # any level data (other versions, Color, unknown tile values, random grids) loads and plays without a memory error
 # extra paks: make test-anylevel ANYLEVEL_PAKS="build/TombOfTheMaskColor/game.pak"
 test-anylevel: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O1 -g -w -fsanitize=address,undefined -fno-sanitize-recover=undefined -I test/stubs -I src -I test test/anylevel_test.c src/arcade_view.c $(ARCADE_SRC) build/economy.c src/pak.c -lm -o build/anylevel-test
+	$(HOST_CC) -std=gnu11 -O1 -g -w -fsanitize=address,undefined -fno-sanitize-recover=undefined -I test/stubs -I src -I test test/anylevel_test.c src/common/arcade_view.c $(ARCADE_SRC) build/economy.c src/common/pak.c -lm -o build/anylevel-test
 	ASAN_OPTIONS=detect_leaks=0 ./build/anylevel-test $(TEST_PAK) $(ANYLEVEL_PAKS)
 test-tiles: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/stage_tiles_test.c $(ARCADE_SRC) build/economy.c src/pak.c -o build/stage-tiles
+	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/stage_tiles_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-tiles
 	./build/stage-tiles $(TEST_PAK)
 test-audit: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/stage_audit_test.c $(ARCADE_SRC) build/economy.c src/pak.c -o build/stage-audit
+	$(HOST_CC) -std=gnu11 -O2 -w -I test/stubs -I src -I test test/stage_audit_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-audit
 	./build/stage-audit $(TEST_PAK)
 test-switch: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -I test/stubs -I src -I test test/switch_test.c $(ARCADE_SRC) build/economy.c src/pak.c -o build/switch-test
+	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -I test/stubs -I src -I test test/switch_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/switch-test
 	./build/switch-test $(TEST_PAK)
 test-ball: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -I test/stubs -I src -I test test/ball_test.c $(ARCADE_SRC) build/economy.c src/pak.c -o build/ball-test
+	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -I test/stubs -I src -I test test/ball_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/ball-test
 	./build/ball-test $(TEST_PAK)
 test-economy: build/economy.c
 	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Werror -I src test/economy_test.c $(ARCADE_SRC) build/economy.c -o build/economy-test
@@ -145,8 +145,8 @@ test-apk-versions:
 
 # ---- Tomb of the Mask: Color, the second engine (docs/COLOR.md): its own ELF/EBOOT and save,
 # the shared platform layer and the TotM rules (src/arcade/), never the TotM front end
-COLOR_SRC := src/color/main.c src/color/game.c src/color/hud.c src/arcade_view.c src/ui.c src/lang.c src/mask.c src/draw.c \
-             src/res.c src/data.c src/gfx.c src/system.c src/sfx.c src/audio.c src/music.c $(ARCADE_SRC)
+COLOR_SRC := src/color/main.c src/color/game.c src/color/hud.c src/common/arcade_view.c src/common/ui.c src/common/lang.c src/common/mask.c src/common/draw.c \
+             src/common/res.c src/platform/data.c src/platform/gfx.c src/platform/system.c src/platform/sfx.c src/platform/audio.c src/platform/music.c $(ARCADE_SRC)
 COLOR_HDR := $(wildcard src/color/*.h) $(ENGINE_HDR)
 build/color/TombOfTheMaskColor.elf: $(COLOR_SRC) $(COLOR_HDR) Makefile
 	@mkdir -p $(@D)

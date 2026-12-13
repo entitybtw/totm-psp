@@ -14,10 +14,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "pak.h"
+#include "common/pak.h"
 #include "arcade/inner.h"
-#include "arcade_view.h"
-#include "res.h"
+#include "common/arcade_view.h"
+#include "common/res.h"
 /* the WebGL sprites (gates) go through the reference pak and draw.c: not drawn here */
 int res_sprite(const char *n) { (void)n; return -1; }
 const ResSprite *res_sprite_at(int i) { (void)i; return 0; }

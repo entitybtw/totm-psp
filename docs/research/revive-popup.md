@@ -77,7 +77,7 @@ timeout -> Close. barTimeoutMask.fillAmount = time / timeout (fills 0 -> 1).
 Key values recorded from the clip: key 1 for the first two steps,
 then key k, key 0 at the end (as recorded; not cross-checked in a player).
 
-## PSP port (src/app.c draw_revive)
+## PSP port (src/totm/app.c draw_revive)
 
 - No adverts: btn_continueVideo left out; cell_coins in its layout place.
 - not recorded: the 0.03 s settle moves (state 4) and the exact hide timings

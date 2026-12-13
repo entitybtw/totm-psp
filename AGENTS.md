@@ -62,6 +62,10 @@ builder modes; the source games are named and credited in `README.md` and
 ## Entry points
 
 - `src/`: the engine. `make engine` -> `build/engine/EBOOT.PBP`.
+  `src/platform/` (gfx, audio, music, save/data, system, sfx), `src/common/`
+  (draw, ui, lang, mask, pak, res, arcade_view), `src/totm/` (the TotM front
+  end and story engine), `src/arcade/` (shared arcade rules), `src/color/`
+  (the Color engine). Includes are relative to `src/` (`"platform/gfx.h"`).
 - `builder/totm_builder/`: the builder (`python -m totm_builder`); `builder/packaging/build.sh` makes the release packages.
 - `make test`, `make test-builder`, `make test-data` + `make test-psp`: see `docs/TESTING.md`.
 - The user's own copies live outside the tree: `ASSETS_DIR` (default

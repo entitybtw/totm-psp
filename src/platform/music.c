@@ -3,7 +3,7 @@
 #include <pspkernel.h>
 #include <string.h>
 #define STB_VORBIS_NO_STDIO
-#include "../tools/vendor/stb_vorbis.c"
+#include "../../tools/vendor/stb_vorbis.c"
 #include "audio.h"
 
 #include "data.h"

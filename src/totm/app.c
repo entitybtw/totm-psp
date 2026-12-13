@@ -7,21 +7,21 @@
 #include <psputility.h>
 #include "engine.h"
 #include "level.h"
-#include "res.h"
-#include "lang.h"
-#include "draw.h"
-#include "data.h"
-#include "ui.h"
+#include "common/res.h"
+#include "common/lang.h"
+#include "common/draw.h"
+#include "platform/data.h"
+#include "common/ui.h"
 #include "host.h"
 #include "story.h"
-#include "sfx.h"
-#include "arcade_view.h"
+#include "platform/sfx.h"
+#include "common/arcade_view.h"
 #include "arcade/game.h"
 #include "arcade/inner.h"
-#include "audio.h"
-#include "mask.h"
+#include "platform/audio.h"
+#include "common/mask.h"
 #include <math.h>
-#include "fastmath.h"
+#include "platform/fastmath.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -3116,7 +3116,7 @@ static void draw_chest_button(void)
  * with the BtnMasks / BtnPowerups tabs (the shown tab uses ShopTabButton_disabled, the taller one joined to the panel)
  * on its top 30 units and the yellow scroll area below, blocks 97 units apart
  * separated by Vertical_line. Masks are the APK's MaskData in its shop order
- * (src/mask.h: names, features, unlock rules, art); powerups are the
+ * (src/common/mask.h: names, features, unlock rules, art); powerups are the
  * arcade's (shield tm_eco.shield_cost, max shields_max; four upgrades at tm_upgrade_cost,
  * tm_upgrade_count levels). All powerups can be bought from the start (maintainer).
  * Assumed (not recorded from ShopPowerupsController): labels "BUY @n" /

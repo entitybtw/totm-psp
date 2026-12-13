@@ -1,4 +1,4 @@
-/* Host stand-ins for the PSP file calls src/pak.c uses (host tests only). */
+/* Host stand-ins for the PSP file calls src/common/pak.c uses (host tests only). */
 #ifndef TEST_PSPIOFILEMGR_H
 #define TEST_PSPIOFILEMGR_H
 #include <fcntl.h>

@@ -7,12 +7,12 @@
  * UI art is a texel a unit. The font is baked a texel a unit at size 8 (color.py
  * _font), so size 8 is gfx_text scale 1 and size 16 scale 2. */
 #include "color/hud.h"
-#include "gfx.h"
-#include "draw.h"
-#include "res.h"
-#include "resdata.h"
+#include "platform/gfx.h"
+#include "common/draw.h"
+#include "common/res.h"
+#include "common/resdata.h"
 #include <math.h>
-#include "fastmath.h"
+#include "platform/fastmath.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -224,7 +224,7 @@ void hud_draw_splash(double t)
 
 /* OverlayMaskController: a black Image tiled with ScreenMask (2-unit rows, every other one
  * opaque), swapped with ScreenMaskInvert every 0.1 s; a unit is about a pixel at 272 rows.
- * As the TotM port's glitch_mask (src/app.c): that whole-screen flip blinks on the PSP LCD,
+ * As the TotM port's glitch_mask (src/totm/app.c): that whole-screen flip blinks on the PSP LCD,
  * so the rows scroll a pixel every 3 frames at 60 Hz instead, the same 4 px / 0.2 s cycle */
 static void stripes(float alpha, double clock)
 {
@@ -412,7 +412,7 @@ static void sliced(const char *name, float l, float t, float w, float h, int e, 
             dr_sprite(su[i], sv[j], sw[i], sh[j], x, y, dw[i], dh[j], col);
 }
 
-/* The port's popups take the TotM port's in-game popup (src/app.c draw_pause, PopupPause of
+/* The port's popups take the TotM port's in-game popup (src/totm/app.c draw_pause, PopupPause of
  * the WebGL build): a small Pop_up box a unit a pixel, a 20-tall header (the title, Close 10 in
  * from the top right corner, a line under it), cells split by Line_for_settings, 20-tall
  * Button / Button_tap buttons, size-8 text. Its DisplayProgress `dp` (0..1) opens them: the

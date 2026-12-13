@@ -24,7 +24,7 @@ pixel. The CJK glyphs are kept at 2 texels a font pixel (~11 px) and moved
 down to centre on the Latin caps line; in the reference-font text drawn 2+ px a
 font pixel (ui.c ui_print: popup titles, home-bar tabs) they are halved back.
 
-Runtime (src/lang.c): `tr(key)`, `tr_or(key, english)` (English keeps
+Runtime (src/common/lang.c): `tr(key)`, `tr_or(key, english)` (English keeps
 the PSP layout's own tuned wording exactly), `{0}` substitution, UTF-8
 decoding, glyph advances. Language chosen by Settings > language button
 (cycles), saved as `lang=<code>` in the progress save. English draws exactly

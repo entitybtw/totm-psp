@@ -1,4 +1,4 @@
-"""The game data container the engine reads (src/data.h)."""
+"""The game data container the engine reads (src/platform/data.h)."""
 from __future__ import annotations
 
 import struct
