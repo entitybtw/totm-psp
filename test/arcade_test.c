@@ -78,7 +78,7 @@ int main(int argc, char **argv)
     size_t n;
     int z1, b1, z2, b2;
     uint32_t h1, h2;
-    if (!f) { fprintf(stderr, "sections.bin missing (builder/totm_builder/totm_extract.py --sections)\n"); return 1; }
+    if (!f) { fprintf(stderr, "sections.bin missing (python -m totm_builder extract --sections <tom.apk>)\n"); return 1; }
     n = fread(blob, 1, sizeof blob, f);
     fclose(f);
     assert(tm_load_sections(blob, (uint32_t)n));

@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
 """Dump the UI canvases of the user's Color package as an indented tree.
 
-    .venv/bin/python -I tools/color_ui_dump.py <Color XAPK> [Canvas ...] > tree.txt
+    PYTHONPATH=builder .venv/bin/python tools/color_ui_dump.py <Color XAPK> [Canvas ...] > tree.txt
 
 Per GameObject: its RectTransform (anchors, position, size, pivot, scale) and
 every MonoBehaviour, with its serialized fields read through the IL2CPP
-metadata (builder/totm_builder/il2cpp_serial.py). PPtrs to sprites, fonts and
+metadata (builder/totm_builder/il2cpp/serial.py). PPtrs to sprites, fonts and
 audio clips are shown by name. Without Canvas names, every root that has a
 Canvas is dumped. Developer tool for docs/research/color-ui.md; it prints
 layout numbers and label strings to the terminal and writes nothing.
 """
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'builder'))
-from totm_builder import il2cpp_consts as ic   # noqa: E402
-from totm_builder import il2cpp_methods as im  # noqa: E402
-from totm_builder import il2cpp_serial as ser  # noqa: E402
-from totm_builder import totm_extract          # noqa: E402
+from totm_builder.il2cpp import consts as ic
+from totm_builder.il2cpp import methods as im
+from totm_builder.il2cpp import serial as ser
+from totm_builder.totm.unity import extract_unity
 
 
 def _component(c):
@@ -34,7 +32,7 @@ def _zdeg(q):
 class Dumper:
     def __init__(self, apk):
         import UnityPy
-        self.env = UnityPy.load(totm_extract.extract_unity(apk))
+        self.env = UnityPy.load(extract_unity(apk))
         meta, lib = im.load_pair(apk)
         self.schema = ser.Schema(ic.Image(meta, lib))
         self.tdefs = {}

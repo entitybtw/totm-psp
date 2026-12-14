@@ -50,10 +50,13 @@ case "$OS" in linux) NAME=totm-builder-bin ;; macos) NAME=totm-builder-macos ;; 
   --add-data "$ROOT/builder/totm_builder/resources:totm_builder/resources" \
   --hidden-import totm_builder.gui --hidden-import totm_builder.cli --hidden-import totm_builder.detect --hidden-import totm_builder.build \
   --hidden-import totm_builder.assets --hidden-import totm_builder.audio --hidden-import totm_builder.container --hidden-import totm_builder.pbp \
-  --hidden-import totm_builder.totm_extract --hidden-import totm_builder.lang_art --hidden-import totm_builder.roulette_art \
-  --hidden-import totm_builder.splash_logos --hidden-import totm_builder.level_versions --hidden-import totm_builder.il2cpp_enums \
-  --hidden-import totm_builder.apk_manifest --hidden-import totm_builder.banner --hidden-import totm_builder.economy \
-  --hidden-import totm_builder.il2cpp_consts --hidden-import totm_builder.il2cpp_methods --hidden-import totm_builder.il2cpp_serial \
+  --hidden-import totm_builder.totm.extract --hidden-import totm_builder.totm.unity --hidden-import totm_builder.totm.levels \
+  --hidden-import totm_builder.totm.sprites --hidden-import totm_builder.totm.font --hidden-import totm_builder.totm.pak \
+  --hidden-import totm_builder.totm.preview --hidden-import totm_builder.totm.audio --hidden-import totm_builder.totm.lang_art --hidden-import totm_builder.totm.roulette_art \
+  --hidden-import totm_builder.totm.splash_logos --hidden-import totm_builder.totm.level_versions --hidden-import totm_builder.il2cpp.enums \
+  --hidden-import totm_builder.apk_manifest --hidden-import totm_builder.package --hidden-import totm_builder.banner --hidden-import totm_builder.totm.economy \
+  --hidden-import totm_builder.il2cpp.consts --hidden-import totm_builder.il2cpp.methods --hidden-import totm_builder.il2cpp.serial \
+  --hidden-import totm_builder.color.extract --hidden-import totm_builder.devtools \
   "${EXCLUDES[@]}" \
   builder/packaging/entry.py
 chmod +x "$DIST/$NAME"* 2>/dev/null || true

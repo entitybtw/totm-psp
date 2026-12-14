@@ -147,7 +147,7 @@ be English, set on UI prefabs (to confirm when reading UI objects).
   also 0.12 units (`DataManager.tileSize`, set in `DataManager..cctor`,
   copied to `LevelLoader.tileSize` in `AddTiles`).
 - `GameController` (scene MonoBehaviour, read with
-  `builder/totm_builder/il2cpp_serial.py`, which handles metadata v29/v31
+  `builder/totm_builder/il2cpp/serial.py`, which handles metadata v29/v31
   `attributeData` since this session): `mainColors[13]` and `subColors[13]`
   RGBA float pairs, plus `blendTextures[13]` / `blendTexturesSmall[13]`
   sprites (one per palette), `_yellowColor` (1, .965, 0), `_greenColor`
@@ -171,7 +171,7 @@ be English, set on UI prefabs (to confirm when reading UI objects).
   `coins_for_video` 50, IAP coin packs 250 / 500 / 900,
   `free_level_skips_count` 1, `free_revives_count_for_premium` 5. Field
   offsets read with the type's `fieldOffsets` entry; the method has no
-  per-field const table, so `il2cpp_consts.py` reports `?` for it.
+  per-field const table, so `il2cpp/consts.py` reports `?` for it.
 - `DataManager.get_coinChance` 0.05, `get_bonusCoinChance` 0.30.
 
 ## Death and the revive popup (arm64 1.10.57, read 2026-12-08)
@@ -259,14 +259,14 @@ Cut outright, never stubbed: these exist only to show ads or sell.
   popup (`sbscr_*`, `sub_ill_*`), restore purchases, premium mode.
 - Phone-only: rate us, notifications, vibration, consent/privacy buttons.
 
-`builder/totm_builder/color.py` (`AD_SPRITES`, `AD_PREFIXES`,
+`builder/totm_builder/color/extract.py` (`AD_SPRITES`, `AD_PREFIXES`,
 `PHONE_SPRITES`) keeps that art out of the data container. With premium cut,
 the player wears mask 0; the other 15 MaskData sets are still packed for a
 possible offline mask option (C4/C5 decision).
 
 ## Builder reader (C2, 2026-12-06)
 
-`builder/totm_builder/color.py`, `make color-data` ->
+`builder/totm_builder/color/extract.py`, `make color-data` ->
 `build/color/COLOR.DAT` (TOTMDAT1, ~3 MiB): `levels` (checked record walk),
 `palettes` (`CPAL`), `masks` (`CMSK`), `res.pak` (895 sprites, white/black
 art only, 3 pages), `sfx` (46 clips), `music_game.ogg`, `music_logo.ogg`.

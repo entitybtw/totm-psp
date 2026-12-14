@@ -1,11 +1,10 @@
-#!/usr/bin/env python3
 """Read a Unity MonoBehaviour's serialized fields with the field types from
 IL2CPP metadata (IL2CPP builds strip the type trees).
 
-    PYTHONPATH=builder python3 -m totm_builder.il2cpp_serial <game.apk | il2cpp dir> <data.unity3d | assets file> Class [...]
+    PYTHONPATH=builder python3 -m totm_builder il2cpp-serial <game.apk | il2cpp dir> <data.unity3d | assets file> Class [...]
 
 Prints each MonoBehaviour whose script class is one of the given classes as
-JSON.  Used by builder/totm_builder/economy.py.
+JSON.  Used by builder/totm_builder/totm/economy.py.
 
 Unity serialization rules applied (Unity 2019..2022, binary, little-endian):
 * script fields follow the MonoBehaviour header (m_GameObject, m_Enabled,
@@ -27,10 +26,9 @@ from __future__ import annotations
 import json
 import os
 import struct
-import sys
 
-from . import il2cpp_consts as ic
-from . import il2cpp_methods as im
+from . import consts as ic
+from . import methods as im
 
 FIELD_STATIC, FIELD_INITONLY, FIELD_LITERAL, FIELD_NOTSERIALIZED = 0x10, 0x20, 0x40, 0x80
 FIELD_ACCESS, FIELD_PUBLIC = 0x7, 0x6
@@ -350,7 +348,3 @@ def main(argv):
             name, data = read_monobehaviour(schema, raw, cls)
             print(json.dumps({"class": cls, "path_id": pid, "name": name, "data": data}, ensure_ascii=False))
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))

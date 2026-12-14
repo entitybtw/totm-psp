@@ -1,7 +1,6 @@
-#!/usr/bin/env python3
 """Read the constants and constant arrays that IL2CPP methods return.
 
-    PYTHONPATH=builder python3 -m totm_builder.il2cpp_consts <game.apk | dir> Class[.method] ...
+    PYTHONPATH=builder python3 -m totm_builder il2cpp-consts <game.apk | dir> Class[.method] ...
 
 For each matching method with code, prints what a small ARM64 evaluator
 finds in it:
@@ -34,9 +33,8 @@ Checked on Tomb of the Mask 1.15.1 (metadata v27) and 1.2.28 (v24.1).
 from __future__ import annotations
 
 import struct
-import sys
 
-from . import il2cpp_methods as im
+from . import methods as im
 
 # Il2CppTypeEnum element types
 ELEM = {0x02: ("bool", "<?", 1), 0x03: ("char", "<H", 2), 0x04: ("i8", "<b", 1), 0x05: ("u8", "<B", 1),
@@ -425,7 +423,3 @@ def main(argv):
             txt = "; ".join(" ".join(str(x) for x in r) for r in res) or "?"
             print(f"{addr:#x} {k}({pc}): {txt}")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))

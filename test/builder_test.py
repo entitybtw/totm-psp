@@ -12,11 +12,11 @@ import zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'builder'))
 from totm_builder import assets  # noqa: E402
 from totm_builder import audio  # noqa: E402
-from totm_builder import color  # noqa: E402
-from totm_builder import totm_extract  # noqa: E402
+from totm_builder.color import extract as color  # noqa: E402
+from totm_builder.totm import extract as totm_extract  # noqa: E402
 from totm_builder import container  # noqa: E402
 from totm_builder import detect  # noqa: E402
-from totm_builder import economy  # noqa: E402
+from totm_builder.totm import economy  # noqa: E402
 from totm_builder import features  # noqa: E402
 from totm_builder import pbp  # noqa: E402
 

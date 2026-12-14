@@ -1,18 +1,17 @@
-#!/usr/bin/env python3
 """Package name and version of an APK / XAPK (binary AndroidManifest.xml).
 
-    PYTHONPATH=builder python3 -m totm_builder.apk_manifest <game.apk | game.xapk>
+    PYTHONPATH=builder python3 -m totm_builder manifest <game.apk | game.xapk>
 
 For an XAPK the base APK (the one holding assets/bin/Data) is read; an XAPK's
 own manifest.json is used first when present.
 """
 from __future__ import annotations
 
-import io
 import json
 import struct
-import sys
 import zipfile
+
+from . import package
 
 
 def _strings(b: bytes, at: int):
@@ -69,19 +68,6 @@ def parse_axml(b: bytes) -> dict:
     return {}
 
 
-def _base_apk(z: zipfile.ZipFile):
-    if "AndroidManifest.xml" in z.namelist():
-        return z
-    best = None
-    for n in z.namelist():
-        if n.endswith(".apk"):
-            iz = zipfile.ZipFile(io.BytesIO(z.read(n)))
-            if any("assets/bin/Data/" in x for x in iz.namelist()):
-                return iz
-            best = best or iz
-    return best
-
-
 def package_info(path: str) -> dict:
     """{'package', 'versionName', 'versionCode'} (missing keys when unknown)."""
     with zipfile.ZipFile(path) as z:
@@ -92,15 +78,16 @@ def package_info(path: str) -> dict:
                         "versionCode": m.get("version_code")}
             except ValueError:
                 pass
-        apk = _base_apk(z)
-        if apk is None:
+    with package.open_base(path) as apk:
+        if apk is None or "AndroidManifest.xml" not in apk.namelist():
             return {}
         info = parse_axml(apk.read("AndroidManifest.xml"))
     return {k: info[k] for k in ("package", "versionName", "versionCode") if k in info}
 
 
-if __name__ == "__main__":
-    if len(sys.argv) != 2:
+def main(argv) -> int:
+    if len(argv) != 2:
         print(__doc__)
-        sys.exit(2)
-    print(json.dumps(package_info(sys.argv[1])))
+        return 2
+    print(json.dumps(package_info(argv[1])))
+    return 0

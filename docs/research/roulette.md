@@ -3,7 +3,7 @@
 Source: the Android APK (`com.playgendary.tom_1.15.1-118`, Unity 2020.3.26f1,
 IL2CPP, no type trees). MonoBehaviours were recorded by hand from their raw
 data (Image: material, colour, raycast, padding, maskable, cull event, sprite,
-type). `builder/totm_builder/roulette_art.py` builds the art; `src/totm/app.c` (section
+type). `builder/totm_builder/totm/roulette_art.py` builds the art; `src/totm/app.c` (section
 "the roulette") draws and runs it.
 
 ## Canvas

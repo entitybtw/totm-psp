@@ -14,7 +14,7 @@ data/level-versions/ and data/economy/ JSON.
 | Levels | 550 (`stages`) | 300 (`stages`), same tile values, remap 0 |
 | LevelTileType | 94 names | 89 names; no Scull 20, ColorTile 32, WallSwitcher 25, WallSwitchOn 26, WallSwitchOff 27 (Star stays 4) |
 | Masks | 40; `MaskData.id/disabled/unlockCost/features/color` | 16; `index/indexInShop/name/type/levelToUnlock`, prices from code `DataManager.MaskUnlockCost` = [0,200,500,1000,1000,1000,2000,3000,4000,5000] indexed by mask id (BlockMaskController.UpdateButtonState/BtnPressed pass maskIndex; `id < 10 ? arr[id] : 0`), so ids 10-15 cost 0 coins (not level/coin-unlocked; their `type` decides) |
-| Missions | `MissionsSettings` (8) | no `MissionsSettings`; built in code: `DataManager..ctor` fills a string[] with one `"t1:t2:..."` target list per `MissionType` (same 8 types, same targets), `ActiveMissionsInfo` a string[] of rewards `25 50 50 75 75 100 100` per target index; flags (in one run, match value, repeatable) not stored, taken by type name (economy.py MISSION_RULES) |
+| Missions | `MissionsSettings` (8) | no `MissionsSettings`; built in code: `DataManager..ctor` fills a string[] with one `"t1:t2:..."` target list per `MissionType` (same 8 types, same targets), `ActiveMissionsInfo` a string[] of rewards `25 50 50 75 75 100 100` per target index; flags (in one run, match value, repeatable) not stored, taken by type name (totm/economy.py MISSION_RULES) |
 | Level XP | `DataManager..ctor` i64 array | `DataManager.get_levelTargets` splits the literal `"0 1000 3600 ..."` (same 20 values) |
 | Upgrade costs | `DataManager.InitializeData` i32 array | `DataManager..ctor` i32 array (same 9 values) |
 | Getter names | `get_revivesCountArcade`, `get_rouletteBoxChanceCoins` | `get_revivesCountStages`, `get_rouletteBoxChanceMoney` |
@@ -51,7 +51,7 @@ releases.
 ## 1.2.28 data in the reference-port runtime (checked 2026-12-05)
 
 Built with the 1.15.1 binaries and run against `build/v1.2.28/TombOfTheMask/game.pak`
-(extracted by `builder/totm_builder/totm_extract.py tomb-of-the-mask-1-2-28.apk build/v1.2.28`):
+(extracted by `python -m totm_builder extract tomb-of-the-mask-1-2-28.apk build/v1.2.28`):
 
 - reference-anylevel-test: 300 levels + 2000 random grids, no crash (ASan/UBSan).
 - reference-stage-bot: bot cleared 182 of 200 numbered stages, 0 unexpected misses.

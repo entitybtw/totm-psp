@@ -1,7 +1,6 @@
-#!/usr/bin/env python3
 """Version-independent level reading for the Tomb of the Mask family.
 
-    PYTHONPATH=builder python3 -m totm_builder.level_versions <game.apk | game.xapk> [report_dir]
+    PYTHONPATH=builder python3 -m totm_builder levels <game.apk | game.xapk> [report_dir]
 
 Writes <report_dir>/<package>-<version>.json (default data/level-versions/):
 the version's LevelTileType table (read from its own global-metadata.dat),
@@ -15,7 +14,7 @@ value is remapped by name; a name the runtime does not know, or a cell value
 missing from the version's enum, is kept as is and reported (the C code
 treats unknown values as empty space and draws nothing).
 
-Used by totm_extract.py for the pak too, so every extraction goes through
+Used by totm/extract.py for the pak too, so every extraction goes through
 the same mapping.
 """
 from __future__ import annotations
@@ -25,10 +24,10 @@ import json
 import os
 import sys
 
-from . import il2cpp_enums
-from . import apk_manifest
+from ..il2cpp import enums as il2cpp_enums
+from .. import apk_manifest
 
-# LevelTileType of Tomb of the Mask 1.15.1 (builder/totm_builder/il2cpp_enums.py) = the
+# LevelTileType of Tomb of the Mask 1.15.1 (builder/totm_builder/il2cpp/enums.py) = the
 # runtime's tile numbering.
 CANON = {
     "None": 0, "Enter": 1, "Exit": 2, "Wall": 3, "Star": 4, "WallEmpty": 5, "BonusDoor": 6,
@@ -193,9 +192,9 @@ def main(argv):
     if len(argv) not in (2, 3):
         print(__doc__)
         return 2
-    from . import totm_extract
+    from .unity import text_assets
     pkg = argv[1]
-    text = totm_extract.text_assets(pkg)
+    text = text_assets(pkg)
     blob_name, levels = find_level_blob(text)
     if not levels:
         print(f"{pkg}: no level blob found", file=sys.stderr)
@@ -206,7 +205,3 @@ def main(argv):
     print(summary(rep))
     print(f"[+] {path}")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))

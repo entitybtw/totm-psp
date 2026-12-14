@@ -3,6 +3,7 @@
     totm-builder                     the window (or this help without a display)
     totm-builder build [options]     build; finds the game files in --dir if not given
     totm-builder scan [DIR]          list the game files found in DIR
+    totm-builder <tool> [ARGS]       developer tools (see devtools.TOOLS); no ARGS prints the tool's usage
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from rich.table import Table
 from rich.text import Text
 
 from . import detect
+from . import devtools
 import totm_builder
 from .banner import BANNER
 from .build import GAMES, BuildError, Options, build, check_inputs
@@ -137,6 +139,8 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser('scan', help='list the game files in a folder')
     s.add_argument('dir', nargs='?', default='.')
     sub.add_parser('gui', help='open the window')
+    for name, (_, text) in devtools.TOOLS.items():
+        sub.add_parser(name, help=f'(dev) {text}', add_help=False)
     return p
 
 
@@ -264,6 +268,9 @@ def cmd_build(a) -> int:
 
 
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in devtools.TOOLS:     # the tools parse their own arguments
+        return devtools.run(argv[0], argv[1:])
     p = parser()
     a = p.parse_args(argv)
     if a.cmd == 'scan':

@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 
 from PIL import Image
 
-from . import totm_extract
+from .unity import extract_unity
 
 LANGS = ['en', 'de', 'es', 'fr', 'it', 'pt', 'ru', 'ja', 'ko', 'zh-CHT']
 
@@ -55,7 +55,7 @@ CJK_TEXELS = 2      # texels a font pixel for the CJK fonts (see above)
 
 def load(apk):
     import UnityPy
-    return UnityPy.load(totm_extract.extract_unity(apk))
+    return UnityPy.load(extract_unity(apk))
 
 
 def load_languages(env):

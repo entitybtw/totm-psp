@@ -33,9 +33,9 @@ import io
 import re
 import struct
 
-from . import assets
-from . import audio
-from . import economy
+from .. import assets
+from .. import audio
+from ..totm import economy
 
 N_PALETTES = 13
 # the ad / purchase / subscription art the game's UI uses (ReviveCanvas
@@ -92,13 +92,13 @@ def palettes(gc: dict) -> bytes:
 
 def _unity(apk):
     """(GameController fields, [(sprite lists by anim, jump clip)] of MaskData) of the XAPK"""
-    from . import il2cpp_consts as ic
-    from . import il2cpp_methods as im
-    from . import il2cpp_serial as iser
-    from . import totm_extract
+    from ..il2cpp import consts as ic
+    from ..il2cpp import methods as im
+    from ..il2cpp import serial as iser
+    from ..totm.unity import extract_unity
     schema = iser.Schema(ic.Image(*im.load_pair(apk)))
     classes = ('GameController', 'GameSettings', 'LevelCompletedBlockController')
-    found = iser.find_monobehaviours(totm_extract.extract_unity(apk), set(classes))
+    found = iser.find_monobehaviours(extract_unity(apk), set(classes))
     for cls in classes:
         if len(found.get(cls, [])) != 1:
             raise ValueError(f'{cls}: {len(found.get(cls, []))} objects in the Unity data')
@@ -131,8 +131,8 @@ def _font(env) -> bytes:
     (u32 cp; u16 x, y, w, h; i8 ox; u8 oy, adv, pad), offset of the w x h RGBA atlas:
     the package's own hm_pxl_01 font (64 px, 8-texel strokes) baked a texel a canvas unit
     at size 8: a size-8 label is gfx_text scale 1, size 16 scale 2 (src/color/hud.c)"""
-    from . import totm_extract
-    font = totm_extract.extract_font(env, scale=8)
+    from ..totm.font import extract_font
+    font = extract_font(env, scale=8)
     if font is None:
         raise ValueError('the package has no hm_pxl_01-Regular font')
     atlas, glyphs, (ascent, cap, line) = font
@@ -318,15 +318,15 @@ def icon(env, log=print) -> bytes:
     the white logo (imgLogo, Logo_reveal_13, 170 x 70 units, bottom 20 under the
     line), the line (imgLine, Line_for_settings sliced, 108 x 1) and "COLOR"
     (lblLogo, size 16, white, top on the line), a canvas unit a pixel"""
-    from . import roulette_art
+    from ..totm import roulette_art
     from PIL import Image
     spr = roulette_art._sprites(env, {'Line_for_settings'})
     full = {o.peek_name(): o.read() for o in env.objects
             if o.type.name == 'Sprite' and o.peek_name() == 'Logo_reveal_13'}
     if 'Logo_reveal_13' not in full or 'Line_for_settings' not in spr:
         raise ValueError('icon sprites missing: Logo_reveal_13 / Line_for_settings')
-    from . import totm_extract
-    font = totm_extract.extract_font(env)
+    from ..totm.font import extract_font
+    font = extract_font(env)
     if font is None:
         raise ValueError('the package has no hm_pxl_01-Regular font')
     atlas, glyphs, (ascent, cap, line_h) = font
@@ -371,23 +371,19 @@ def icon(env, log=print) -> bytes:
 
 
 def main(argv) -> int:
-    """color.py <Color XAPK> <out.DAT>: the Color data container (engine work and tests)"""
+    """totm-builder color-data <Color XAPK> <out.DAT>: the Color data container (engine work and tests)"""
     if len(argv) != 3:
         print(main.__doc__)
         return 2
     import UnityPy
-    from . import container
-    from . import totm_extract
+    from .. import container
+    from ..totm.audio import audio_banks
+    from ..totm.unity import extract_unity
     fsb = {}
-    for name, _, blob in totm_extract.audio_banks(argv[1]):
+    for name, _, blob in audio_banks(argv[1]):
         fsb.setdefault(name, blob)
-    data = container.pack(build(argv[1], UnityPy.load(totm_extract.extract_unity(argv[1])), fsb))
+    data = container.pack(build(argv[1], UnityPy.load(extract_unity(argv[1])), fsb))
     with open(argv[2], 'wb') as f:
         f.write(data)
     print(f'written: {argv[2]} ({len(data) / 1048576:.1f} MiB)')
     return 0
-
-
-if __name__ == '__main__':
-    import sys
-    sys.exit(main(sys.argv))

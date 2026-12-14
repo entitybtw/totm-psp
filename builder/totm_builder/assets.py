@@ -31,10 +31,10 @@ import numpy as np
 from PIL import Image
 
 from . import audio
-from . import lang_art
+from .totm import lang_art
 from . import features
-from . import roulette_art
-from . import splash_logos
+from .totm import roulette_art
+from .totm import splash_logos
 
 PAGE = 512
 FLAG_TINT = 1          # only red/black: colour effects recolour it

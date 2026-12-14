@@ -72,7 +72,7 @@ int main(int argc, char **argv)
     FILE *f = fopen(argc > 1 ? argv[1] : "build/TombOfTheMask/sections.bin", "rb");
     size_t n;
     int bad = 0, tried = 0;
-    if (!f) { fprintf(stderr, "sections.bin missing (builder/totm_builder/totm_extract.py --sections)\n"); return 1; }
+    if (!f) { fprintf(stderr, "sections.bin missing (python -m totm_builder extract --sections <tom.apk>)\n"); return 1; }
     n = fread(blob, 1, sizeof blob, f);
     fclose(f);
     assert(tm_load_sections(blob, (uint32_t)n));

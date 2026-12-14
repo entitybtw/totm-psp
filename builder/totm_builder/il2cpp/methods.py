@@ -1,7 +1,6 @@
-#!/usr/bin/env python3
 """Map IL2CPP method names to entry addresses in an ARM64 libil2cpp.so.
 
-    PYTHONPATH=builder python3 -m totm_builder.il2cpp_methods <game.apk | dir> [Class[.method] ...]
+    PYTHONPATH=builder python3 -m totm_builder il2cpp-methods <game.apk | dir> [Class[.method] ...]
 
 Prints `0xADDR Class.method` lines (all of Assembly-CSharp when no filter).
 The APK may also be an XAPK (nested split APKs are searched).  A directory
@@ -26,27 +25,14 @@ addresses (image base 0).
 """
 from __future__ import annotations
 
-import io
 import os
 import struct
-import sys
-import zipfile
+
+from .. import package
 
 META = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
 LIB = "lib/arm64-v8a/libil2cpp.so"
 R_AARCH64_RELATIVE = 1027
-
-
-def _find_member(z: zipfile.ZipFile, want: str):
-    if want in z.namelist():
-        return z.read(want)
-    for n in z.namelist():
-        if n.endswith(".apk"):
-            with zipfile.ZipFile(io.BytesIO(z.read(n))) as iz:
-                b = _find_member(iz, want)
-                if b is not None:
-                    return b
-    return None
 
 
 def load_pair(path: str):
@@ -57,8 +43,7 @@ def load_pair(path: str):
         with open(os.path.join(path, "libil2cpp.so"), "rb") as f:
             lib = f.read()
         return meta, lib
-    with zipfile.ZipFile(path) as z:
-        meta, lib = _find_member(z, META), _find_member(z, LIB)
+    meta, lib = package.read_member(path, META), package.read_member(path, LIB)
     if meta is None or lib is None:
         raise SystemExit(f"{path}: needs {META} and {LIB}")
     return meta, lib
@@ -300,7 +285,3 @@ def main(argv):
         for addr, pc in tab[k]:
             print(f"{addr:#x} {k}({pc})")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))

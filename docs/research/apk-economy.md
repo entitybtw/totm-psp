@@ -1,17 +1,17 @@
 # Economy and balance data read from the APK (TOM 1.15.1)
 
 package notes of `com.playgendary.tom` 1.15.1 (metadata v27; artifact hashes
-in `il2cpp-economy.md`). Extracted by `builder/totm_builder/economy.py` into
+in `il2cpp-economy.md`). Extracted by `builder/totm_builder/totm/economy.py` into
 `data/economy/com.playgendary.tom-1.15.1.json`; every value there carries the
 method entry or Unity object it came from. Nothing below was observed at
 runtime (no Android device).
 
 ## How the values were found
 
-* method entries: `builder/totm_builder/il2cpp_methods.py` (metadata types/methods ->
+* method entries: `builder/totm_builder/il2cpp/methods.py` (metadata types/methods ->
   Assembly-CSharp's Il2CppCodeGenModule in the .so; pointers are
   (e.g. `get_pwShieldCost` 0xaae434, `get_reviveCost` 0xab0d68).
-* Getters: `builder/totm_builder/il2cpp_consts.py` follows straight-line code. Arrays:
+* Getters: `builder/totm_builder/il2cpp/consts.py` follows straight-line code. Arrays:
   `il2cpp_array_new_specific(TypeInfo usage, n)` then
   `RuntimeHelpers.InitializeArray(arr, FieldInfo usage)`; usages are recorded
   as (type << 29 | index << 1 | 1), FieldInfo -> fieldRefs -> Il2CppType
@@ -22,7 +22,7 @@ runtime (no Android device).
   `PowerupUpgradeCost` (0xaae43c); `.ctor` stores the XP table at
   `this+0x118`, read by `CalculateLevelWithAllScore` (0xaad3a8).
 * `GameSettings` (resources.assets path_id 4018) and `MissionsSettings`
-  (4020): `builder/totm_builder/il2cpp_serial.py`, field types from the metadata, Unity
+  (4020): `builder/totm_builder/il2cpp/serial.py`, field types from the metadata, Unity
   binary serialization rules; both objects are consumed to the last byte.
 
 ## Results vs the NumPlay hand tables the PSP used before

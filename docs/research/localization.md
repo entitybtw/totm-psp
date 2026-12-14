@@ -14,7 +14,7 @@ Fonts (APK `Font` assets, bitmap, no fallback chain in Unity):
 | hm_pxl_01_ch-Regular | kana + the Chinese/Japanese kanji the strings use | size 32, ~1 texel a pixel |
 | hm_pxl_01_kr-Regular | the Hangul syllables the strings use | size 32, ~1 texel a pixel |
 
-Coverage check (builder/totm_builder/lang_art.py, at build): every kept string of every
+Coverage check (builder/totm_builder/totm/lang_art.py, at build): every kept string of every
 language is drawable with these three fonts except `©` and the curly `’`;
 a string with an undrawable character is replaced by the English one.
 

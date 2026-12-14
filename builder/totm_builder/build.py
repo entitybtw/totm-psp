@@ -104,7 +104,7 @@ def logo_art(env, game: str) -> tuple[bytes, bytes]:
     on black (assets.icon / color.icon) and the same twice its size on a black screen"""
     try:
         if game == 'color':
-            from . import color
+            from .color import extract as color
             icon = color.icon(env)
         else:
             from . import assets
@@ -116,12 +116,12 @@ def logo_art(env, game: str) -> tuple[bytes, bytes]:
 
 def preview_art(apk: str, game: str) -> tuple[bytes, bytes]:
     """logo_art of a package on disk, for the window's preview"""
-    from . import totm_extract
+    from .totm.unity import extract_unity
     import UnityPy
     raise_open_file_limit()
     with contextlib.redirect_stdout(io.StringIO()):
         try:
-            env = UnityPy.load(totm_extract.extract_unity(apk))
+            env = UnityPy.load(extract_unity(apk))
         except SystemExit as e:
             raise BuildError(str(e)) from None
         return logo_art(env, game)
@@ -245,16 +245,17 @@ def build(opts: Options, log=print, step=lambda n, total, what: None) -> str:
 
 
 def _audio_banks(apk: str) -> dict:
-    from . import totm_extract
+    from .totm.audio import audio_banks
     fsb = {}
-    for name, _, blob in totm_extract.audio_banks(apk):
+    for name, _, blob in audio_banks(apk):
         fsb.setdefault(name, blob)
     return fsb
 
 
 def _totm_entries(opts: Options, work: str, log, step, total):
     """Tomb of the Mask: (data entries, the loaded package)"""
-    from . import totm_extract
+    from .totm import extract as totm_extract
+    from .totm.unity import extract_unity
     import UnityPy
     from . import assets
 
@@ -275,8 +276,8 @@ def _totm_entries(opts: Options, work: str, log, step, total):
     fsb = _audio_banks(opts.apk)
 
     step(3, total, 'art and strings')
-    env = UnityPy.load(totm_extract.extract_unity(opts.apk))
-    from . import economy
+    env = UnityPy.load(extract_unity(opts.apk))
+    from .totm import economy
     from . import features
     try:
         econ = economy.extract(opts.apk)
@@ -297,16 +298,16 @@ def _totm_entries(opts: Options, work: str, log, step, total):
 
 
 def _color_entries(opts: Options, work: str, log, step, total):
-    """Tomb of the Mask: Color (color.py): (data entries, the loaded package)"""
-    from . import totm_extract
+    """Tomb of the Mask: Color (color/extract.py): (data entries, the loaded package)"""
+    from .totm.unity import extract_unity
     import UnityPy
     from . import assets
-    from . import color
+    from .color import extract as color
 
     step(1, total, 'Android sounds')
     fsb = _audio_banks(opts.apk)
     step(2, total, 'unpacking the game')
-    env = UnityPy.load(totm_extract.extract_unity(opts.apk))
+    env = UnityPy.load(extract_unity(opts.apk))
     step(3, total, 'levels, art and sounds')
     try:
         entries = color.build(opts.apk, env, fsb, log)

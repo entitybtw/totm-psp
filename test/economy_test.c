@@ -1,4 +1,4 @@
-/* The balance data extracted from the APK (builder/totm_builder/economy.py,
+/* The balance data extracted from the APK (builder/totm_builder/totm/economy.py,
  * loaded by src/arcade/economy.c; the test links build/economy.c, the reference
  * JSON packed and loaded at start-up): sanity of the tables, the mask lookup by the
  * reference project's mask names, and the mask features reaching a run

@@ -1,5 +1,5 @@
 {
-  "_comment": "Translations for texts the PSP port changed or added (no APK key fits). Merged by builder/totm_builder/lang_art.py next to the APK's own strings; 'en' is the reference English. A language whose string needs a glyph the APK fonts lack falls back to English (the build lists those). Where an APK key fits (str.replay, str.credits, str.settings ...) the code uses it instead.",
+  "_comment": "Translations for texts the PSP port changed or added (no APK key fits). Merged by builder/totm_builder/totm/lang_art.py next to the APK's own strings; 'en' is the reference English. A language whose string needs a glyph the APK fonts lack falls back to English (the build lists those). Where an APK key fits (str.replay, str.credits, str.settings ...) the code uses it instead.",
   "port.pressXToPlay": {
     "en": "PRESS X TO PLAY",
     "de": "DRÜCKE X ZUM SPIELEN",

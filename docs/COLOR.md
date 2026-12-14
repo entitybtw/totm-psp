@@ -49,7 +49,7 @@ folder, bundled engine, data file name, disc id per game):
 
 - `detect.py` recognises the package and its version
   (`com.playgendary.tom` vs `com.playgendary.tombpaint`);
-- `color.py` reads Color's levels, palettes, masks, sprites, sounds and music
+- `color/extract.py` reads Color's levels, palettes, masks, sprites, sounds and music
   into the data container (`COLOR.DAT` / `DATA.PSAR`); localisation is C5;
 - the GUI has two tabs, `TOTM` and `TOTM-COLOR`, each remembering its own
   package, title, folder, images and engine; the CLI takes `--game totm|color`

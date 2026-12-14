@@ -42,12 +42,12 @@ ENGINE_HDR := $(wildcard src/platform/*.h src/common/*.h src/totm/*.h src/arcade
 ECONOMY_JSON := data/economy/com.playgendary.tom-1.15.1.json
 # host tests link build/economy.c: the reference JSON packed exactly as the
 # builder packs the APK's, loaded before main()
-build/economy.c: $(ECONOMY_JSON) builder/totm_builder/economy.py
+build/economy.c: $(ECONOMY_JSON) builder/totm_builder/totm/economy.py
 	@mkdir -p build
-	python3 -m totm_builder.economy $(ECONOMY_JSON) $@
+	python3 -m totm_builder economy $(ECONOMY_JSON) $@
 .PHONY: economy
 economy:
-	$(PYTHON) -m totm_builder.economy "$(APK)" $(ECONOMY_JSON)
+	$(PYTHON) -m totm_builder economy "$(APK)" $(ECONOMY_JSON)
 
 # ---- the engine: one PRX, the game data comes from the builder at run time
 build/engine/TombOfTheMask.elf: $(ENGINE_SRC) $(ENGINE_HDR) Makefile
@@ -69,7 +69,7 @@ game: build/engine/EBOOT.PBP
 # ---- test data: the APK's levels and sections, and the full data container
 .PHONY: test-data
 test-data: build/engine/EBOOT.PBP
-	$(PYTHON) -m totm_builder.totm_extract "$(APK)" build
+	$(PYTHON) -m totm_builder extract "$(APK)" build
 	$(PYTHON) -m totm_builder build --engine build/engine/EBOOT.PBP --apk "$(APK)" \
 	  --out build --folder test --data-file -q
 
@@ -78,7 +78,7 @@ COLOR_APK ?= $(firstword $(wildcard $(ASSETS_DIR)/*color*.xapk))
 .PHONY: color-data
 color-data:
 	@mkdir -p build/color
-	$(PYTHON) -m totm_builder.color "$(COLOR_APK)" build/color/COLOR.DAT
+	$(PYTHON) -m totm_builder color-data "$(COLOR_APK)" build/color/COLOR.DAT
 
 # ---- host tests
 TEST_PAK := build/TombOfTheMask/game.pak
@@ -133,7 +133,7 @@ test-economy: build/economy.c
 	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Werror -I src test/economy_test.c $(ARCADE_SRC) build/economy.c -o build/economy-test
 	./build/economy-test
 	@if [ -n "$(APK)" ] && [ -x $(PYTHON) ]; then \
-	  $(PYTHON) -m totm_builder.economy "$(APK)" build/economy-check.json >/dev/null && \
+	  $(PYTHON) -m totm_builder economy "$(APK)" build/economy-check.json >/dev/null && \
 	  python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); sys.exit(0 if a==b else 'data/economy JSON differs from a fresh extraction')" build/economy-check.json $(ECONOMY_JSON) && \
 	  echo "economy JSON matches $(APK)"; \
 	else echo "skip APK cross-check (no APK or .venv)"; fi

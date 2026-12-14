@@ -2,20 +2,20 @@
 
 Tooling (next.md item D):
 
-- `builder/totm_builder/il2cpp_enums.py <apk|xapk|global-metadata.dat> [Enum]` reads an
+- `python -m totm_builder il2cpp-enums <apk|xapk|global-metadata.dat> [Enum]` reads an
   enum's constants from IL2CPP metadata v24..v31 (fields found by name, size
   by blob stride, end by the type definition's field_count).
-- `builder/totm_builder/apk_manifest.py <apk|xapk>` reads package / versionName /
+- `python -m totm_builder manifest <apk|xapk>` reads package / versionName /
   versionCode from the binary AndroidManifest.xml (base APK of an XAPK).
-- `builder/totm_builder/level_versions.py <apk|xapk> [dir]` (also
-  `totm_extract.py --levels`) finds the level blob (by name `stages` /
+- `python -m totm_builder levels <apk|xapk> [dir]` (also
+  `extract --levels`) finds the level blob (by name `stages` /
   `levels`, else the TextAsset that parses completely into the most grids),
   reads that version's `LevelTileType`, remaps values by name onto the
   runtime's numbering (1.15.1, `CANON`), and writes
   `data/level-versions/<package>-<version>.json` with the enum, the remap,
   per-value cell / level counts, unknown values and values the runtime has
   no support for.
-- `totm_extract.py` builds the pak through the same code: no hard 550-level
+- `totm/extract.py` builds the pak through the same code: no hard 550-level
   requirement any more (a warning), remap applied before packing.
 
 ## Versions on disk (2026-11-30)
@@ -47,7 +47,7 @@ itself plays them as empty.)
 
 The pak used until 2026-11-30 (1,631,772 bytes, 2026-11-28 22:34; copies
 `build/obsolete-tests/game.pak.bak` and
-`build/obsolete-tests/TombOfTheMask.before-apklevels/`) differs from what `totm_extract.py`
+`build/obsolete-tests/TombOfTheMask.before-apklevels/`) differs from what `totm/extract.py`
 makes from the 1.15.1 APK only in its level block: atlas, sprites,
 UI and font are byte-identical (the header differs only in the font offsets after the levels), and it has 550 levels, but 122 of them differ
 from 1.15.1 (95 have another width/height, e.g. stage 3 25x17 vs 24x17,
@@ -65,9 +65,9 @@ APK blob, not the pak against it.
 
 Since 2026-11-30 (maintainer: levels exactly from the APK) the build embeds
 the 1.15.1 levels: `build/TombOfTheMask/game.pak` (1,631,658 bytes) made by
-`PYTHONPATH=builder .venv/bin/python -m totm_builder.totm_extract <tom.apk> build`.
-`.venv/bin/python tools/check_pak_levels.py build/TombOfTheMask/game.pak <tom.apk>`
+`PYTHONPATH=builder .venv/bin/python -m totm_builder extract <tom.apk> build`.
+`PYTHONPATH=builder .venv/bin/python tools/check_pak_levels.py build/TombOfTheMask/game.pak <tom.apk>`
 decodes the pak and compares every level with the APK's `stages`
-(IDENTICAL, 550/550). The same day totm_extract.py was fixed: it wrote the
+(IDENTICAL, 550/550). The same day totm/extract.py (then totm_extract.py) was fixed: it wrote the
 level stream twice (the index pointed at the second copy), 305 KB wasted.
 

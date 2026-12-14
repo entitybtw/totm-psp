@@ -1,7 +1,6 @@
-#!/usr/bin/env python3
 """Read an enum's names and values from an IL2CPP global-metadata.dat.
 
-    PYTHONPATH=builder python3 -m totm_builder.il2cpp_enums <global-metadata.dat | game.apk | game.xapk> [Enum]
+    PYTHONPATH=builder python3 -m totm_builder il2cpp-enums <global-metadata.dat | game.apk | game.xapk> [Enum]
 
 Prints `name value` lines for the enum (default LevelTileType).
 
@@ -24,6 +23,8 @@ import struct
 import sys
 import zipfile
 
+from .. import package
+
 META_MEMBER = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
 
 # Leading constants used to find an enum's field run (after value__).
@@ -32,23 +33,9 @@ SIGNATURES = {
 }
 
 
-def _read_nested(z: zipfile.ZipFile, want: str):
-    names = z.namelist()
-    if want in names:
-        return z.read(want)
-    for n in names:
-        if n.endswith(".apk"):
-            import io
-            with zipfile.ZipFile(io.BytesIO(z.read(n))) as iz:
-                if want in iz.namelist():
-                    return iz.read(want)
-    return None
-
-
 def load_metadata(path: str) -> bytes:
     if zipfile.is_zipfile(path):
-        with zipfile.ZipFile(path) as z:
-            b = _read_nested(z, META_MEMBER)
+        b = package.read_member(path, META_MEMBER)
         if b is None:
             raise SystemExit(f"{path}: no {META_MEMBER}")
         return b
@@ -184,7 +171,3 @@ def main(argv):
     for n, v in vals:
         print(f"{n} {v}")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))
