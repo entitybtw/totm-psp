@@ -58,9 +58,6 @@ QPushButton#primary {{ background: {t['inv_bg']}; color: {t['inv_fg']}; border-c
 QPushButton#primary:hover {{ background: {t['strong']}; color: {t['inv_fg']}; }}
 QPushButton#primary:disabled {{ background: transparent; color: {t['faint']}; border-color: {t['line']}; }}
 QCheckBox {{ spacing: 8px; }}
-QCheckBox::indicator {{ width: 14px; height: 14px; border-radius: 0; background: {t['well']};
-                        border: 1px solid {t['line_strong']}; }}
-QCheckBox::indicator:checked {{ background: {t['inv_bg']}; border-color: {t['inv_bg']}; }}
 QProgressBar {{ background: {t['line']}; border: none; border-radius: 0; }}
 QProgressBar::chunk {{ background: {t['ink']}; }}
 QPlainTextEdit {{ background: {t['well']}; color: {t['muted']}; border: 1px solid {t['line']};
@@ -71,9 +68,12 @@ QToolButton:hover {{ color: {t['strong']}; }}
 QPushButton#gametab {{ min-height: 18px; background: transparent; color: {t['muted']};
                        border: 1px solid {t['line_strong']}; border-radius: 0; padding: 5px 16px;
                        font-size: 11px; font-weight: 700; }}
-QPushButton#gametab:checked {{ background: {t['inv_bg']}; color: {t['inv_fg']}; border-color: {t['inv_bg']}; }}
+QPushButton#gametab:checked, QPushButton#gametab:checked:hover, QPushButton#gametab:checked:pressed,
+QPushButton#gametab:checked:focus {{ background: #ffffff; color: #0b0b0c; border-color: {t['line_strong']}; }}
 QPushButton#gametab:!checked:hover {{ color: {t['strong']}; border-color: {t['ink']}; }}
 QPushButton#gametab:disabled {{ color: {t['faint']}; border-color: {t['line']}; }}
+QPushButton#gametab:checked:disabled {{ background: #ffffff; color: #77777c;
+                                         border-color: {t['line_strong']}; }}
 QLabel#preview {{ background: #000000; border: 1px solid {t['line']}; }}
 QToolTip {{ background: {t['bg']}; color: {t['ink']}; border: 1px solid {t['line_strong']}; }}
 QScrollBar:vertical {{ background: transparent; width: 6px; margin: 0; }}
@@ -126,6 +126,7 @@ def _palette(t: dict):
 
 def apply_theme(app, dark: bool):
     t = DARK if dark else LIGHT
+    app.setProperty('totm_tokens', t)
     app.setPalette(_palette(t))
     app.setStyleSheet(style(t))
 
@@ -190,11 +191,43 @@ def main() -> int:
 
 
 def make_window():
-    from PySide6.QtCore import QObject, Qt, QThread, QUrl, Signal
-    from PySide6.QtGui import QDesktopServices, QFont, QFontDatabase
+    from PySide6.QtCore import QObject, QRect, Qt, QThread, QUrl, Signal
+    from PySide6.QtGui import QColor, QDesktopServices, QFont, QFontDatabase, QPainter, QPen
     from PySide6.QtWidgets import (QCheckBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                    QMainWindow, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea,
-                                   QApplication, QButtonGroup, QToolButton, QVBoxLayout, QWidget)
+                                   QApplication, QButtonGroup, QStyle, QStyleOptionButton, QToolButton,
+                                   QVBoxLayout, QWidget)
+
+    class CheckBox(QCheckBox):
+        """14 px square indicator with a drawn tick: crisp and identical on Linux and Windows."""
+        def paintEvent(self, ev):
+            opt = QStyleOptionButton()
+            self.initStyleOption(opt)
+            style = self.style()
+            ind = style.subElementRect(QStyle.SubElement.SE_CheckBoxIndicator, opt, self)
+            lbl = style.subElementRect(QStyle.SubElement.SE_CheckBoxContents, opt, self)
+            t = QApplication.instance().property('totm_tokens') or DARK
+            on = self.isEnabled()
+            box = QRect(ind.x() + (ind.width() - 14) // 2, ind.y() + (ind.height() - 14) // 2, 14, 14)
+            p = QPainter(self)
+            if self.isChecked():
+                fill = t['inv_bg'] if on else t['line_strong']
+                p.fillRect(box, QColor(fill))
+                p.setPen(QPen(QColor(fill), 1))
+                p.drawRect(box.adjusted(0, 0, -1, -1))
+                p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+                p.setPen(QPen(QColor(t['inv_fg'] if on else t['bg']), 2))
+                p.drawLine(box.x() + 3, box.y() + 7, box.x() + 6, box.y() + 10)
+                p.drawLine(box.x() + 6, box.y() + 10, box.x() + 11, box.y() + 4)
+                p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+            else:
+                p.fillRect(box, QColor(t['well']))
+                p.setPen(QPen(QColor(t['line_strong'] if on else t['line']), 1))
+                p.drawRect(box.adjusted(0, 0, -1, -1))
+            p.setFont(self.font())
+            p.setPen(QColor(t['ink'] if on else t['faint']))
+            p.drawText(lbl, int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), self.text())
+            p.end()
 
     class Worker(QObject):
         log = Signal(str)
@@ -308,7 +341,7 @@ def make_window():
             self.field(g, 2, 'Folder in PSP/GAME', 'folder', '')
 
             g = self.card(col, 'Icon and background')
-            self.auto_art = QCheckBox('Make them from the game logo (on black)')
+            self.auto_art = CheckBox('Make them from the game logo (on black)')
             self.auto_art.setChecked(bool(s.get('auto_art', True)))
             g.addWidget(self.auto_art, 0, 1, 1, 2)
             self.field(g, 1, 'Icon (144×80)', 'icon', '', browse='file',
@@ -333,7 +366,7 @@ def make_window():
             g = self.card(col, 'Optional')
             self.field(g, 0, 'Engine EBOOT.PBP', 'engine', '', browse='file',
                        types='EBOOT (*.PBP *.pbp)', hint='default: the bundled engine')
-            self.data_file = QCheckBox()
+            self.data_file = CheckBox()
             self.data_file.setChecked(bool(s.get('data_file', False)))
             g.addWidget(self.data_file, 1, 1)
 
