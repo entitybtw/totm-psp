@@ -23,6 +23,7 @@
 #include "platform/system.h"
 #include "platform/sfx.h"
 #include "color/game.h"
+#include "arcade/hooks.h"
 #include "color/hud.h"
 
 PSP_MODULE_INFO("TombOfTheMaskColor", 0, 1, 0);

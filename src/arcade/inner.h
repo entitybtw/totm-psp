@@ -3,6 +3,7 @@
 #define TM_INNER_H
 #include <string.h>
 #include "game.h"
+#include "hooks.h"
 
 #define SEC(s) ((int32_t)((s) * 60.0f + 0.5f))              /* seconds to steps */
 #define UNITS(u) ((int32_t)((u) / 0.12f * TT + 0.5f))        /* the original's units to ours */

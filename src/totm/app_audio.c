@@ -6,6 +6,7 @@
 #include "platform/sfx.h"
 #include "platform/audio.h"
 #include "arcade/game.h"
+#include "arcade/hooks.h"
 #include "common/mask.h"
 #include <math.h>
 #include <stdio.h>

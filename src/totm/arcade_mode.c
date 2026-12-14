@@ -14,6 +14,7 @@
 #include "host.h"
 #include "app.h"
 #include "app_audio.h"
+#include "arcade/hooks.h"
 #include "common/mask.h"
 #include <pspctrl.h>
 #include <stddef.h>

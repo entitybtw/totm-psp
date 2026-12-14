@@ -6,6 +6,7 @@
 #define TM_GAME_H
 #include <stdbool.h>
 #include <stdint.h>
+#include "economy.h"
 
 #define TT 4096                  /* units in a tile (0.12 of the original's units) */
 #define TM_W 64                  /* the arcade's world: two 13-wide lanes 19 void columns apart, wrapping round */
@@ -277,92 +278,6 @@ typedef struct {
   tm_progress p;
   const struct tm_mask_info *mask;     /* PSP port: the worn mask's APK data (kept by tm_start; NULL: none) */
 } tm_game;
-
-/* The original's balance data, extracted from the user's APK by the builder (builder/totm_builder/economy.py ->
- * the "economy" data entry) and loaded by tm_economy_load (economy.c): DataManager getters, GameSettings,
- * MissionsSettings. */
-typedef struct {
-  uint16_t shield_cost, shields_max, shield_secs;      /* get_pwShieldCost, get_pwShieldsCountMax, get_pwShieldEffect */
-  uint16_t revive_cost;                                /* get_reviveCost (0 during the tutorial) */
-  float revive_timeout;                                /* get_reviveTimeout, seconds */
-  uint8_t revives_arcade, revives_story;               /* get_revivesCountArcade / Story */
-  uint16_t chest_cost;                                 /* get_spinCost */
-  uint32_t chest_cooldown;                             /* get_spinCooldown, seconds */
-  uint8_t roulette_coin_base, roulette_coin_min, roulette_coin_max;   /* coins = base x min..max */
-  uint8_t roulette_w_coins, roulette_w_shield;         /* the box's weights (a mask: masks still locked) */
-  uint16_t all_dots_reward;
-  int32_t coin_chance, bonus_coin_chance;              /* x 65536 */
-  float pw_cool, pw_cool_var, bonus_cool, bonus_cool_var;   /* powerup / bonus zone cooldowns, seconds */
-  int16_t pw_weight[4];                                /* coin addict, freeze, magnet, score booster */
-  uint8_t score_add;                                   /* get_powerupScoreAdd: the score booster's + to the multiplier */
-} tm_economy;
-extern tm_economy tm_eco;
-/* The optional features the user's APK has (builder/totm_builder/features.py detects them from the APK's data and
- * art; an off feature's art is not in the EBOOT and its tables are neutral). */
-enum { TM_FEAT_MISSIONS = 1, TM_FEAT_LEVELS = 2, TM_FEAT_WALL_SWITCHES = 4 };
-extern uint32_t tm_features;
-#define TM_HAS(f) ((tm_features & (f)) != 0)
-/* economy.c: fills every table below from the "economy" data entry; 0 when it is malformed */
-int tm_economy_load(const void *data, uint32_t size);
-/* MaskFeatureType, mapped by name */
-enum { TM_MF_COINS = 1, TM_MF_ADDICTS, TM_MF_FREEZES, TM_MF_MAGNETS, TM_MF_BOOSTERS, TM_MF_BONUS, TM_MF_NO_SNAKES,
-       TM_MF_NO_MONKEYS };
-#define TM_MASKS_MAX 128
-#define TM_UPGRADES_MAX 128   /* upgrade levels; the blob and the save hold a byte */
-/* a mask's animations, in the economy entry's order (builder economy.MASK_ANIMS) */
-enum { TM_MASK_IDLE, TM_MASK_RUN, TM_MASK_JUMP, TM_MASK_LONG_JUMP, TM_MASK_ARRIVE, TM_MASK_ANIMS };
-extern const char *const tm_mask_anim_name[TM_MASK_ANIMS];
-typedef struct tm_mask_info {
-  const char *name;
-  int16_t id;
-  int8_t type, level;                                  /* level to unlock, -1: not by level */
-  uint16_t cost;
-  uint8_t feature[3][2];                               /* (TM_MF_*, value) */
-  uint8_t custom_color;                                /* MaskData.get_mainColor: main_rgb, else yellowColor */
-  uint32_t main_rgb;                                   /* 0xRRGGBB */
-  uint8_t desc[3][2];                                  /* the shop's text: (MaskFeatureType, value) -> str.char.description.<t> */
-  const char *name_key;                                /* MaskData.nameKey / str.char.name.<id> */
-  const char *jump_audio;                              /* MaskData.jumpAudio clip name ("" if none) */
-  uint8_t frames[TM_MASK_ANIMS];                       /* frames per animation; art: res.pak mask<index>_<anim><1..n> */
-} tm_mask_info;
-/* MaskType */
-enum { TM_MASK_DEFAULT, TM_MASK_LEVEL, TM_MASK_CHEST, TM_MASK_SUBSCRIPTION, TM_MASK_PURCHASABLE, TM_MASK_VIDEO };
-extern const tm_mask_info *tm_masks;
-extern int tm_mask_count;
-const tm_mask_info *tm_mask_find(const char *name);   /* by name, any case; NULL if the APK has none */
-extern uint32_t tm_level_xp[20];
-extern int tm_upgrade_count;                           /* upgrade levels 0..tm_upgrade_count (the APK's) */
-extern uint16_t tm_upgrade_cost[TM_UPGRADES_MAX];
-extern uint8_t tm_powerup_secs[4][TM_UPGRADES_MAX + 1];
-extern uint32_t tm_mission_goal[8][7];
-extern uint16_t tm_mission_reward[8][7];
-extern uint8_t tm_mission_levels[8];
-extern uint8_t tm_mission_repeatable[8];
-extern uint8_t tm_mission_rule[8];                     /* 0 adds up, 1 one run (at least), 2 exactly */
-extern uint32_t tm_wall_rgb[13][2];                   /* GameSettings._wallColors (first, second) */
-extern uint32_t tm_freeze_rgb;                       /* GameSettings._freezeColor */
-
-/* PSP port: called for every effect (FX_*), so the front end can play sounds. */
-extern void (*tm_fx_hook)(uint8_t kind);
-/* PSP port: the moments the reference plays a sound, at (x, y) in units */
-enum {
-  TS_MOVE = 1, TS_STOP, TS_DOT, TS_COIN, TS_STAR, TS_POWER, TS_ICE, TS_TELEPORT, TS_TRAMP, TS_DIE, TS_EXIT,
-  TS_DOOR, TS_BAT, TS_ARROW, TS_TRAP_ON, TS_TRAP_OFF, TS_MONKEY_SHOW, TS_MONKEY_HIDE, TS_MONKEY_BALL,
-  TS_FISH_ATTACK, TS_FISH_OFF, TS_ROTOR, TS_SNAKE_APPEAR, TS_SNAKE_RUN, TS_MBLOCK, TS_BALL, TS_BRICK,
-  TS_BALL_STOP,           /* LightBallController.stopAudio, quieter with the player's distance */
-  TS_ZONE, TS_ZONE_LAND,  /* WebGL PlayerController New_zone (ChangeZone), New_zone_landing */
-  TS_START,               /* the arcade run's GameHud "Start" (TM_START_SOUND) */
-  TS_SWITCH,              /* PlayerController StoneStart at pitch 1.8 on a wall switcher */
-  TS_TIMER_ON,            /* TimerWallController.ActivateWall: openAudio (Locked_cube_open), the wall goes solid */
-  TS_TIMER_OFF,           /* TimerWallController.OnUpdate: closeAudio (Locked_cube), passable again */
-  TS_PW_ON,               /* WebGL ActivatePowerup audioClips: TS_PW_ON + PW_SHIELD .. PW_BOOST on, */
-  TS_PW_OFF = TS_PW_ON + PW_COUNT,   /* Powerup_Off when one ends */
-  TS_PW_NONE              /* the shield key with no shield left */
-};
-extern void (*tm_sound_hook)(const tm_game *g, int snd, int32_t x, int32_t y);
-/* tests: when set and it returns true, it picks the arcade's next section instead of
-   GetNextSectionIndex (type SEC_*, index into g->order of that type, mirrored) */
-extern bool (*tm_section_hook)(tm_game *g, int *type, int *index, bool *inverted);
 
 void tm_new_progress(tm_progress *p);
 bool tm_progress_ok(const tm_progress *p);
