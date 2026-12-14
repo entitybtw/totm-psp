@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Version-independent level reading for the Tomb of the Mask family.
 
-    python3 builder/totm_builder/level_versions.py <game.apk | game.xapk> [report_dir]
+    PYTHONPATH=builder python3 -m totm_builder.level_versions <game.apk | game.xapk> [report_dir]
 
 Writes <report_dir>/<package>-<version>.json (default data/level-versions/):
 the version's LevelTileType table (read from its own global-metadata.dat),
@@ -25,9 +25,8 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import il2cpp_enums  # noqa: E402
-import apk_manifest  # noqa: E402
+from . import il2cpp_enums
+from . import apk_manifest
 
 # LevelTileType of Tomb of the Mask 1.15.1 (builder/totm_builder/il2cpp_enums.py) = the
 # runtime's tile numbering.
@@ -194,7 +193,7 @@ def main(argv):
     if len(argv) not in (2, 3):
         print(__doc__)
         return 2
-    import totm_extract
+    from . import totm_extract
     pkg = argv[1]
     text = totm_extract.text_assets(pkg)
     blob_name, levels = find_level_blob(text)

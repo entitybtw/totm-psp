@@ -11,7 +11,7 @@ build(env) -> (items, hm_adv), env from lang_art.load(apk):
 """
 from PIL import Image
 
-import lang_art
+from . import lang_art
 
 # Sprites drawn as they are (1 texel = 1 canvas unit), anchored at their centre
 NATIVE = ['Pop_up', 'Pop_up_new_level', 'Button', 'Line_for_settings', 'Chest_big', 'Chest_small',

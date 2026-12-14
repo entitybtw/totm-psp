@@ -65,7 +65,7 @@ APK blob, not the pak against it.
 
 Since 2026-11-30 (maintainer: levels exactly from the APK) the build embeds
 the 1.15.1 levels: `build/TombOfTheMask/game.pak` (1,631,658 bytes) made by
-`.venv/bin/python builder/totm_builder/totm_extract.py <tom.apk> build`.
+`PYTHONPATH=builder .venv/bin/python -m totm_builder.totm_extract <tom.apk> build`.
 `.venv/bin/python tools/check_pak_levels.py build/TombOfTheMask/game.pak <tom.apk>`
 decodes the pak and compares every level with the APK's `stages`
 (IDENTICAL, 550/550). The same day totm_extract.py was fixed: it wrote the

@@ -2,10 +2,10 @@
 """
 totm_extract.py -- asset extractor for the "Tomb of the Mask" family.
 
-    python3 builder/totm_builder/totm_extract.py <game.apk | game.xapk | dir> [out_root] [--ui=other.apk]
-    python3 builder/totm_builder/totm_extract.py --both <tom.apk> <color.xapk> [out_root]
-    python3 builder/totm_builder/totm_extract.py --audio <game.apk | game.xapk> [out_dir]
-    python3 builder/totm_builder/totm_extract.py --levels <game.apk | game.xapk> [report_dir]
+    PYTHONPATH=builder python3 -m totm_builder.totm_extract <game.apk | game.xapk | dir> [out_root] [--ui=other.apk]
+    PYTHONPATH=builder python3 -m totm_builder.totm_extract --both <tom.apk> <color.xapk> [out_root]
+    PYTHONPATH=builder python3 -m totm_builder.totm_extract --audio <game.apk | game.xapk> [out_dir]
+    PYTHONPATH=builder python3 -m totm_builder.totm_extract --levels <game.apk | game.xapk> [report_dir]
 
 Writes build/<Game>/game.pak (what the PSP runtime loads) plus previews.
 
@@ -72,8 +72,7 @@ except ImportError:  # pragma: no cover
 
 from PIL import Image
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import level_versions  # noqa: E402
+from . import level_versions
 
 # --------------------------------------------------------------------------
 # pak layout -- keep in sync with src/common/pak.h

@@ -10,16 +10,15 @@ import unittest
 import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'builder'))
-import totm_builder  # noqa: E402,F401  (puts the package modules on the path)
-import assets  # noqa: E402
-import audio  # noqa: E402
-import color  # noqa: E402
-import totm_extract  # noqa: E402
-import container  # noqa: E402
-import detect  # noqa: E402
-import economy  # noqa: E402
-import features  # noqa: E402
-import pbp  # noqa: E402
+from totm_builder import assets  # noqa: E402
+from totm_builder import audio  # noqa: E402
+from totm_builder import color  # noqa: E402
+from totm_builder import totm_extract  # noqa: E402
+from totm_builder import container  # noqa: E402
+from totm_builder import detect  # noqa: E402
+from totm_builder import economy  # noqa: E402
+from totm_builder import features  # noqa: E402
+from totm_builder import pbp  # noqa: E402
 
 
 class Formats(unittest.TestCase):
@@ -93,7 +92,7 @@ class OpenFiles(unittest.TestCase):
         """UnityPy keeps ~1700 loose Data files of 1.2.28 open; a desktop
         session's soft limit of 1024 made the build fail"""
         import resource
-        import build
+        from totm_builder import build
         old = resource.getrlimit(resource.RLIMIT_NOFILE)
         if old[1] != resource.RLIM_INFINITY and old[1] <= 2048:
             self.skipTest('hard limit too low to tell')
@@ -148,7 +147,7 @@ class Color(unittest.TestCase):
         self.assertEqual(detect.SUPPORTED[detect.COLOR][0], 'color')
 
     def test_build_picks_the_game_and_its_defaults(self):
-        import build
+        from totm_builder import build
         from unittest import mock
         apk = os.path.join(self.tmp(), 'game.apk')
         with zipfile.ZipFile(apk, 'w') as z:

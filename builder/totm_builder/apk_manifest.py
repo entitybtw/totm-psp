@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Package name and version of an APK / XAPK (binary AndroidManifest.xml).
 
-    python3 builder/totm_builder/apk_manifest.py <game.apk | game.xapk>
+    PYTHONPATH=builder python3 -m totm_builder.apk_manifest <game.apk | game.xapk>
 
 For an XAPK the base APK (the one holding assets/bin/Data) is read; an XAPK's
 own manifest.json is used first when present.

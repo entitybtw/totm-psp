@@ -18,10 +18,10 @@ from rich.prompt import IntPrompt, Prompt
 from rich.table import Table
 from rich.text import Text
 
-import detect
+from . import detect
 import totm_builder
-from banner import BANNER
-from build import GAMES, BuildError, Options, build, check_inputs
+from .banner import BANNER
+from .build import GAMES, BuildError, Options, build, check_inputs
 
 YELLOW = '#fff600'
 PURPLE = '#d700ff'
@@ -270,7 +270,7 @@ def main(argv=None) -> int:
         return cmd_scan(a)
     if a.cmd == 'build':
         return cmd_build(a)
-    import gui
+    from . import gui
     rc = gui.main()
     if rc == 2 and a.cmd is None:          # no display: the command line it is
         show_banner()

@@ -5,7 +5,7 @@ import dataclasses
 import os
 import zipfile
 
-import apk_manifest
+from . import apk_manifest
 
 TOM = 'com.playgendary.tom'
 COLOR = 'com.playgendary.tombpaint'

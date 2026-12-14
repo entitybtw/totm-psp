@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read an enum's names and values from an IL2CPP global-metadata.dat.
 
-    python3 builder/totm_builder/il2cpp_enums.py <global-metadata.dat | game.apk | game.xapk> [Enum]
+    PYTHONPATH=builder python3 -m totm_builder.il2cpp_enums <global-metadata.dat | game.apk | game.xapk> [Enum]
 
 Prints `name value` lines for the enum (default LevelTileType).
 

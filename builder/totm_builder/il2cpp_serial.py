@@ -2,7 +2,7 @@
 """Read a Unity MonoBehaviour's serialized fields with the field types from
 IL2CPP metadata (IL2CPP builds strip the type trees).
 
-    python3 builder/totm_builder/il2cpp_serial.py <game.apk | il2cpp dir> <data.unity3d | assets file> Class [...]
+    PYTHONPATH=builder python3 -m totm_builder.il2cpp_serial <game.apk | il2cpp dir> <data.unity3d | assets file> Class [...]
 
 Prints each MonoBehaviour whose script class is one of the given classes as
 JSON.  Used by builder/totm_builder/economy.py.
@@ -29,8 +29,8 @@ import os
 import struct
 import sys
 
-import il2cpp_consts as ic
-import il2cpp_methods as im
+from . import il2cpp_consts as ic
+from . import il2cpp_methods as im
 
 FIELD_STATIC, FIELD_INITONLY, FIELD_LITERAL, FIELD_NOTSERIALIZED = 0x10, 0x20, 0x40, 0x80
 FIELD_ACCESS, FIELD_PUBLIC = 0x7, 0x6

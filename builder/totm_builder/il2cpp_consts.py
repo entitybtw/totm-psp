@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read the constants and constant arrays that IL2CPP methods return.
 
-    python3 builder/totm_builder/il2cpp_consts.py <game.apk | dir> Class[.method] ...
+    PYTHONPATH=builder python3 -m totm_builder.il2cpp_consts <game.apk | dir> Class[.method] ...
 
 For each matching method with code, prints what a small ARM64 evaluator
 finds in it:
@@ -36,7 +36,7 @@ from __future__ import annotations
 import struct
 import sys
 
-import il2cpp_methods as im
+from . import il2cpp_methods as im
 
 # Il2CppTypeEnum element types
 ELEM = {0x02: ("bool", "<?", 1), 0x03: ("char", "<H", 2), 0x04: ("i8", "<b", 1), 0x05: ("u8", "<B", 1),

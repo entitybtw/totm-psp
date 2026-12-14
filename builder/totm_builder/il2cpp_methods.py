@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Map IL2CPP method names to entry addresses in an ARM64 libil2cpp.so.
 
-    python3 builder/totm_builder/il2cpp_methods.py <game.apk | dir> [Class[.method] ...]
+    PYTHONPATH=builder python3 -m totm_builder.il2cpp_methods <game.apk | dir> [Class[.method] ...]
 
 Prints `0xADDR Class.method` lines (all of Assembly-CSharp when no filter).
 The APK may also be an XAPK (nested split APKs are searched).  A directory

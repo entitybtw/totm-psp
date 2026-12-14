@@ -14,11 +14,11 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'builder', 'totm_builder'))
-import il2cpp_consts as ic      # noqa: E402
-import il2cpp_methods as im     # noqa: E402
-import il2cpp_serial as ser     # noqa: E402
-import totm_extract             # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'builder'))
+from totm_builder import il2cpp_consts as ic   # noqa: E402
+from totm_builder import il2cpp_methods as im  # noqa: E402
+from totm_builder import il2cpp_serial as ser  # noqa: E402
+from totm_builder import totm_extract          # noqa: E402
 
 
 def _component(c):

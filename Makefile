@@ -44,10 +44,10 @@ ECONOMY_JSON := data/economy/com.playgendary.tom-1.15.1.json
 # builder packs the APK's, loaded before main()
 build/economy.c: $(ECONOMY_JSON) builder/totm_builder/economy.py
 	@mkdir -p build
-	python3 builder/totm_builder/economy.py $(ECONOMY_JSON) $@
+	python3 -m totm_builder.economy $(ECONOMY_JSON) $@
 .PHONY: economy
 economy:
-	$(PYTHON) builder/totm_builder/economy.py "$(APK)" $(ECONOMY_JSON)
+	$(PYTHON) -m totm_builder.economy "$(APK)" $(ECONOMY_JSON)
 
 # ---- the engine: one PRX, the game data comes from the builder at run time
 build/engine/TombOfTheMask.elf: $(ENGINE_SRC) $(ENGINE_HDR) Makefile
@@ -69,7 +69,7 @@ game: build/engine/EBOOT.PBP
 # ---- test data: the APK's levels and sections, and the full data container
 .PHONY: test-data
 test-data: build/engine/EBOOT.PBP
-	$(PYTHON) builder/totm_builder/totm_extract.py "$(APK)" build
+	$(PYTHON) -m totm_builder.totm_extract "$(APK)" build
 	$(PYTHON) -m totm_builder build --engine build/engine/EBOOT.PBP --apk "$(APK)" \
 	  --out build --folder test --data-file -q
 
@@ -78,7 +78,7 @@ COLOR_APK ?= $(firstword $(wildcard $(ASSETS_DIR)/*color*.xapk))
 .PHONY: color-data
 color-data:
 	@mkdir -p build/color
-	$(PYTHON) builder/totm_builder/color.py "$(COLOR_APK)" build/color/COLOR.DAT
+	$(PYTHON) -m totm_builder.color "$(COLOR_APK)" build/color/COLOR.DAT
 
 # ---- host tests
 TEST_PAK := build/TombOfTheMask/game.pak
@@ -109,7 +109,7 @@ test-story: $(TEST_PAK) build/economy.c
 	./build/story-bot $(TEST_PAK)
 # every sprite name arcade_view.c asks for (all stages + arcade runs) must exist in res.pak
 test-view: $(TEST_PAK) $(TEST_SECTIONS) build/economy.c build/test/TOTM.DAT
-	python3 -c "import struct,sys; sys.path.insert(0,'builder/totm_builder'); import container; r=container.unpack(open(sys.argv[1],'rb').read())['res.pak']; n=struct.unpack_from('<I',r,8)[0]; print('\\n'.join(r[16+i*56:16+i*56+40].split(b'\\0')[0].decode() for i in range(n)))" build/test/TOTM.DAT > build/res-sprites.txt
+	python3 -c "import struct,sys; from totm_builder import container; r=container.unpack(open(sys.argv[1],'rb').read())['res.pak']; n=struct.unpack_from('<I',r,8)[0]; print('\\n'.join(r[16+i*56:16+i*56+40].split(b'\\0')[0].decode() for i in range(n)))" build/test/TOTM.DAT > build/res-sprites.txt
 	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/view_sprites_test.c src/common/arcade_view.c $(ARCADE_SRC) build/economy.c src/common/pak.c -lm -o build/view-test
 	./build/view-test $(TEST_PAK) $(TEST_SECTIONS) build/res-sprites.txt
 # any level data (other versions, Color, unknown tile values, random grids) loads and plays without a memory error
@@ -133,7 +133,7 @@ test-economy: build/economy.c
 	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Werror -I src test/economy_test.c $(ARCADE_SRC) build/economy.c -o build/economy-test
 	./build/economy-test
 	@if [ -n "$(APK)" ] && [ -x $(PYTHON) ]; then \
-	  $(PYTHON) builder/totm_builder/economy.py "$(APK)" build/economy-check.json >/dev/null && \
+	  $(PYTHON) -m totm_builder.economy "$(APK)" build/economy-check.json >/dev/null && \
 	  python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); sys.exit(0 if a==b else 'data/economy JSON differs from a fresh extraction')" build/economy-check.json $(ECONOMY_JSON) && \
 	  echo "economy JSON matches $(APK)"; \
 	else echo "skip APK cross-check (no APK or .venv)"; fi

@@ -2,7 +2,7 @@
 """The game's economy and balance data, read from the user's Tomb of the Mask
 APK at build time: prices, powerups, XP, missions and masks.
 
-    python3 economy.py <game.apk | game.xapk | economy.json> <out>
+    PYTHONPATH=builder python3 -m totm_builder.economy <game.apk | game.xapk | economy.json> <out>
 
 <out> ending in .json: the extracted data as JSON (data/economy/ keeps the
 reference versions for the tests); ending in .c: a C file holding the packed
@@ -37,13 +37,12 @@ import os
 import struct
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import apk_manifest  # noqa: E402
-import features  # noqa: E402
-import il2cpp_consts as ic  # noqa: E402
-import il2cpp_enums as ie  # noqa: E402
-import il2cpp_methods as im  # noqa: E402
-import il2cpp_serial as iser  # noqa: E402
+from . import apk_manifest
+from . import features
+from . import il2cpp_consts as ic
+from . import il2cpp_enums as ie
+from . import il2cpp_methods as im
+from . import il2cpp_serial as iser
 
 MAGIC = b"TMECON3\0"
 MAX_UPGRADES = 128      # src/arcade/game.h TM_UPGRADES_MAX
@@ -205,7 +204,7 @@ def extract(apk):
     out["metadata_version"] = img.md.ver
     missing = []
     schema = iser.Schema(img)
-    import totm_extract  # UnityPy; data.unity3d or the loose Data files
+    from . import totm_extract  # UnityPy; data.unity3d or the loose Data files
     found = iser.find_monobehaviours(totm_extract.extract_unity(apk), set(SETTINGS))
     for cls in ("GameSettings", "MissionsSettings"):
         n = len(found.get(cls, []))

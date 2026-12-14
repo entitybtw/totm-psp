@@ -17,11 +17,9 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "builder", "totm_builder"))
+sys.path.insert(0, os.path.join(ROOT, "builder"))
 
-import economy  # noqa: E402
-import apk_manifest  # noqa: E402
-import level_versions  # noqa: E402
+from totm_builder import apk_manifest, economy, level_versions  # noqa: E402
 
 
 def _same(fresh: str, kept: str) -> str | None:

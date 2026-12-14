@@ -30,11 +30,11 @@ import struct
 import numpy as np
 from PIL import Image
 
-import audio
-import lang_art
-import features
-import roulette_art
-import splash_logos
+from . import audio
+from . import lang_art
+from . import features
+from . import roulette_art
+from . import splash_logos
 
 PAGE = 512
 FLAG_TINT = 1          # only red/black: colour effects recolour it

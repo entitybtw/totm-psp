@@ -6,9 +6,9 @@ import os
 import sys
 import traceback
 
-import detect
+from . import detect
 import totm_builder
-from build import GAMES, ICON_SIZE, PIC_SIZE, BuildError, Options, build, fit_image, preview_art
+from .build import GAMES, ICON_SIZE, PIC_SIZE, BuildError, Options, build, fit_image, preview_art
 
 REPO = 'https://github.com/entitybtw/totm-psp'
 TABS = (('totm', 'totm'), ('color', 'totm-color'))         # (game, tab caption)

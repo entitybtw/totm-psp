@@ -43,17 +43,17 @@ for m in QtNetwork QtQml QtQuick QtPdf QtSvg QtOpenGL QtDBus QtSql QtTest QtXml 
 case "$OS" in linux) NAME=totm-builder-bin ;; macos) NAME=totm-builder-macos ;; *) NAME=totm-builder ;; esac
 "$VPY" -m PyInstaller --noconfirm --clean --log-level WARN --onefile \
   --name "$NAME" --distpath "$DIST" --workpath "$WORK/pyi" --specpath "$WORK" \
-  --paths builder/totm_builder \
+  --paths builder \
   --collect-all UnityPy --collect-all fmod_toolkit --collect-all archspec --collect-data soundfile \
   --collect-binaries soundfile --collect-binaries soxr --collect-data rich \
   --add-data "$ROOT/builder/totm_builder/port_strings.json:totm_builder" \
   --add-data "$ROOT/builder/totm_builder/resources:totm_builder/resources" \
-  --hidden-import gui --hidden-import cli --hidden-import detect --hidden-import build \
-  --hidden-import assets --hidden-import audio --hidden-import container --hidden-import pbp \
-  --hidden-import totm_extract --hidden-import lang_art --hidden-import roulette_art \
-  --hidden-import splash_logos --hidden-import level_versions --hidden-import il2cpp_enums \
-  --hidden-import apk_manifest --hidden-import banner --hidden-import economy \
-  --hidden-import il2cpp_consts --hidden-import il2cpp_methods --hidden-import il2cpp_serial \
+  --hidden-import totm_builder.gui --hidden-import totm_builder.cli --hidden-import totm_builder.detect --hidden-import totm_builder.build \
+  --hidden-import totm_builder.assets --hidden-import totm_builder.audio --hidden-import totm_builder.container --hidden-import totm_builder.pbp \
+  --hidden-import totm_builder.totm_extract --hidden-import totm_builder.lang_art --hidden-import totm_builder.roulette_art \
+  --hidden-import totm_builder.splash_logos --hidden-import totm_builder.level_versions --hidden-import totm_builder.il2cpp_enums \
+  --hidden-import totm_builder.apk_manifest --hidden-import totm_builder.banner --hidden-import totm_builder.economy \
+  --hidden-import totm_builder.il2cpp_consts --hidden-import totm_builder.il2cpp_methods --hidden-import totm_builder.il2cpp_serial \
   "${EXCLUDES[@]}" \
   builder/packaging/entry.py
 chmod +x "$DIST/$NAME"* 2>/dev/null || true

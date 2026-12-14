@@ -1,12 +1,4 @@
 """Tomb of the Mask PSP builder: turns the user's own copies of the game into
 a complete EBOOT.PBP for the PSP engine."""
-import os
-import sys
 
 __version__ = '0.1.0'
-
-# the extraction modules import each other by their bare names (they also run
-# as scripts from tools/), so the package directory is on the import path
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)

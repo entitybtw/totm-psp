@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 
 from PIL import Image
 
-import totm_extract
+from . import totm_extract
 
 LANGS = ['en', 'de', 'es', 'fr', 'it', 'pt', 'ru', 'ja', 'ko', 'zh-CHT']
 
