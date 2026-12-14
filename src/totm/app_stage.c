@@ -2,6 +2,7 @@
  * PopupSaveGame (revive), PopupPause, PopupStageResults and the game view. */
 #include "app_stage.h"
 #include "app.h"
+#include "app_backdrop.h"
 #include "app_audio.h"
 #include "app_draw.h"
 #include "app_home.h"

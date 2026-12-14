@@ -27,10 +27,6 @@ void home_after_arcade(void);         /* back on Home from the arcade */
 
 /* app.c */
 #define TAB_W 210.0f                  /* the Home tabs, widened for 16:9 (reference: 160) */
-extern double ar_hide;                /* the arcade node's hide (A.TIMER at the press, or -1) */
-#define AR_GROW 0.05
-#define AR_SHRINK 0.15
-float ar_slide(void);
 int menu_clickable(void);
 unsigned player_level(void);
 tm_progress *app_powerups(void);

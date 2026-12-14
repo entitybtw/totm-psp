@@ -1,6 +1,7 @@
 /* The TotM title screen (app_intro.c): the splash and the WebGL ScreenLogo. */
 #include "app_intro.h"
 #include "app.h"
+#include "app_backdrop.h"
 #include "host.h"
 #include "app_audio.h"
 #include "app_draw.h"
