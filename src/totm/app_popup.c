@@ -2,12 +2,14 @@
  * (the box centred on the screen, the glitch mask), rewritten in C. */
 #include "app_popup.h"
 #include "app.h"
+#include "app_draw.h"
 #include "host.h"
 #include "common/res.h"
 #include "common/lang.h"
 #include "common/draw.h"
 #include "common/ui.h"
 #include <pspdisplay.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -201,4 +203,62 @@ void glitch_mask(float dim, float stripes)
         for (y = off - 4; y < 272; y += 4)
             dr_rect(0, (float)(y < 0 ? 0 : y), 480, (float)(y < 0 ? 2 + y : 2), (uint32_t)(stripes * 255) << 24);
     popup_view(k, cy);
+}
+
+/* ------------------------------------------------------------ the popup animation */
+
+/* DOTween's default ease (OutQuad) from a to b over [t0, t0 + d] */
+float tw(double t, double t0, double d, float a, float b)
+{
+    double p = (t - t0) / d;
+    if (p < 0) p = 0;
+    if (p > 1) p = 1;
+    return a + (b - a) * (float)(1 - (1 - p) * (1 - p));
+}
+
+/* PopupController (WebGL reference, research notes; notes in next.md):
+ * PrepareToShow: the mask at 0, img_background inactive at (screen + 10) x 2
+ * and the cells_container children moved out to x -490, +490, -490, ...
+ * ShowContentAnimated: ScreenMaskController.FadeIn(0.6, 0.2) (black DOFade
+ * 0.6 linear, stripes DOFade 1 InQuad), then the ShowContent Sequence:
+ * background on, +0.2 s PlayPopupSound(1), DOSizeDelta (w - 6, h + 6) 0.1 s,
+ * then (w, h) 0.06 s while every cell does DOAnchorPosX(+-6, 0.1) and then
+ * (0, 0.06); +0.26 s the content is live (touches). HideContentAnimated:
+ * PlayPopupSound(1.4), cells to (+-6, 0.06) and out the other way (0.1 s);
+ * the Sequence: 0.06 s, (w - 6, h + 6) 0.06 s, (490, 2) 0.1 s, FadeOut(0.2)
+ * (black linear, stripes InQuad), background off, DestroyPopup after 0.03 s.
+ * Returns 0 while shown or hiding, 1 once DestroyPopup is due. */
+
+int popup_anim_at(double t, double h, float bw, float bh, int cells, popup_anim *o)
+{
+    int i;
+    float sign = 1;
+    if (h >= 0.45) return 1;
+    o->live = h < 0 && t >= 0.76;
+    if (h < 0) {
+        float m = (float)(t / 0.2 > 1 ? 1 : t / 0.2);
+        o->black = 0.6f * m; o->stripes = m * m;
+        o->bg = t >= 0.2;
+        if (t < 0.5) { o->w = tw(t, 0.4, 0.1, 490, bw - 6); o->h = tw(t, 0.4, 0.1, 2, bh + 6); }
+        else { o->w = tw(t, 0.5, 0.06, bw - 6, bw); o->h = tw(t, 0.5, 0.06, bh + 6, bh); }
+        for (i = 0; i < cells; ++i, sign = -sign)
+            o->dx[i] = t < 0.6 ? tw(t, 0.5, 0.1, -sign * 490, sign * 6) : tw(t, 0.6, 0.06, sign * 6, 0);
+    } else {
+        float m = (float)(h < 0.22 ? 0 : (h - 0.22) / 0.2 > 1 ? 1 : (h - 0.22) / 0.2);
+        o->black = 0.6f * (1 - m); o->stripes = 1 - m * m;
+        o->bg = h < 0.42;
+        if (h < 0.12) { o->w = tw(h, 0.06, 0.06, bw, bw - 6); o->h = tw(h, 0.06, 0.06, bh, bh + 6); }
+        else { o->w = tw(h, 0.12, 0.1, bw - 6, 490); o->h = tw(h, 0.12, 0.1, bh + 6, 2); }
+        for (i = 0; i < cells; ++i, sign = -sign)
+            o->dx[i] = h < 0.06 ? tw(h, 0, 0.06, 0, sign * 6) : tw(h, 0.06, 0.1, sign * 6, -sign * 490);
+    }
+    return 0;
+}
+
+/* img_background (Pop_up, 9-sliced) centred at y cy; a 2 px line while thin */
+void popup_bg(float w, float h, float cy)
+{
+    int thin = h < 4;
+    rl_sliced("Pop_up", floorf(RX(-w / 2) + 0.5f), floorf(RY(cy + h / 2) + 0.5f), floorf(w + 0.5f),
+              thin ? 2 : floorf(h + 0.5f), thin ? 1 : 2, thin ? 1 : 2, thin ? 1 : 2, thin ? 1 : 2, RL_YELLOW);
 }

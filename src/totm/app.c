@@ -34,7 +34,7 @@
 #include <time.h>
 
 TotmApp A;
-static AppHost host;
+AppHost host;
 
 static SV S(const char *s) { return sv_s(s); }
 
@@ -91,7 +91,6 @@ static int sa_fx_frame(int number)   /* 0..9 while playing, else -1 */
  * 2 px line across grows to (w - 6, h + 6) in 0.1 s then settles to the
  * screen in 0.06 s; hidden, the same backwards, then black. Black outside.
  * (maintainer 2026-12-03: no glitch mask on these, "like a popup opens") */
-static float tw(double t, double t0, double d, float a, float b);
 static double scr_t0 = -1, scr_clock;   /* scr_clock: app_frame's and the arcade run's time */
 static int scr_closing;
 
@@ -150,11 +149,6 @@ static uint32_t se_rand(void)
     return se_rng;
 }
 
-/* the emitter's rect (centre, size), rate and prefab count (Star_1,
- * Star_2, then Star_3 for the rest); get_newStarPosition picks
- * 2 * Random.Range(-round(w / 4), round(w / 4) + 1) (likewise y) */
-typedef struct { float cx, cy, w, h, rate; int prefabs; } SeRect;
-
 static void se_add(const SeRect *r)
 {
     int qx = (int)lroundf(r->w / 4), qy = (int)lroundf(r->h / 4);
@@ -194,7 +188,7 @@ static void se_run(const SeRect *r)
 /* PopupStageResults/StarsEffect: the whole screen (stage units), rate 30 */
 static const SeRect se_results = {0, 0, 2 * RES_HALF_W, 360, 30, 6};
 
-static void stars_effect(const SeRect *r, float alpha)
+void stars_effect(const SeRect *r, float alpha)
 {
     float k = popup_k, cy = popup_cy;
     int i;
@@ -212,7 +206,7 @@ static void stars_effect(const SeRect *r, float alpha)
     popup_view(k, cy);
 }
 
-static int behind_black(void)
+int behind_black(void)
 {
     return A.DisplayProgress > 0.499 && strcmp(A.Transition, "0") != 0;
 }
@@ -267,7 +261,7 @@ static double su_from;        /* the content scroll at the MoveTo */
 static int su_sounded;
 
 /* the roulette's state (its code is further down) */
-static int roulette_open;
+int roulette_open;
 static tm_wheel wheel;
 static tm_progress wheel_p;
 static uint32_t wheel_rng = 0x5eed1234u;
@@ -284,15 +278,6 @@ static int si_open, rv_open, rv_declined, pz_open;   /* pz: PopupPause (WebGL) *
  * the 3-2-1, 2 restart, 3 exit; pz_count 3..1 while the countdown runs */
 static int pz_arcade, pz_result, pz_count;
 static double pz_end;
-static int ms_open;                    /* PopupMissions (draw_missions) */
-static void missions_open(void);
-static void missions_close(void);
-static void mission_claim(int slot);
-static void draw_missions(void);
-static int nl_open;
-static void new_level_close(void);
-static int home_idle(void);
-static void draw_new_level(void);
 /* PopupStageInfo's PopupController timeline (draw_stage_info): si_t0 = open,
  * si_hide = Close (-1 while shown), si_play = BtnPlayPressed (DestroyPopup
  * then starts the stage instead of returning to the map), si_snd = the
@@ -320,17 +305,15 @@ static int rv_left(void) { return rv_arcade ? rv_arcade_left : story_revives_lef
  * HideContentCoroutine (WebGL func 55101) scales the ArcadeNode to 1.1 in
  * 0.05 s (ease out), then PlayPopupSound(1.4) and down to 0 in 0.15 s (ease
  * in), then the run starts. ar_hide: A.TIMER at the press, or -1. */
-static double ar_hide = -1;
+double ar_hide = -1;
 static int ar_snd;
-#define AR_GROW 0.05
-#define AR_SHRINK 0.15
 /* HideContent's music fade (0.3 s from the press): A.TIMER of it, or -1 */
 static double ar_fade = -1;
 #define AR_FADE 0.3
 /* PSP: BlockTop / BlockBottom slide out with the node (WebGL MoveTo off
  * screen; here one ease-in over the whole hide) and stay out while the
  * screen change to the run plays. 0 in place .. 1 off screen. */
-static float ar_slide(void)
+float ar_slide(void)
 {
     double u;
     if (ar_hide < 0) return !strcmp(A.Transition, "Arcade") ? 1.0f : 0.0f;
@@ -338,7 +321,7 @@ static float ar_slide(void)
     return (float)(u * u);
 }
 /* moves what follows by dy screen pixels (down) until ar_shift(0) */
-static void ar_shift(float dy)
+void ar_shift(float dy)
 {
     ui_flush();
     dr_scene_zoom(1, 240, 136 - dy);
@@ -457,7 +440,7 @@ static void t_next_level(Task *t)
 }
 
 /* called each Home map frame after su_update */
-static void ns_update(void)
+void ns_update(void)
 {
     if (!ns_stage || su_stage || !home_idle()) return;
     A.CurrentLevel = ns_stage;
@@ -821,9 +804,6 @@ static void click_sound(void)
     else if (clicked && !c[0]) clicked = 0;
 }
 
-/* the Home tabs, widened for the 16:9 screen (reference: 160) */
-#define TAB_W 210.0f
-
 /* ------------------------------------------------------------ Welcome */
 static void draw_welcome(void)
 {
@@ -845,7 +825,7 @@ static void draw_welcome(void)
 }
 
 /* ------------------------------------------------------------ Home */
-static int su_active(void);
+int su_active(void);
 static double sm_scroll_for(int i);
 int menu_clickable(void) { return A.DisplayProgress < 0.5 && !strcmp(A.Transition, "0") && ar_hide < 0 && A.PopUp == 0 && !rl_nocoins && !si_open && !rv_open && !pz_open && !ms_open && !nl_open && !su_active(); }
 
@@ -878,7 +858,7 @@ static void su_finish(void)
 }
 
 /* called each Home map frame: start once the transition is over, end it */
-static void su_update(void)
+void su_update(void)
 {
     double t, to;
     if (!su_stage) return;
@@ -894,9 +874,9 @@ static void su_update(void)
     if (t >= SU_T_END) su_finish();
 }
 
-static int su_active(void) { return su_stage && su_t0 >= 0; }
+int su_active(void) { return su_stage && su_t0 >= 0; }
 
-static void LevelList(void);
+void LevelList(void);
 
 /* ------------------------------------------------------------ the roulette
  * The original game's chest popup (PopupRoulette prefab of the Android APK,
@@ -964,7 +944,6 @@ static double ti_splash = -1;
 static int ti_splash_done;
 
 static void intro_start(void);
-static void ti_sprite(const char *name, float x, float y, uint32_t rgba);
 
 static int draw_splash(void)
 {
@@ -1005,7 +984,7 @@ static void intro_start(void)
 }
 
 /* an Image at 1:1 whose pivot is (x, y), on whole pixels */
-static void ti_sprite(const char *name, float x, float y, uint32_t rgba)
+void ti_sprite(const char *name, float x, float y, uint32_t rgba)
 {
     const ResSprite *c = rl_art(name);
     if (!c || !c->w) return;
@@ -1181,17 +1160,15 @@ int app_reveal_active(void)
  * 104 and NodeComingSoon fills the band (140 px instead of 154) so the map fits
  * between the header text and the chest bar. ImgActive's Animator2d is not
  * recorded (drawn still). */
-#define SM_K 2.0f                     /* pixels per canvas unit */
 #define SM_VIEW (480.0f / SM_K)       /* the viewport, units */
 #define SM_Y 14.0f                    /* the rows' middle, pixels (y up) */
 #define SM_ROW 35.0f                  /* half the rows' distance, pixels */
 #define SM_TOP 77.0f                  /* the band NodeComingSoon fills, pixels */
 #define SM_BOTTOM (-63.0f)
-#define SM_PURPLE 0xd600ffu           /* the prefab's (0.839, 0, 1) */
 
 static float sm_x(int i) { return 21.0f + 54.0f * (i / 2); }
 static float sm_y(int i) { int r = i % 2; return SM_Y + (i % 4 >= 2 ? r : !r) * 2 * SM_ROW - SM_ROW; }
-static float sm_max_scroll(void) { float m = sm_x(A.level_count - 1) + 61 - SM_VIEW / 2; return m > 0 ? m : 0; }
+float sm_max_scroll(void) { float m = sm_x(A.level_count - 1) + 61 - SM_VIEW / 2; return m > 0 ? m : 0; }
 static double sm_scroll_for(int i)
 {
     double s = sm_x(i) - SM_VIEW / 2;
@@ -1238,7 +1215,7 @@ static void sm_coming_soon(float cx)
     }
 }
 
-static void LevelList(void)
+void LevelList(void)
 {
     int i, n = A.level_count, open = (int)fmin(A.UnlockedLevels, n);
     double t = su_time();
@@ -1320,7 +1297,7 @@ static void chest_update(void)
     chest_wait = chest_free ? 0 : (double)(TM_CHEST_WAIT - el);
 }
 
-static int chest_is_free(void) { chest_update(); return chest_free; }
+int chest_is_free(void) { chest_update(); return chest_free; }
 
 static void rl_go(int panel)
 {
@@ -1537,19 +1514,6 @@ static void rl_radial_ring(float f, float hw, float hh, float cy, uint32_t rgb)
         }
 }
 
-#define HD_ROW (136 - 20)               /* header row centre, canvas units */
-
-/* GameSettings.blinkAnimationMaterial (ui_blink_green_yellow, shader
- * HappyMagenta/UI/DefaultBlink): the vertex colour runs
- * lerp(_Color1 #00FFD2, _Color2 #FFF600, |2 fract(t * 2.5) - 1|), a 0.4 s
- * triangle wave; badges and blinking ButtonExts use it */
-static uint32_t blink_green_yellow(void)
-{
-    double f = A.TIMER * 2.5, w;
-    w = fabs(2 * (f - floor(f)) - 1);
-    return ((uint32_t)(255 * w + 0.5) << 16) | ((uint32_t)(255 - 9 * w + 0.5) << 8) | (uint32_t)(210 * (1 - w) + 0.5);
-}
-
 /* the BlinkGreenYellow Animator clip (sector images): Image colour from
  * (1, 0.965, 0) to (0, 0.965, 0.824) and back, cubic ease in-out
  * (2s^3 - 3s^2 + 1), 1/6 s each way, looping; t from the clip's start */
@@ -1574,63 +1538,6 @@ static int rv_clip_key(double t, int keys)
 {
     int k = (int)(t * 12);
     return k < 2 ? 1 : k < keys ? k : 0;
-}
-
-/* DOTween's default ease (OutQuad) from a to b over [t0, t0 + d] */
-static float tw(double t, double t0, double d, float a, float b)
-{
-    double p = (t - t0) / d;
-    if (p < 0) p = 0;
-    if (p > 1) p = 1;
-    return a + (b - a) * (float)(1 - (1 - p) * (1 - p));
-}
-
-/* PopupController (WebGL reference, research notes; notes in next.md):
- * PrepareToShow: the mask at 0, img_background inactive at (screen + 10) x 2
- * and the cells_container children moved out to x -490, +490, -490, ...
- * ShowContentAnimated: ScreenMaskController.FadeIn(0.6, 0.2) (black DOFade
- * 0.6 linear, stripes DOFade 1 InQuad), then the ShowContent Sequence:
- * background on, +0.2 s PlayPopupSound(1), DOSizeDelta (w - 6, h + 6) 0.1 s,
- * then (w, h) 0.06 s while every cell does DOAnchorPosX(+-6, 0.1) and then
- * (0, 0.06); +0.26 s the content is live (touches). HideContentAnimated:
- * PlayPopupSound(1.4), cells to (+-6, 0.06) and out the other way (0.1 s);
- * the Sequence: 0.06 s, (w - 6, h + 6) 0.06 s, (490, 2) 0.1 s, FadeOut(0.2)
- * (black linear, stripes InQuad), background off, DestroyPopup after 0.03 s.
- * Returns 0 while shown or hiding, 1 once DestroyPopup is due. */
-typedef struct { float black, stripes, w, h, dx[5]; int bg, live; } popup_anim;
-
-static int popup_anim_at(double t, double h, float bw, float bh, int cells, popup_anim *o)
-{
-    int i;
-    float sign = 1;
-    if (h >= 0.45) return 1;
-    o->live = h < 0 && t >= 0.76;
-    if (h < 0) {
-        float m = (float)(t / 0.2 > 1 ? 1 : t / 0.2);
-        o->black = 0.6f * m; o->stripes = m * m;
-        o->bg = t >= 0.2;
-        if (t < 0.5) { o->w = tw(t, 0.4, 0.1, 490, bw - 6); o->h = tw(t, 0.4, 0.1, 2, bh + 6); }
-        else { o->w = tw(t, 0.5, 0.06, bw - 6, bw); o->h = tw(t, 0.5, 0.06, bh + 6, bh); }
-        for (i = 0; i < cells; ++i, sign = -sign)
-            o->dx[i] = t < 0.6 ? tw(t, 0.5, 0.1, -sign * 490, sign * 6) : tw(t, 0.6, 0.06, sign * 6, 0);
-    } else {
-        float m = (float)(h < 0.22 ? 0 : (h - 0.22) / 0.2 > 1 ? 1 : (h - 0.22) / 0.2);
-        o->black = 0.6f * (1 - m); o->stripes = 1 - m * m;
-        o->bg = h < 0.42;
-        if (h < 0.12) { o->w = tw(h, 0.06, 0.06, bw, bw - 6); o->h = tw(h, 0.06, 0.06, bh, bh + 6); }
-        else { o->w = tw(h, 0.12, 0.1, bw - 6, 490); o->h = tw(h, 0.12, 0.1, bh + 6, 2); }
-        for (i = 0; i < cells; ++i, sign = -sign)
-            o->dx[i] = h < 0.06 ? tw(h, 0, 0.06, 0, sign * 6) : tw(h, 0.06, 0.1, sign * 6, -sign * 490);
-    }
-    return 0;
-}
-
-/* img_background (Pop_up, 9-sliced) centred at y cy; a 2 px line while thin */
-static void popup_bg(float w, float h, float cy)
-{
-    int thin = h < 4;
-    rl_sliced("Pop_up", floorf(RX(-w / 2) + 0.5f), floorf(RY(cy + h / 2) + 0.5f), floorf(w + 0.5f),
-              thin ? 2 : floorf(h + 0.5f), thin ? 1 : 2, thin ? 1 : 2, thin ? 1 : 2, thin ? 1 : 2, RL_YELLOW);
 }
 
 /* PopupSaveGame as SaveGameController runs it (APK libil2cpp.so, notes in
@@ -2320,520 +2227,6 @@ static void draw_roulette(void)
     if (rl_nocoins) draw_nocoins();
 }
 
-/* BtnPlayRouletteFull (ScreenMain/BlockOffers): the cyan Pop_up plate with
- * the black Chest_small, "OPEN CHEST" and a white badge with "1" while a chest
- * is free. As in the WebGL build it spans the bottom dock (anchors 0..1 of the
- * same block as BtnShop/BtnStory/BtnArcade) and sits right above it, its
- * content centred. Registered before the tab content (so it wins the click)
- * and drawn after it (so it is on top). */
-#define CHEST_H 24
-static void chest_button_rect(float *l, float *t, float *w)
-{
-    float dock_top = floorf(res_sy(-150 + 30));                /* top of the tab buttons, pixels */
-    *l = floorf(240.0f - RES_HALF_W * RES_SCALE) + 4;
-    *w = 480.0f - 2 * *l;
-    *t = dock_top - 2 - CHEST_H;
-}
-
-static void chest_button_click(void)
-{
-    float l, t, w;
-    chest_button_rect(&l, &t, &w);
-    ui_click_zone(0, (136 - (t + CHEST_H / 2.0f)) / RES_SCALE, w / RES_SCALE, CHEST_H / RES_SCALE,
-                  "RouletteOpen", menu_clickable());
-}
-
-static void draw_chest_button(void)
-{
-    const char *label = tr_or("str.btn.openChest", "OPEN CHEST");
-    int tw = rl_text_w(label, 1), cw = 14 + 4 + tw;
-    float l, t, w, cx, cy;
-    chest_button_rect(&l, &t, &w);
-    if (!strcmp(ui_current_click(), "RouletteOpen")) t += 2;
-    cy = 136 - (t + CHEST_H / 2.0f);
-    cx = floorf(-cw / 2.0f);                                    /* content left, PSP units from centre */
-    ui_flush();
-    rl_sliced("Pop_up", l, t, w, (float)CHEST_H, 2, 2, 2, 2, 0x00ffd2);
-    rl_sprite("Chest_small", cx + 7, cy, 1, 0x000000);
-    rl_text(label, cx + 14 + 4 + tw / 2.0f, cy, 1, 0x000000);
-    if (chest_is_free()) {
-        rl_sprite("Circle", cx + cw + 12, cy, 1, blink_green_yellow());
-        rl_text_ink("1", cx + cw + 12, cy, 1, 0x000000);
-    }
-    ui_flush();
-}
-
-/* PopupMissions (webgl_ui_dump.py PopupMissions; MissionsController,
- * MissionNodeController in the WebGL reference): Pop_up 152 x 216, cells from the top:
- * cell_header 21 ("MISSIONS", btn_close at +66), then three node_mission
- * cells 65 high: img_line 140 on the top edge, img_icon 26 x 26 at (-57,
- * -18), lbl_description from x -38 centred 12 down, ImgProgressBg 108 x 9
- * (Progress_bar_back, bottom 31 down, x 16) with img_progressBar 106 x 7
- * and "value/goal", buttons_container 140 x 24 centred 47.5 down with
- * BtnClaimReward ("CLAIM n@") once the mission is done. BtnComplete (skip by
- * Skipit/video) has no PSP counterpart. PopupController's show and hide
- * animation as the other popups (popup_anim_at). Strings: Language.en
- * str.mission.description.*. The icon per type follows the sprite names
- * (Mission_1_Map_1 .. Mission_8_Spin; assumed, not read from the code). */
-static double ms_t0, ms_hide = -1;
-static int ms_snd;
-
-static void missions_open(void)
-{
-    if (ms_open || !host.powerups || !TM_HAS(TM_FEAT_MISSIONS)) return;
-    ms_open = 1; ms_t0 = A.TIMER; ms_hide = -1; ms_snd = 0;
-}
-
-static void missions_close(void)
-{
-    if (!ms_open || ms_hide >= 0) return;
-    ms_hide = A.TIMER;
-    play_apk_pitch("PopUp", 1.4);
-}
-
-static int missions_ready_count(const tm_progress *p)
-{
-    int i, n = 0;
-    for (i = 0; i < 3; ++i) n += tm_mission_ready(p, i);
-    return n;
-}
-
-/* BtnClaimRewardPressed -> ClaimReward: the coins (PlayBuySound), the next
- * mission in the slot (DataManager), saved */
-static void mission_claim(int slot)
-{
-    static uint32_t rng = 0x2545f491u;
-    tm_progress *p = host.powerups ? (tm_progress *)host.powerups() : 0;
-    uint32_t before;
-    if (!p || slot < 0 || slot > 2 || !ms_open || ms_hide >= 0) return;
-    before = p->coins;
-    rng ^= (uint32_t)(A.TIMER * 1000);
-    if (!tm_claim_mission(p, slot, &rng)) return;
-    E.Coins += p->coins - before;
-    play_apk("Buy");
-    if (host.powerups_save) host.powerups_save();
-    save_progress();
-}
-
-static void mission_text(char *out, size_t n, int type, uint32_t goal)
-{
-    if (lang_current()) {                  /* str.mission.description.<type>[.1 once/.2 twice/.3 n] */
-        char k[40];
-        if (type == 1 || type == 7) snprintf(k, sizeof k, "str.mission.description.%d.%d", type, goal <= 2 ? (int)goal : 3);
-        else snprintf(k, sizeof k, "str.mission.description.%d", type);
-        tr_int(out, (int)n, k, (long)goal);
-        return;
-    }
-    static const char *const fmt[8] = {
-        "COMPLETE STAGE %u\nIN STORY MODE", "PLAY ARCADE MODE\n%u TIMES", "COLLECT %u DOTS",
-        "COLLECT %u STARS", "COMPLETE STAGE %u\nWITHOUT REVIVE", "COLLECT ALL DOTS\nIN %u STAGES",
-        "GAIN SCORE %u IN\nARCADE IN ONE RUN", "OPEN CHEST %u TIMES"};
-    if (type == 1 && goal <= 2) { snprintf(out, n, goal == 1 ? "PLAY ARCADE MODE ONCE" : "PLAY ARCADE MODE TWICE"); return; }
-    if (type == 7 && goal <= 2) { snprintf(out, n, goal == 1 ? "OPEN CHEST ONCE" : "OPEN CHEST TWICE"); return; }
-    snprintf(out, n, fmt[type & 7], (unsigned)goal);
-}
-
-static void draw_missions(void)
-{
-    static const char *const icon[8] = {"Mission_1_Map_1", "Mission_2_Arcade_1", "Mission_3_Dots",
-        "Mission_4_Stars", "Mission_5_Map_2", "Mission_6_Map_3", "Mission_7_Arcade_2", "Mission_8_Spin"};
-    tm_progress *p = host.powerups ? (tm_progress *)host.powerups() : 0;
-    popup_anim pa;
-    char t[128], a[16];
-    int i, ok;
-    if (!p || popup_anim_at(A.TIMER - ms_t0, ms_hide >= 0 ? A.TIMER - ms_hide : -1, 152, 216, 4, &pa)) {
-        ms_open = 0;                                   /* MissionsController.DestroyPopup */
-        return;
-    }
-    if (!ms_snd && A.TIMER - ms_t0 >= 0.4) { ms_snd = 1; play_apk("PopUp"); }
-    ok = pa.live && A.DisplayProgress < 0.5;
-    glitch_mask(pa.black, pa.stripes);
-    if (!pa.bg) return;
-    popup_view(1, 0);
-    popup_bg(pa.w, pa.h, 0);
-    /* cell_header: 108 .. 87 */
-    rl_text(tr_or("str.missions", "MISSIONS"), pa.dx[0], 97.5f, 1, 0x000000);
-    ui_click_zone((66 + pa.dx[0]) / RES_SCALE, 97.5f / RES_SCALE, 20 / RES_SCALE, 20 / RES_SCALE, "MissionsClose", ok);
-    rl_sprite("Close", 66 + pa.dx[0], 97.5f, 1, 0x000000);
-    for (i = 0; i < 3; ++i) {
-        float x = pa.dx[i + 1], top = 87 - 65.0f * i, fill;
-        uint32_t goal = tm_mission_goal_of(p, i), v = tm_mission_shown(p, i);
-        int type = p->mission_type[i] & 7;
-        const char *nl;
-        rl_line(x, top, 140);
-        rl_sprite(icon[type], -57 + x, top - 18, 1, 0x000000);
-        mission_text(t, sizeof t, type, goal);
-        nl = strchr(t, '\n');
-        if (nl) {
-            char l1[96];
-            snprintf(l1, sizeof l1, "%.*s", (int)(nl - t), t);
-            rl_text(l1, -38 + x + rl_text_w(l1, 1) / 2.0f, top - 12 + 5.5f, 1, 0x000000);
-            rl_text(nl + 1, -38 + x + rl_text_w(nl + 1, 1) / 2.0f, top - 12 - 5.5f, 1, 0x000000);
-        } else
-            rl_text(t, -38 + x + rl_text_w(t, 1) / 2.0f, top - 12, 1, 0x000000);
-        /* ImgProgressBg: x -38 .. 70, top - 31 .. top - 22 */
-        rl_sliced("Progress_bar_back", floorf(RX(-38 + x) + 0.5f), floorf(RY(top - 22) + 0.5f), 108, 9, 2, 2, 2, 2, 0x000000);
-        fill = goal ? (float)v / (float)goal : 0;
-        if (fill > 1) fill = 1;
-        snprintf(a, sizeof a, "%u/%u", (unsigned)v, (unsigned)goal);
-        /* value_container: a black plate (spaces either side) under the yellow
-         * label. A fill ending a pixel or two past the plate would show its
-         * end cap as a stroke right of the digits ("6/10" read as "6/101"),
-         * so such an end is tucked under the plate. */
-        {
-            int w = rl_text_w(a, 1) + 4;
-            float px = floorf(RX(16 + x) - w / 2.0f), fx = floorf(RX(-37 + x) + 0.5f);
-            float fw = fmaxf(4, floorf(106 * fill + 0.5f)), pr = px + w;
-            if (fx + fw > pr && fx + fw < pr + 4) fw = pr - fx;
-            if (fill > 0)
-                rl_sliced("Progress_bar", fx, floorf(RY(top - 23) + 0.5f), fw, 7, 2, 2, 2, 2, RL_YELLOW);
-            dr_rect(px, floorf(RY(top - 22) + 0.5f), (float)w, 9, rl_rgb(0x000000));
-            rl_text(a, 16 + x, top - 26.5f, 1, RL_YELLOW);
-        }
-        if (tm_mission_ready(p, i)) {
-            char act[16];
-            char r[16];
-            snprintf(r, sizeof r, " %u@", (unsigned)tm_mission_reward[type][p->mission_index[i] % 7]);
-            if (lang_current()) tr_str(t, sizeof t, "str.mission.claim", r);
-            else snprintf(t, sizeof t, "CLAIM%s", r);
-            snprintf(act, sizeof act, "MissionClaim%d", i);
-            /* buttons_container 140 x 24 at (0, -15) from the 65-high cell's centre (rl_button y = bottom edge) */
-            rl_button(x, top - 32.5f - 15 - 12, 140, 24, RL_YELLOW, t, act, ok);
-        }
-    }
-}
-
-/* ScreenMain BlockHeader (webgl_ui_dump.py ScreenMain): LevelProgress
- * (Exp_bar_back 70 x 12, "LVL" and the level on the left, Exp_bar 55 x 8
- * filled by DataManager.NextLevelProgressOnLevel(allScore, level)) and
- * BtnMissions below it (Missions_icon 14 x 14, a white Circle badge with the
- * count of done missions: UpdateMissionsCount). Part of the main HUD: drawn
- * on every Home tab but the shop (it has its own header), at 2x under the
- * coin counter (the WebGL canvas is 160 units wide on a phone).
- *
- * GameOverController.<UpdateScore>d__67 (reference) after a story
- * stage or an arcade run: Score_count plays looped while the bar counts the
- * new points in (and the arcade SCORE label counts up), over 0.5 s per level
- * crossed plus one (field 56 = 0.5 * (levels + 1): read as such, the exact
- * operand is not certain); then StopAudioSource, New_record with the NEW
- * label scaled 5 -> 1 in 0.2 s when the best was beaten, and
- * GameStateController.ShowNewLevel (PopupNewLevel) on a level up. The
- * SCORE xN / MAX plates are not drawn. */
-static uint32_t lv_shown = 0xFFFFFFFFu, lv_from, lv_to;
-static double lv_t0 = -1, lv_dur, lv_new_t = -1;
-static int lv_after_arcade, nl_level;
-/* a level reached by a count that ended off an idle Home (a stage or the
- * arcade starting, another popup up): PopupNewLevel waits for Home */
-static int nl_pending;
-static double nl_t0, nl_hide = -1;
-static int nl_live;                     /* the box takes touches (PopupController) */
-static int nl_snd;
-
-static float level_fill(uint32_t xp)
-{
-    unsigned lv = tm_level(xp);
-    if (lv >= 20 || tm_level_xp[lv] <= tm_level_xp[lv - 1]) return 1;
-    return (float)(xp - tm_level_xp[lv - 1]) / (float)(tm_level_xp[lv] - tm_level_xp[lv - 1]);
-}
-
-/* 0..1 of the running count, or 1 with no count (the arcade score label) */
-static double score_count_u(void)
-{
-    if (lv_t0 < 0) return 1;
-    if (A.TIMER < lv_t0) lv_t0 = A.TIMER;   /* A.TIMER restarted (a story stage): count again */
-    return fmin(1, (A.TIMER - lv_t0) / lv_dur);
-}
-
-/* Home with nothing on top and no screen change running: the only state a
- * popup may open in by itself */
-static int home_idle(void)
-{
-    return !strcmp(A.backdrop, "Home") && A.DisplayProgress <= 0.01 && !strcmp(A.Transition, "0") && ar_hide < 0 && !A_popup() &&
-           !roulette_open && !rl_nocoins && !su_active();
-}
-
-static void score_count_step(const tm_progress *p)
-{
-    const SfxClip *c = sfx_find("Score_count");
-    static double loop_t;
-    if (lv_shown == 0xFFFFFFFFu || lv_shown > p->xp) lv_shown = p->xp;
-    if (nl_pending && !nl_open && home_idle()) {           /* ShowNewLevel */
-        nl_open = 1; nl_level = nl_pending; nl_t0 = A.TIMER; nl_hide = -1; nl_snd = 0; nl_live = 0;
-        nl_pending = 0;
-    }
-    if (lv_t0 < 0) {
-        if ((lv_shown == p->xp && !lv_after_arcade) || A.DisplayProgress > 0.01 || A_popup()) return;
-        lv_from = lv_shown; lv_to = p->xp; lv_t0 = A.TIMER;
-        lv_dur = 0.5 * (tm_level(lv_to) - tm_level(lv_from) + 1);
-        loop_t = -1;
-    }
-    if (score_count_u() < 1) {
-        lv_shown = lv_from + (uint32_t)((lv_to - lv_from) * score_count_u());
-        if (c && (loop_t < 0 || A.TIMER - loop_t >= c->samples / 22050.0)) { loop_t = A.TIMER; play_apk("Score_count"); }
-        return;
-    }
-    lv_shown = lv_to; lv_t0 = -1;
-    if (c) audio_stop_pcm(c->pcm);
-    if (lv_after_arcade && host.arcade_scores) {
-        unsigned sc = 0, best = 0; int record = 0;
-        host.arcade_scores(&sc, &best, &record);
-        if (record) { lv_new_t = A.TIMER; play_apk("New_record"); }
-    }
-    lv_after_arcade = 0;
-    if (tm_level(lv_to) > tm_level(lv_from)) nl_pending = (int)tm_level(lv_to);
-}
-
-/* ScreenMain/BlockTop (webgl_ui_dump.py ScreenMain), at 2x: BlockHeader is
- * a 20-unit row at the top with LevelProgress (70 x 12, left 8) on the left
- * and BlockCoins (Coin_icon, the count at size 8, btnAddCoins Plus_button - not drawn on PSP;
- * right -4) on the right; under it BtnMissions (20 x 20 at (4, -20), badge
- * Circle with the ready count) on the left and BtnSettings (20 x 20 at
- * (-4, -20)) on the right, PSP: buttons moved up right under the row (maintainer 2026-12-02). The shop
- * keeps only the coins (it has its own header and close button). The
- * horizontal spacing of BlockCoins' layout group is assumed (2 units). */
-#define HD_BTN (136 - 46)               /* BtnMissions / BtnSettings centre, right under the row */
-static void draw_coins_block(void)
-{
-    /* BlockCoins without WebGL's Plus_button (maintainer 2026-12-02: no plus
-     * next to the coins); the count stays a link to the shop. */
-    const ResSprite *ic = rl_art("Coin_icon");
-    float r = 240 - 8, iw = ic && ic->w ? 2.0f * ic->w / ic->res : 0;
-    float x;
-    char t[16];
-    snprintf(t, sizeof t, "%g", E.Coins);
-    x = r - rl_text_w(t, 2) / 2.0f;
-    rl_text(t, x, HD_ROW, 2, RL_YELLOW);
-    x -= rl_text_w(t, 2) / 2.0f + 4 + iw / 2;
-    rl_sprite("Coin_icon", x, HD_ROW, 2, RL_YELLOW);
-    ui_click_zone((x - iw / 2 + r) / 2 / RES_SCALE, HD_ROW / RES_SCALE, (r - x + iw / 2) / RES_SCALE, 40 / RES_SCALE,
-                  "GoShopTab", menu_clickable());
-}
-
-static void header_button(float bx, const char *icon, const char *action)
-{
-    int down = !strcmp(ui_current_click(), action);
-    ui_click_zone(bx / RES_SCALE, HD_BTN / RES_SCALE, 40 / RES_SCALE, 40 / RES_SCALE, action, menu_clickable());
-    rl_sprite(icon, bx, HD_BTN - (down ? 2 : 0), 2, RL_YELLOW);
-}
-
-/* LevelProgress: the XP bar (not in an APK without the level table or its art, TM_FEAT_LEVELS) */
-static void draw_xp_bar(const tm_progress *p)
-{
-    const ResSprite *c = rl_art("Exp_bar");
-    float fill, l = -240 + 16, y = HD_ROW;
-    char t[8];
-    unsigned lv = tm_level(lv_shown);
-    fill = level_fill(lv_shown);
-    rl_sprite("Exp_bar_back", l + 70, y, 2, RL_YELLOW);
-    rl_text(tr_or("str.lvl", "LVL"), l + 12.5f, y + 6.4f, 1, 0x000000);
-    snprintf(t, sizeof t, "%u", lv);
-    rl_text_ink(t, l + 12, y - 3, 1, 0x000000);   /* ink-centred in the LVL square (B1) */
-    if (c && c->w && fill > 0) {
-        float s = 2.0f / c->res, w = floorf(c->w * fill + 0.5f);
-        dr_page(c->page);
-        dr_sprite(c->x, c->y, w, c->h, floorf(RX(l + 26) + 0.5f), floorf(RY(y + 8) + 0.5f), w * s, c->h * s,
-                  rl_rgb(RL_YELLOW));
-    }
-}
-
-static void draw_level_block(void)
-{
-    tm_progress *p = host.powerups ? (tm_progress *)host.powerups() : 0;
-    char t[8];
-    int n;
-    if (!p) return;
-    score_count_step(p);                /* also the arcade score count-up, with or without the bar */
-    if (TM_HAS(TM_FEAT_LEVELS)) draw_xp_bar(p);
-    if (!TM_HAS(TM_FEAT_MISSIONS)) return;   /* BtnMissions: not in an APK without missions */
-    /* BtnMissions; badge at (-2, -1) from the button's right middle, 18 x 18 */
-    header_button(-240 + 28, "Missions_icon", "MissionsOpen");
-    if (A.UnlockedLevels > 1) tm_mission_credit_stages(p, (uint32_t)A.UnlockedLevels - 1);
-    n = missions_ready_count(p);
-    if (n > 0) {
-        float bx = -240 + 48 - 4, by = HD_BTN + 8;
-        snprintf(t, sizeof t, "%d", n);
-        rl_sprite("Circle", bx, by, 2, blink_green_yellow());
-        rl_text_ink(t, bx, by, 2, 0x000000);   /* label Text size 8 (as the coins); WebGL offset (0.5, 0) dropped: ink-centred (B1) */
-    }
-}
-
-static void draw_block_top(void)
-{
-    draw_coins_block();
-    if (!strcmp(A.MenuTab, "shop")) return;
-    header_button(240 - 28, "Settings_button", "SettingsPopUp");
-    draw_level_block();                 /* slides out with BlockTop (ar_shift) */
-}
-
-/* PopupNewLevel (webgl_ui_dump.py PopupNewLevel, NewLevelController with the
- * New_level clip): Pop_up_new_level 114 x 160 at y +20, cells: header 20
- * "YOU HAVE REACHED", cell_level 14 ("LEVEL" over a line 100), cell_icon 50
- * (Eagle 100 x 42, the level in the 16-size font at +5), cell_reward 10
- * "REWARD", cell_description 36 "SCORE MULTIPLIER X{n}", cell_close 30 with
- * btn_close 72 x 26 (label "OK", str.btn.ok). "NEW MASK UNLOCKED" is not
- * shown.
- * Timeline (WebGL NewLevelController.ShowContent, func 55509, and
- * <ShowContentCoroutine>d__7, func 55507): ScreenMask FadeIn(0.6, 0.2), whose
- * callback turns animation_eagle on (160 x 160 at the screen centre, colour
- * (1, 0.965, 0), Animator ImageEagleAnimation, clip NewLevel: new_level_1..14
- * at 20 fps, Image disabled at 0.7 s). The coroutine waits each frame until
- * that Image is off, then StarsEffect.ActivateEmitter (the whole screen,
- * rate 40, prefabs Star_1, Star_2, Star_3 x3, not autoStart), the eagle off
- * and the base PopupController.ShowContent: the box comes in as in every
- * popup, from NL_BODY on, with its popup sound (New_level). */
-#define NL_EAGLE 0.2                    /* FadeIn's callback */
-#define NL_BODY (NL_EAGLE + 0.7)        /* the clip turns its Image off */
-static const SeRect nl_stars = {0, 0, 2 * RES_HALF_W, 360, 40, 5};
-
-static void new_level_close(void)
-{
-    if (!nl_open || nl_hide >= 0 || !nl_live) return;
-    nl_hide = A.TIMER;
-    play_apk_pitch("PopUp", 1.4);
-}
-
-static void draw_new_level(void)
-{
-    popup_anim pa;
-    char t[128];
-    int ok;
-    double tt = A.TIMER - nl_t0, tb = tt - NL_BODY;
-    if (popup_anim_at(tb < 0 ? 0 : tb, nl_hide >= 0 ? A.TIMER - nl_hide : -1, 114, 160, 5, &pa)) {
-        nl_open = 0;
-        stars_effect(NULL, 0);
-        return;
-    }
-    if (nl_hide < 0 && tb < 0) {        /* the first FadeIn; the base one later is already there */
-        float m = (float)(tt / 0.2 > 1 ? 1 : tt / 0.2);
-        pa.black = 0.6f * m; pa.stripes = m * m;
-    }
-    /* New_level_5 (2.3 s fanfare, loud from its start) begins with the eagle so its rise plays over the
-     * eagle clip and the box lands on its peak; it used to start 0.4 s into the box, after the eagle
-     * (maintainer: out of sync). WebGL's exact trigger was not found statically. */
-    if (!nl_snd && tt >= NL_EAGLE) { nl_snd = 1; play_apk("New_level_5"); }
-    nl_live = pa.live;
-    ok = pa.live && A.DisplayProgress < 0.5;
-    glitch_mask(pa.black, pa.stripes);
-    if (tb >= 0) stars_effect(&nl_stars, pa.stripes);
-    ui_flush();
-    popup_view(1, 0);
-    if (nl_hide < 0 && tt >= NL_EAGLE && tb < 0) {
-        int f = (int)((tt - NL_EAGLE) * 20);
-        snprintf(t, sizeof t, "new_level_%d", (f > 13 ? 13 : f) + 1);
-        ti_sprite(t, 0, 0, rl_rgb(RL_YELLOW));
-    }
-    if (!pa.bg) return;
-    popup_bg(pa.w, pa.h, 0);
-    rl_text(tr_or("str.youHaveReached", "YOU HAVE REACHED"), pa.dx[0], 70, 1, 0x000000);
-    rl_text(tr_or("str.level", "LEVEL"), pa.dx[1], 53, 1, 0x000000);
-    rl_line(pa.dx[1], 46, 100);
-    rl_sprite("Eagle", pa.dx[2], 21, 1, 0x000000);
-    snprintf(t, sizeof t, "%d", nl_level);
-    rl_text(t, pa.dx[2], 26, 2, RL_YELLOW);
-    rl_text(tr_or("str.reward", "REWARD"), pa.dx[3], -6, 1, 0x000000);
-    if (lang_current()) tr_int(t, sizeof t, "str.scoreMultX", nl_level);
-    else snprintf(t, sizeof t, "SCORE MULTIPLIER X%d", nl_level);
-    rl_text(t, pa.dx[3], -20, 1, 0x000000);
-    rl_button(pa.dx[4], -64, 72, 26, RL_YELLOW, tr_or("str.btn.ok", "OK"), "NewLevelClose", ok);
-}
-
-/* ScreenMain/ArcadeNode (WebGL ui tree, research/webgl-arcade-tab.md): the
- * description, the Gates image between two burning torches, SCORE | BEST and
- * PLAY ARCADE, centred on the screen. Purple (0.839, 0, 1) but the yellow
- * values and button; texts at font size 8 (1x), the button label at 14. */
-#define AR_PURPLE 0xd600ffu
-static void draw_arcade_node(void)
-{
-    unsigned score = 0, best = 0;
-    int record = 0;
-    float s = 1;
-    char b[16], torch[8];
-    if (ar_hide >= 0) {                 /* HideContentCoroutine's ArcadeNode scale */
-        double t = A.TIMER - ar_hide, u;
-        if (t < AR_GROW) { u = t / AR_GROW; s = (float)(1 + 0.1 * u * (2 - u)); }
-        else { u = (t - AR_GROW) / AR_SHRINK; s = u >= 1 ? 0 : (float)(1.1 * (1 - u * u)); }
-        if (s <= 0) return;
-    }
-    if (!strcmp(A.Transition, "Arcade")) return;   /* shrunk away; the screen change runs */
-    if (host.arcade_scores) host.arcade_scores(&score, &best, &record);
-    /* WebGL fits the 160-unit-wide canvas to a phone, where the gates fill
-     * 3/8 of the width; the PSP draws the node's texts and art at 2x (crisp,
-     * nearest) round the gates at y = 13 so it fits between the header and
-     * the chest bar. The button keeps the PSP's 1x size like the popups'. */
-    float z = 2 * s, gy = 13 * s;
-    {
-        char l[48];
-        rl_text(tr_line(l, sizeof l, "str.arcade.description", "CLASSIC ENDLESS MODE", 0), 0, 86 * s, z, AR_PURPLE);
-    }
-    /* WebGL's "NO ENERGY REQUIRED" line left out: this port has no energy (A2, maintainer) */
-    rl_sprite("Gates_1", 0, gy, z, AR_PURPLE);
-    /* Torch_1/2: Image Torch_1, pivot at the bottom (+-22, -11), Animator
-     * clip Torch = Torch_1..4 at 12 fps, looping */
-    snprintf(torch, sizeof torch, "Torch_%d", (int)(A.TIMER * 12) % 4 + 1);
-    rl_sprite(torch, -22 * z, gy - 6.5f * z, z, AR_PURPLE);
-    rl_sprite(torch, 22 * z, gy - 6.5f * z, z, AR_PURPLE);
-    rl_text(tr_or("str.score", "SCORE"), -50 * z, gy + 3 * z, z, AR_PURPLE);
-    rl_sprite("score_separator", -50 * z, gy - 2.5f * z, z, 0xffffff);
-    snprintf(b, sizeof b, "%u", lv_after_arcade ? (unsigned)(score * score_count_u()) : score);
-    rl_text(b, -50 * z, gy - 8 * z, z, RL_YELLOW);
-    if (record && !lv_after_arcade) {          /* NEW: scale 5 -> 1 in 0.2 s (OutQuad) after the count */
-        /* A.TIMER restarts at 0 with a story stage: a start time ahead of it is an old one, the scale done */
-        double u = lv_new_t < 0 || A.TIMER < lv_new_t ? 1 : fmin(1, (A.TIMER - lv_new_t) / 0.2);
-        float k = (float)(5 - 4 * u * (2 - u));
-        rl_text(tr_or("str.new", "NEW"), 50 * z, gy + 11 * z, z * k, 0xffffff);
-    }
-    rl_text(tr_or("str.best", "BEST"), 50 * z, gy + 3 * z, z, AR_PURPLE);
-    rl_sprite("score_separator", 50 * z, gy - 2.5f * z, z, 0xffffff);
-    snprintf(b, sizeof b, "%u", best);
-    rl_text(b, 50 * z, gy - 8 * z, z, RL_YELLOW);
-    rl_button_k(0, -60 * s, 110 * s, 26 * s, RL_YELLOW, tr_or("str.playArcade", "PLAY ARCADE"), 2 * s, "OpenArcade",
-                menu_clickable() && ar_hide < 0);
-}
-
-static void draw_home(void)
-{
-    float dx, dy;
-    int started;
-    if (behind_black()) return;
-    ui_set_fx(0, 0, 0);
-    ar_shift(110 * ar_slide());
-    ui_tab_button(0, -150, TAB_W, 60, 1, 0xfbff00, 0x000000, "webgl", "map", !strcmp(A.MenuTab, "map"),
-                  menu_clickable(), "GoMapTab", 0, 0);
-    ui_tab_button(-TAB_W, -150, TAB_W, 60, 1, 0xfbff00, 0x000000, "webgl", "shop", !strcmp(A.MenuTab, "shop"),
-                  menu_clickable(), "GoShopTab", 0, 0);
-    /* the stage editor is cut; its tab is the NumPlay arcade */
-    ui_tab_button(TAB_W, -150, TAB_W, 60, 1, 0xfbff00, 0x000000, "webgl", "arcade", !strcmp(A.MenuTab, "arcade"),
-                  menu_clickable(), "GoArcadeTab", 0, 0);
-    if (strcmp(A.MenuTab, "shop")) chest_button_click();
-    ar_shift(0);
-    /* no tab title: WebGL BlockHeader is only the level and the coins */
-    ui_set_fx(160, -20, 0);
-    if (!strcmp(A.MenuTab, "map")) {
-        if (ui_scroll_zone(0, 0, 2 * RES_HALF_W, 220, menu_clickable(), "HomeLevelScroll", &dx, &dy, &started)) {
-            static double base;
-            if (started) base = A.HomeLevelScrollProgress;
-            A.HomeLevelScrollProgress = base + dx * RES_SCALE;   /* the old pixel speed, in 2-pixel units */
-        }
-        /* lbl_storyDescription (str.story.description); lbl_storyHeader "MAP"
-         * left out as the arcade node's header is: the MAP tab names it */
-        rl_text(tr_or("str.story.description", "STAGE BASED MODE"), 0, 86, SM_K, SM_PURPLE);
-        su_update();
-        ns_update();
-        LevelList();
-        if (A.HomeLevelScrollProgress < 0) A.HomeLevelScrollProgress = 0;
-        if (A.HomeLevelScrollProgress > sm_max_scroll()) A.HomeLevelScrollProgress = sm_max_scroll();
-    } else if (!strcmp(A.MenuTab, "arcade")) {
-        draw_arcade_node();
-    } else {
-        draw_shop();
-    }
-    ar_shift(110 * ar_slide());
-    if (strcmp(A.MenuTab, "shop")) draw_chest_button();
-    ar_shift(-70 * ar_slide());
-    draw_block_top();
-    ar_shift(0);
-}
-
 /* ------------------------------------------------------------ Game */
 /* GameController.ShakeGame(4, false) on the player's death (APK 0x985b58,
  * coroutine MoveNext 0xcb7974): the game transform turns towards +-4, -+3,
@@ -2923,8 +2316,8 @@ static void drop_home_popups(void)
 {
     if (roulette_open && rl_panel == RL_REWARD) roulette_claim();
     roulette_open = 0; rl_leaving = 0; rl_close_after = 0; rl_pop_t0 = rl_pop_hide = -1;
-    if (nl_open) { nl_pending = nl_level; nl_open = 0; }
-    si_open = ms_open = rl_nocoins = 0;
+    home_popups_drop();
+    si_open = rl_nocoins = 0;
 }
 
 static void enter_backdrop(const char *name)
@@ -3050,7 +2443,7 @@ static void reset_game(void)
         if (host.powerups_save) host.powerups_save();
     }
     su_stage = 0; su_t0 = -1; ns_stage = 0;
-    nl_open = nl_pending = 0; lv_t0 = -1; lv_shown = 0xFFFFFFFFu; lv_after_arcade = 0;
+    home_reset();
     save_progress();
     app_switch_backdrop("StartGame");
 }
@@ -3113,7 +2506,7 @@ int app_take_arcade_request(void)
 void app_back_from_arcade(void)
 {
     pz_arcade = pz_open = pz_result = pz_count = 0;   /* a run left from its pause (boot test) */
-    music(1); screen_open(); lv_after_arcade = 1; lv_new_t = -1;
+    music(1); screen_open(); home_after_arcade();
 }
 
 /* the run's fade-in under the same glitch mask (Popup_and_Loading_Layer):
@@ -3309,7 +2702,6 @@ void app_draw(void)
 
 
 const char *A_backdrop(void) { return A.backdrop; }
-int app_new_level_pending(void) { return nl_pending; }
 int A_popup(void) { return A.PopUp || si_open || rv_open || pz_open || sr_open || ms_open || nl_open; }
 void app_action(const char *name) { app_broadcast(name); }
 
