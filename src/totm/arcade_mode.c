@@ -32,6 +32,11 @@ static uint32_t last_score;
 static int last_record;
 
 #define SAVE_GAME "TOMBOFTHEMASK"   /* the save folder, on ms0 or ef0 */
+#ifdef TOTM_BOOT_TEST
+#define SAVE_NAME "ARCADE_TEST.BIN"   /* the scripted run starts fresh, the player's save untouched */
+#else
+#define SAVE_NAME "ARCADE.BIN"
+#endif
 #define SAVE_MAGIC 0x4D544F54u
 
 typedef struct { uint32_t magic, size; tm_progress p; uint32_t sum; } SaveFile;
@@ -49,14 +54,14 @@ static void save(void)
     SaveFile f;
     f.magic = SAVE_MAGIC; f.size = sizeof f.p; f.p = game.p;
     f.sum = fnv(&f, (uint32_t)offsetof(SaveFile, sum));
-    data_save_write(SAVE_GAME, "ARCADE.BIN", &f, sizeof f);
+    data_save_write(SAVE_GAME, SAVE_NAME, &f, sizeof f);
 }
 
 /* game.p from ARCADE.BIN; left as it was when the file is missing or bad */
 static int load(void)
 {
     SaveFile f;
-    int ok = data_save_read(SAVE_GAME, "ARCADE.BIN", &f, sizeof f) == (int)sizeof f && f.magic == SAVE_MAGIC &&
+    int ok = data_save_read(SAVE_GAME, SAVE_NAME, &f, sizeof f) == (int)sizeof f && f.magic == SAVE_MAGIC &&
              f.size == sizeof f.p && f.sum == fnv(&f, (uint32_t)offsetof(SaveFile, sum)) &&
              tm_progress_ok(&f.p);
     if (ok) {
@@ -75,6 +80,9 @@ int arcade_mode_init(const uint8_t *sections, uint32_t size)
 {
     if (!tm_load_sections(sections, size)) return 0;
     tm_sound_hook = on_sound;          /* stages and the arcade */
+#ifdef TOTM_BOOT_TEST
+    data_save_remove(SAVE_GAME, SAVE_NAME);
+#endif
     if (!load()) tm_new_progress(&game.p);
     ready = 1;
     return 1;
