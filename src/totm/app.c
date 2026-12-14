@@ -183,7 +183,7 @@ static void app_broadcast(const char *b)
         E.MapZoom = sv_num(sv_letter(S(b), 10));
         A.PopUp = 0;          /* BenchmarkGo: the benchmark stage is not ported */
     } else if (!strncmp(b, "WallStyle", 9)) {
-        A.WallStyle = sv_num(S(b + 9));
+        /* the wall style choice is not ported (nothing reads it) */
     } else if (ieq(b, "NewLevelClose")) {
         new_level_close();
     } else if (ieq(b, "MissionsOpen")) {
@@ -295,7 +295,7 @@ void app_init(const AppHost *h, int level_count)
     sl_init(&A.settings, "TotM Settings", 8);
     progress_defaults();
     if (!app_load_progress()) lang_set(system_lang());   /* the first run: the PSP's language */
-    A.WallStyle = 1; A.WallColor = 165; A.WallBrightness = 0;
+    A.WallColor = 165; A.WallBrightness = 0;
     A.GameSpeed = 1;
     E.FPS = 60;
     snprintf(A.Transition, sizeof A.Transition, "0");
@@ -315,10 +315,6 @@ void app_frame(double dt, float mx, float my, int down, const int arrows[4], int
         E.GameTIMER += dt * (on_stage_game ? A.GameSpeed : 1);
     A.TIMER += dt;
     screen_tick(dt);
-    /* ColorEffects */
-    A.color_wall = A.WallColor + 3 * sin(360 * A.TIMER * 3.14159265358979 / 180);
-    A.color_elements = 50 * (sin((720 * A.TIMER + 180) * 3.14159265358979 / 180) + 1);
-    A.color_ennemies = 50 * (sin(720 * A.TIMER * 3.14159265358979 / 180) + 1);
     /* the click loop, then the screens' scripts */
     if (!strcmp(A.backdrop, "StartGame")) { if (click_now) intro_click(); }
     ui_input(mx, my, down, fire);

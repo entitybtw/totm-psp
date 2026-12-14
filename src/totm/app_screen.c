@@ -185,7 +185,6 @@ void ChangeDisplayProgress(double dt)
         }
         A.HomeShopScroll += (A.HomeShopScrollProgress - A.HomeShopScroll) / 12;
         A.HomeLevelScroll += (A.HomeLevelScrollProgress - A.HomeLevelScroll) / 12;
-        A.CSLScroll += (A.CSLScrollProgress - A.CSLScroll) / 12;
     }
 }
 

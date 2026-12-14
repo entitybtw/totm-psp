@@ -11,17 +11,12 @@ typedef struct {
     char Transition[16];                /* $Transition?: "0" or a target */
     char MenuTab[16];
     double HomeLevelScroll, HomeLevelScrollProgress, HomeShopScroll, HomeShopScrollProgress;
-    double CSLScroll, CSLScrollProgress;
-    double UnlockedLevels, CurrentLevel, CollectedDots;
-    double WallStyle, WallColor, WallBrightness;
-    double color_wall, color_elements, color_ennemies;   /* ColorEffects */
+    double UnlockedLevels, CurrentLevel;
+    double WallColor, WallBrightness;
     int Welcome;                        /* $#Welcome? */
-    char CollectedDots_text[16];        /* the win popup's '+N' bonus text */
-    double resume_until;                /* resumegame countdown end (TIMER) */
     SList popup, level_stats, settings;
     int level_count;                    /* Android stages available */
-    double lava;
-    int wheel_plays;                        /* the loaded stage's %Lava */
+    int wheel_plays;
 } TotmApp;
 
 extern TotmApp A;
