@@ -3,6 +3,7 @@
 #define TOTM_APP_HOME_H
 #include "arcade/game.h"
 #include "host.h"
+#include "app_screen.h"                   /* SeRect */
 
 void shop_show(int tab, double scroll);
 void shop_buy(int which);             /* -1 a shield, 0.. an upgrade */
@@ -33,7 +34,6 @@ extern double ar_hide;                /* the arcade node's hide (A.TIMER at the 
 #define AR_GROW 0.05
 #define AR_SHRINK 0.15
 float ar_slide(void);
-void ar_shift(float dy);
 extern int roulette_open;
 int chest_is_free(void);
 int su_active(void);
@@ -41,12 +41,6 @@ void su_update(void);
 void ns_update(void);
 void LevelList(void);
 float sm_max_scroll(void);
-int behind_black(void);
-/* the StarsEffect emitter's rect (centre, size), rate and prefab count (Star_1,
- * Star_2, then Star_3 for the rest); get_newStarPosition picks
- * 2 * Random.Range(-round(w / 4), round(w / 4) + 1) (likewise y) */
-typedef struct { float cx, cy, w, h, rate; int prefabs; } SeRect;
-void stars_effect(const SeRect *r, float alpha);
 extern int rl_nocoins;                /* PopupNoCoins shown */
 int menu_clickable(void);
 unsigned player_level(void);
