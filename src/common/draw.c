@@ -140,8 +140,8 @@ static void box_tris(float u0, float v0, float u1, float v1, uint32_t c, float x
 void dr_sprite(int u, int v, int w, int h, float x, float y, float dw, float dh, uint32_t c)
 {
     /* whole pixels: the same art never shimmers between frames */
-    float x0 = floorf(ZX(x) + 0.5f), y0 = floorf(ZY(y) + 0.5f);
-    float x1 = floorf(ZX(x + dw) + 0.5f), y1 = floorf(ZY(y + dh) + 0.5f);
+    float x0 = fm_floorf(ZX(x) + 0.5f), y0 = fm_floorf(ZY(y) + 0.5f);
+    float x1 = fm_floorf(ZX(x + dw) + 0.5f), y1 = fm_floorf(ZY(y + dh) + 0.5f);
     if (x1 <= x0) x1 = x0 + 1;
     if (y1 <= y0) y1 = y0 + 1;
     if (scene_rot) { box_tris((float)u, (float)v, (float)(u + w), (float)(v + h), c, x0, y0, x1, y1); return; }

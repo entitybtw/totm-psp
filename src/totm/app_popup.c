@@ -8,6 +8,7 @@
 #include "common/lang.h"
 #include "common/draw.h"
 #include "common/ui.h"
+#include "platform/fastmath.h"
 #include <pspdisplay.h>
 #include <math.h>
 #include <stdio.h>
@@ -259,6 +260,6 @@ int popup_anim_at(double t, double h, float bw, float bh, int cells, popup_anim 
 void popup_bg(float w, float h, float cy)
 {
     int thin = h < 4;
-    rl_sliced("Pop_up", floorf(RX(-w / 2) + 0.5f), floorf(RY(cy + h / 2) + 0.5f), floorf(w + 0.5f),
-              thin ? 2 : floorf(h + 0.5f), thin ? 1 : 2, thin ? 1 : 2, thin ? 1 : 2, thin ? 1 : 2, RL_YELLOW);
+    rl_sliced("Pop_up", fm_floorf(RX(-w / 2) + 0.5f), fm_floorf(RY(cy + h / 2) + 0.5f), fm_floorf(w + 0.5f),
+              thin ? 2 : fm_floorf(h + 0.5f), thin ? 1 : 2, thin ? 1 : 2, thin ? 1 : 2, thin ? 1 : 2, RL_YELLOW);
 }

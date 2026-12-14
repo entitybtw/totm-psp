@@ -65,10 +65,10 @@ void mask_icon(int i, int frame, float x, float y, int dim)
     uint32_t rgb = i >= 0 && i < tm_mask_count && tm_masks[i].custom_color ? tm_masks[i].main_rgb : RL_YELLOW;
     float k;
     if (!m || !m->w) return;
-    k = floorf(28.0f / ((float)m->h / m->res) + 0.5f) / m->res;
+    k = fm_floorf(28.0f / ((float)m->h / m->res) + 0.5f) / m->res;
     if (k <= 0) k = 1.0f / m->res;
     dr_page(m->page);
-    dr_sprite(m->x, m->y, m->w, m->h, floorf(RX(x) - m->w * k / 2), floorf(RY(y) - m->h * k / 2),
+    dr_sprite(m->x, m->y, m->w, m->h, fm_floorf(RX(x) - m->w * k / 2), fm_floorf(RY(y) - m->h * k / 2),
               m->w * k, m->h * k, res_pen_rgba(rgb, dim ? 50 : 0));
 }
 
@@ -293,7 +293,7 @@ static uint32_t blink_sector_rgb(double t)
 static void rl_wheel(float ox)
 {
     const ResSprite *m = rl_art("Middle");
-    float cx = floorf(RX(ox) + 0.5f), cy = RY(0), wz = (float)(wheel.angle / 1024.0);
+    float cx = fm_floorf(RX(ox) + 0.5f), cy = RY(0), wz = (float)(wheel.angle / 1024.0);
     char b[16];
     int i;
     static float rim_c[65], rim_s[65];                  /* the unit circle in 64 steps, made once */
@@ -333,7 +333,7 @@ static void rl_wheel(float ox)
         int kind = tm_wheel_content[i][0], v = tm_wheel_content[i][1];
         float a = (22.5f + 45.0f * i + wz) * 3.14159265f / 180.0f;
         float r = kind == 1 ? 51.0f : 52.0f;            /* the box hangs from radius 60; upright text sits in a little so "@250" clears the rim */
-        float ux = floorf(cx - r * sinf(a) + 0.5f) - 240.0f, uy = floorf(r * cosf(a) + 0.5f);
+        float ux = fm_floorf(cx - r * sinf(a) + 0.5f) - 240.0f, uy = fm_floorf(r * cosf(a) + 0.5f);
         if (kind == 1) { rl_sprite("Wheel_prize", ux, uy, 1, RL_YELLOW); continue; }
         if (kind == 3) snprintf(b, sizeof b, "^|%d", v);
         else snprintf(b, sizeof b, "@%d", tm_eco.roulette_coin_base * v);

@@ -457,7 +457,7 @@ void draw_revive(void)
     rl_sprite(n, slide, man_y, 1, RL_YELLOW);
     if (rv_type == 0) {
         /* revives_counter at (17, -19) of the icon, pivot (0, 0), 13 x 13 */
-        dr_rect(floorf(RX(17 + slide)), RY(man_y - 19 + 13), 13, 13, rl_rgb(0x000000));
+        dr_rect(fm_floorf(RX(17 + slide)), RY(man_y - 19 + 13), 13, 13, rl_rgb(0x000000));
         snprintf(n, sizeof n, "%d", rv_left());
         rl_text(n, 17 + slide + 6.5f + 0.5f, man_y - 19 + 6.5f, 1, RL_YELLOW);
         ui_click_zone((47 + slide) / RES_SCALE, 58 / RES_SCALE, 20 / RES_SCALE, 20 / RES_SCALE, "ReviveNo",

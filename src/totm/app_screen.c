@@ -6,6 +6,7 @@
 #include "host.h"
 #include "common/draw.h"
 #include "common/ui.h"
+#include "platform/fastmath.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -45,7 +46,7 @@ void screen_window(void)
     }
     if (w > 480) w = 480;
     if (h > 272) h = 272;
-    x0 = floorf((480 - w) / 2 + 0.5f); y0 = floorf((272 - h) / 2 + 0.5f);
+    x0 = fm_floorf((480 - w) / 2 + 0.5f); y0 = fm_floorf((272 - h) / 2 + 0.5f);
     w = 480 - 2 * x0; h = 272 - 2 * y0;
     ui_flush();
     popup_view(1, 0);

@@ -412,12 +412,12 @@ void app_draw_hints(void)
         hint_row(2, b, l);
     } else if (!strcmp(A.backdrop, "Home") && menu_clickable()) {
         /* L / R on the outer tabs' top corners, TRIANGLE on the chest button */
-        float top = floorf(res_sy(-120)) + 3, l, t, w;
-        if (strcmp(A.MenuTab, "shop")) hint_badge(HB_L, floorf(res_sx(-1.5f * TAB_W)) + 3, top);
-        if (strcmp(A.MenuTab, "arcade")) hint_badge(HB_R, floorf(res_sx(1.5f * TAB_W)) - 3 - HB_SZ, top);
+        float top = fm_floorf(res_sy(-120)) + 3, l, t, w;
+        if (strcmp(A.MenuTab, "shop")) hint_badge(HB_L, fm_floorf(res_sx(-1.5f * TAB_W)) + 3, top);
+        if (strcmp(A.MenuTab, "arcade")) hint_badge(HB_R, fm_floorf(res_sx(1.5f * TAB_W)) - 3 - HB_SZ, top);
         if (strcmp(A.MenuTab, "shop")) {
             chest_button_rect(&l, &t, &w);
-            hint_badge(HB_TRIANGLE, l + w - HB_SZ - 8, t + floorf((CHEST_H - HB_SZ) / 2.0f));
+            hint_badge(HB_TRIANGLE, l + w - HB_SZ - 8, t + fm_floorf((CHEST_H - HB_SZ) / 2.0f));
         }
     }
 }

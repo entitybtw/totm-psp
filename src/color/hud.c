@@ -98,7 +98,7 @@ static float clamp01(double v) { return v < 0 ? 0.0f : v > 1 ? 1.0f : (float)v; 
 /* HM.Easing.easeIn (type 1, power 2) and linear, over [t0, t0 + d] */
 static float ease_in(double t, double t0, double d) { float k = clamp01((t - t0) / d); return k * k; }
 static float lin(double t, double t0, double d) { return clamp01((t - t0) / d); }
-static float snap(float v) { return floorf(v + 0.5f); }
+static float snap(float v) { return fm_floorf(v + 0.5f); }
 
 /* The CanvasScaler matches height (160 x 284 reference), so the canvas spans the whole
  * screen: 272 px tall, 480 px wide (about 501 units). Anchors are fractions of the full
@@ -118,7 +118,7 @@ static void sprite(const char *name, float x, float y, float sx, float sy, uint3
     {
         /* the columns that land on the screen only: the revive popup's man opens 100 times wide */
         float l = snap(x + c->left * sx / r), tw = sx / r;
-        int i0 = l < 0 ? (int)floorf(-l / tw) : 0, i1 = (int)ceilf((480 - l) / tw);
+        int i0 = l < 0 ? (int)fm_floorf(-l / tw) : 0, i1 = (int)fm_ceilf((480 - l) / tw);
         if (i1 > c->w) i1 = c->w;
         if (i1 <= i0) return;
         dr_page(c->page);
@@ -210,7 +210,7 @@ void hud_draw_splash(double t)
         for (i = 0; i < res_image_count; ++i) {
             const ResImage *im = &res_images[i];
             float top = strcmp(im->name, "LogoPG") ? 136 + 20 * k : 136 - 430 * k;
-            dr_image(im->name, floorf(240 - im->w / 2.0f + 0.5f), floorf(top + 0.5f), abgr(0xffffff, a));
+            dr_image(im->name, fm_floorf(240 - im->w / 2.0f + 0.5f), fm_floorf(top + 0.5f), abgr(0xffffff, a));
         }
     /* Loading (Animator2d: Preloader_1..18 at 12 fps, then Preloader_1 for 6 frames, looping; 46 units
      * at scale 8.58, centred) while the game scene loads, once the logos are gone */
@@ -579,7 +579,7 @@ static float diamond(float X, float Y)
 
 static void time_frame(float left, float hw, float hh)
 {
-    const float x0 = floorf(240 - hw), y0 = floorf(136 - hh);
+    const float x0 = fm_floorf(240 - hw), y0 = fm_floorf(136 - hh);
     const int w = (int)(hw * 2), h = (int)(hh * 2);
     const float a = left * 6.2831853f, lim = left >= 1 ? 4 : diamond(cosf(a), sinf(a));
     int y, pass;
@@ -690,7 +690,7 @@ void hud_draw_cursor(float x, float y, int focus)
             return;
         }
     if (focus >= 0) return;   /* focused, but its popup is not up (opening or closing) */
-    x = floorf(x); y = floorf(y);
+    x = fm_floorf(x); y = fm_floorf(y);
     dr_rect(x - 1, y - 6, 2, 12, abgr(0xffffff, 1));
     dr_rect(x - 6, y - 1, 12, 2, abgr(0xffffff, 1));
     dr_rect(x - 1, y - 1, 2, 2, abgr(0x000000, 1));

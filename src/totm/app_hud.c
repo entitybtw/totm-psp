@@ -43,7 +43,7 @@ void hud_countdown(int n)
 static void hud_label(const char *t, float x, float y, float k, int align)
 {
     float w = rl_text_w(t, k), l = align < 0 ? x : align > 0 ? x - w : x - w / 2;
-    dr_rect(floorf(RX(l) - k + 0.5f), floorf(RY(y + 5.5f * k / 2 + k) + 0.5f), w + 2 * k, 7 * k + 2 * k, rl_rgb(0));
+    dr_rect(fm_floorf(RX(l) - k + 0.5f), fm_floorf(RY(y + 5.5f * k / 2 + k) + 0.5f), w + 2 * k, 7 * k + 2 * k, rl_rgb(0));
     rl_text(t, l + w / 2, y, k, RL_YELLOW);
 }
 
@@ -80,7 +80,7 @@ static void hud_powerup_bar(float l, float r, const char *icon, double fill)
     float y = -136 + 24, top = RY(y + 12), w = r - l, bl = l + 24, bw = w - 26;
     rl_sliced_k("Progress_bar_back", RX(l), top, w, 24, 2, 2, 2, 2, 2, 0xffffff);
     if (fill > 0) {
-        float fw = floorf(bw * (float)(fill > 1 ? 1 : fill) + 0.5f);
+        float fw = fm_floorf(bw * (float)(fill > 1 ? 1 : fill) + 0.5f);
         if (fw >= 8) rl_sliced_k("Progress_bar", RX(bl), top + 2, fw, 20, 2, 2, 2, 2, 2, RL_YELLOW);
     }
     rl_sprite(icon, l + 12, y, 2, RL_YELLOW);
@@ -138,9 +138,9 @@ void hud_powerup_name(const tm_game *g)
         }
     w = (rl_text_w(name, 3) + 2.0f * (8 + 7)) * sx;
     h = 2.0f * 16 * sy;
-    rl_sliced_xy("Powerup_text_back", floorf(RX(-w / 2) + 0.5f), floorf(RY(cy) - h / 2 + 0.5f), w, h, 6, 7, 6, 7,
+    rl_sliced_xy("Powerup_text_back", fm_floorf(RX(-w / 2) + 0.5f), fm_floorf(RY(cy) - h / 2 + 0.5f), w, h, 6, 7, 6, 7,
                  2 * sx, 2 * sy, rl_rgb(0xffffff));
-    rl_text_xy(name, floorf(RX(sx * (2.0f * (8 - 7) / 2) - rl_text_w(name, 3) * sx / 2) + 0.5f), cy, 3 * sx, 3 * sy,
+    rl_text_xy(name, fm_floorf(RX(sx * (2.0f * (8 - 7) / 2) - rl_text_w(name, 3) * sx / 2) + 0.5f), cy, 3 * sx, 3 * sy,
                rl_rgb(RL_YELLOW));
     if (line) dr_rect(RX(-220), RY(cy) - 2, 440, 4, rl_rgb(RL_YELLOW));
 }

@@ -19,6 +19,7 @@
 #include "common/ui.h"
 #include "common/mask.h"
 #include "arcade/game.h"
+#include "platform/fastmath.h"
 #include "platform/sfx.h"
 #include "platform/audio.h"
 #include <math.h>
@@ -45,7 +46,7 @@ static float shop_fx, shop_fy, shop_fw, shop_fh;
  * "UPGRADE @n" / "MAX", bar fill = level / the APK's level count, both tab labels shown, the
  * tabs widened to half the screen each, no close button
  * (the Home tabs leave the shop), no StarsEffect. */
-static float shop_base(void) { return 136.0f - (floorf(res_sy(-120)) - 3); }   /* panel bottom, canvas y */
+static float shop_base(void) { return 136.0f - (fm_floorf(res_sy(-120)) - 3); }   /* panel bottom, canvas y */
 
 /* a shop cell's text width: the cells are 97 px between their lines */
 #define SHOP_TEXT_W 89
@@ -80,7 +81,7 @@ static void shop_tab_button(float l, int which, const char *icon, const char *la
     snprintf(act, sizeof act, "ShopTab%d", which);
     ui_click_zone((RX(cx) - 240) / RES_SCALE, (top - 15) / RES_SCALE, SHOP_TAB_W / RES_SCALE, 30 / RES_SCALE, act,
                   menu_clickable());
-    rl_sliced(shop_tab == which ? "ShopTabButton_disabled" : "ShopTabButton_normal", floorf(RX(l)), RY(top),
+    rl_sliced(shop_tab == which ? "ShopTabButton_disabled" : "ShopTabButton_normal", fm_floorf(RX(l)), RY(top),
               SHOP_TAB_W, 30, 4, 8, 4, 4, RL_YELLOW);
     /* the label at 2x (a whole scale keeps the pixel font's strokes even;
      * 1x if a translation is too wide), the icon left of it, the pair
@@ -91,7 +92,7 @@ static void shop_tab_button(float l, int which, const char *icon, const char *la
         float k = 2, iw = ic && ic->w ? (float)ic->w / ic->res : 0, lw, l0, my;
         if (iw + 4 + rl_text_w(label, k) > SHOP_TAB_W - 16) k = 1;
         lw = (float)rl_text_w(label, k);
-        l0 = floorf(cx - (iw + 4 + lw) / 2);
+        l0 = fm_floorf(cx - (iw + 4 + lw) / 2);
         my = top - (shop_tab == which ? 15 : 17);
         rl_sprite(icon, l0 + iw / 2, my, 1, 0x000000);
         rl_text(label, l0 + iw + 4 + lw / 2, my, k, 0x000000);
@@ -173,7 +174,7 @@ static void shop_bar(float cx, float cy, int level)
     if (c && c->w && level > 0) {
         int w = c->w * level / tm_upgrade_count;
         dr_page(c->page);
-        dr_sprite(c->x, c->y, w, c->h, floorf(RX(cx - 31.5f) + 1), floorf(RY(cy + 1)), (float)w / c->res,
+        dr_sprite(c->x, c->y, w, c->h, fm_floorf(RX(cx - 31.5f) + 1), fm_floorf(RY(cy + 1)), (float)w / c->res,
                   (float)c->h / c->res, rl_rgb(RL_YELLOW));
     }
 }
@@ -198,7 +199,7 @@ static void shop_powerups(float x0, float cy)
     rl_sprite("pw_Shield_big", cx, cy + 26, 1, RL_YELLOW);
     snprintf(t, sizeof t, "%u", (unsigned)pr->shields);
     tw = (float)rl_text_w(t, 1);
-    dr_rect(floorf(RX(cx + 18)), floorf(RY(cy + 20)), tw + 2, 9, rl_rgb(0x000000));
+    dr_rect(fm_floorf(RX(cx + 18)), fm_floorf(RY(cy + 20)), tw + 2, 9, rl_rgb(0x000000));
     rl_text(t, cx + 19 + tw / 2, cy + 15.5f, 1, RL_YELLOW);
     if (lang_current()) tr_int(t, sizeof t, "str.shield.description.short", tm_eco.shield_secs);
     else snprintf(t, sizeof t, "PROTECT YOURSELF\nFROM CRASHING\nFOR %d SEC.\nACTIVATES WITH O", tm_eco.shield_secs);
@@ -275,9 +276,9 @@ void draw_shop(void)
     shop_tab_button(-240 + 4, 0, "Tab_Masks_icon", tr_or("str.masks", "MASKS"));
     shop_tab_button(240 - 4 - SHOP_TAB_W, 1, "Tab_Powerups_icon", tr_or("str.powerups", "POWERUPS"));
     ui_flush();
-    dr_rect(0, floorf(RY(base + 131)), 480, 131, rl_rgb(RL_YELLOW));
+    dr_rect(0, fm_floorf(RY(base + 131)), 480, 131, rl_rgb(RL_YELLOW));
     {
-        float x0 = -240 - floorf((float)A.HomeShopScroll + 0.5f);
+        float x0 = -240 - fm_floorf((float)A.HomeShopScroll + 0.5f);
         if (shop_tab) shop_powerups(x0, cy);
         else shop_masks(x0, cy);
     }
@@ -370,8 +371,8 @@ static uint32_t blink_green_yellow(void)
  * and drawn after it (so it is on top). */
 void chest_button_rect(float *l, float *t, float *w)
 {
-    float dock_top = floorf(res_sy(-150 + 30));                /* top of the tab buttons, pixels */
-    *l = floorf(240.0f - RES_HALF_W * RES_SCALE) + 4;
+    float dock_top = fm_floorf(res_sy(-150 + 30));                /* top of the tab buttons, pixels */
+    *l = fm_floorf(240.0f - RES_HALF_W * RES_SCALE) + 4;
     *w = 480.0f - 2 * *l;
     *t = dock_top - 2 - CHEST_H;
 }
@@ -392,7 +393,7 @@ static void draw_chest_button(void)
     chest_button_rect(&l, &t, &w);
     if (!strcmp(ui_current_click(), "RouletteOpen")) t += 2;
     cy = 136 - (t + CHEST_H / 2.0f);
-    cx = floorf(-cw / 2.0f);                                    /* content left, PSP units from centre */
+    cx = fm_floorf(-cw / 2.0f);                                    /* content left, PSP units from centre */
     ui_flush();
     rl_sliced("Pop_up", l, t, w, (float)CHEST_H, 2, 2, 2, 2, 0x00ffd2);
     rl_sprite("Chest_small", cx + 7, cy, 1, 0x000000);
@@ -513,7 +514,7 @@ void draw_missions(void)
         } else
             rl_text(t, -38 + x + rl_text_w(t, 1) / 2.0f, top - 12, 1, 0x000000);
         /* ImgProgressBg: x -38 .. 70, top - 31 .. top - 22 */
-        rl_sliced("Progress_bar_back", floorf(RX(-38 + x) + 0.5f), floorf(RY(top - 22) + 0.5f), 108, 9, 2, 2, 2, 2, 0x000000);
+        rl_sliced("Progress_bar_back", fm_floorf(RX(-38 + x) + 0.5f), fm_floorf(RY(top - 22) + 0.5f), 108, 9, 2, 2, 2, 2, 0x000000);
         fill = goal ? (float)v / (float)goal : 0;
         if (fill > 1) fill = 1;
         snprintf(a, sizeof a, "%u/%u", (unsigned)v, (unsigned)goal);
@@ -523,12 +524,12 @@ void draw_missions(void)
          * so such an end is tucked under the plate. */
         {
             int w = rl_text_w(a, 1) + 4;
-            float px = floorf(RX(16 + x) - w / 2.0f), fx = floorf(RX(-37 + x) + 0.5f);
-            float fw = fmaxf(4, floorf(106 * fill + 0.5f)), pr = px + w;
+            float px = fm_floorf(RX(16 + x) - w / 2.0f), fx = fm_floorf(RX(-37 + x) + 0.5f);
+            float fw = fmaxf(4, fm_floorf(106 * fill + 0.5f)), pr = px + w;
             if (fx + fw > pr && fx + fw < pr + 4) fw = pr - fx;
             if (fill > 0)
-                rl_sliced("Progress_bar", fx, floorf(RY(top - 23) + 0.5f), fw, 7, 2, 2, 2, 2, RL_YELLOW);
-            dr_rect(px, floorf(RY(top - 22) + 0.5f), (float)w, 9, rl_rgb(0x000000));
+                rl_sliced("Progress_bar", fx, fm_floorf(RY(top - 23) + 0.5f), fw, 7, 2, 2, 2, 2, RL_YELLOW);
+            dr_rect(px, fm_floorf(RY(top - 22) + 0.5f), (float)w, 9, rl_rgb(0x000000));
             rl_text(a, 16 + x, top - 26.5f, 1, RL_YELLOW);
         }
         if (tm_mission_ready(p, i)) {
@@ -685,9 +686,9 @@ static void draw_xp_bar(const tm_progress *p)
     snprintf(t, sizeof t, "%u", lv);
     rl_text_ink(t, l + 12, y - 3, 1, 0x000000);   /* ink-centred in the LVL square (B1) */
     if (c && c->w && fill > 0) {
-        float s = 2.0f / c->res, w = floorf(c->w * fill + 0.5f);
+        float s = 2.0f / c->res, w = fm_floorf(c->w * fill + 0.5f);
         dr_page(c->page);
-        dr_sprite(c->x, c->y, w, c->h, floorf(RX(l + 26) + 0.5f), floorf(RY(y + 8) + 0.5f), w * s, c->h * s,
+        dr_sprite(c->x, c->y, w, c->h, fm_floorf(RX(l + 26) + 0.5f), fm_floorf(RY(y + 8) + 0.5f), w * s, c->h * s,
                   rl_rgb(RL_YELLOW));
     }
 }

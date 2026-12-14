@@ -25,7 +25,7 @@ void rl_sprite(const char *name, float x, float y, float k, uint32_t rgb)
     if (!c || !c->w) return;
     s = k / c->res;
     dr_page(c->page);
-    dr_sprite(c->x, c->y, c->w, c->h, floorf(RX(x) - c->w * s / 2 + 0.5f), floorf(RY(y) - c->h * s / 2 + 0.5f),
+    dr_sprite(c->x, c->y, c->w, c->h, fm_floorf(RX(x) - c->w * s / 2 + 0.5f), fm_floorf(RY(y) - c->h * s / 2 + 0.5f),
               c->w * s, c->h * s, rl_rgb(rgb));
 }
 
@@ -74,7 +74,7 @@ void rl_sliced_k(const char *name, float l, float t, float w, float h, int bl, i
 
 void rl_vline(float x, float y, float h, uint32_t rgb)
 {
-    rl_sliced("Vertical_line", floorf(RX(x)), floorf(RY(y) - h / 2 + 0.5f), 1, h, 0, 0, 0, 0, rgb);
+    rl_sliced("Vertical_line", fm_floorf(RX(x)), fm_floorf(RY(y) - h / 2 + 0.5f), 1, h, 0, 0, 0, 0, rgb);
 }
 
 /* the hm_pxl_01 font (the original's): k pixels per font pixel */
@@ -100,7 +100,7 @@ void rl_text(const char *t, float x, float y, float k, uint32_t rgb)
  * spread evenly over the gaps) dropped */
 static void rl_text_cut(const char *t, float px, float y, float kx, float ky, int cut, int gaps, uint32_t tint)
 {
-    float base = floorf(RY(y) + 2.5f * ky + 0.5f);
+    float base = fm_floorf(RY(y) + 2.5f * ky + 0.5f);
     unsigned ch;
     int j = 0;
     while ((ch = lang_next_char(&t)) != 0) {
@@ -128,7 +128,7 @@ static void rl_text_from(const char *t, float px, float y, float k, uint32_t tin
 /* the same with a final vertex colour (alpha included) */
 void rl_text_c(const char *t, float x, float y, float k, uint32_t tint)
 {
-    rl_text_from(t, floorf(RX(x) - rl_text_w(t, k) / 2.0f + 0.5f), y, k, tint);
+    rl_text_from(t, fm_floorf(RX(x) - rl_text_w(t, k) / 2.0f + 0.5f), y, k, tint);
 }
 
 /* a CJK glyph (drawn ~11 px high, a line may break on either side of it) */
@@ -156,7 +156,7 @@ void rl_text_fit(const char *t, float x, float y, int maxw, uint32_t rgb)
         cut = gaps;
         kx = (float)maxw / (float)(w - gaps);
     }
-    rl_text_cut(t, floorf(RX(x) - (w - cut) * kx / 2.0f + 0.5f), y, kx, 1, cut, gaps, rl_rgb(rgb));
+    rl_text_cut(t, fm_floorf(RX(x) - (w - cut) * kx / 2.0f + 0.5f), y, kx, 1, cut, gaps, rl_rgb(rgb));
 }
 
 /* CJK punctuation and small kana that must not start a line */
@@ -223,7 +223,7 @@ void rl_text_ink(const char *t, float x, float y, float k, uint32_t rgb)
         pen += lang_glyph_adv(ch == '\n' ? ' ' : ch);
     }
     if (lo > hi) return;
-    rl_text_from(t, floorf(RX(x) - (lo + hi) * k / 2.0f + 0.5f), y, k, rl_rgb(rgb));
+    rl_text_from(t, fm_floorf(RX(x) - (lo + hi) * k / 2.0f + 0.5f), y, k, rl_rgb(rgb));
 }
 
 /* two lines split at '\n', centred on (x, y); the font's line height is 11 */
@@ -248,7 +248,7 @@ void rl_header(const char *label, float ox, float y)
 {
     int w = rl_text_w(label, 1) + 8;
     rl_sprite("Line_for_settings", ox, y + 0.5f, 1, 0x000000);
-    dr_rect(floorf(RX(ox) - w / 2.0f), RY(y) - 6, (float)w, 12, rl_rgb(RL_YELLOW));
+    dr_rect(fm_floorf(RX(ox) - w / 2.0f), RY(y) - 6, (float)w, 12, rl_rgb(RL_YELLOW));
     rl_text(label, ox, y + 0.5f, 1, 0x000000);
 }
 
@@ -257,7 +257,7 @@ void rl_button_k(float x, float y, float w, float h, uint32_t rgb, const char *l
                         const char *action, int clickable)
 {
     int down = !strcmp(ui_current_click(), action);
-    float l = floorf(RX(x - w / 2) + 0.5f), t = floorf(RY(y + h) + 0.5f) + (down ? 2 : 0);
+    float l = fm_floorf(RX(x - w / 2) + 0.5f), t = fm_floorf(RY(y + h) + 0.5f) + (down ? 2 : 0);
     ui_click_zone((x) / RES_SCALE, (y + h / 2) / RES_SCALE, w / RES_SCALE, h / RES_SCALE, action, clickable);
     rl_sliced("Button", l, t, w, h - (down ? 2 : 0), 10, 10, 10, 10, rgb);
     /* a translated label wider than the button drops to whole-pixel scales
@@ -276,7 +276,7 @@ void rl_button(float x, float y, float w, float h, uint32_t rgb, const char *lab
 /* Line_for_settings (100 x 1, sliced 42/42) w units wide, centred on x, at y */
 void rl_line(float x, float y, float w)
 {
-    rl_sliced("Line_for_settings", floorf(RX(x - w / 2) + 0.5f), floorf(RY(y) + 0.5f), w, 1, 42, 0, 42, 0, 0x000000);
+    rl_sliced("Line_for_settings", fm_floorf(RX(x - w / 2) + 0.5f), fm_floorf(RY(y) + 0.5f), w, 1, 42, 0, 42, 0, 0x000000);
 }
 
 /* left-aligned text lines from (x, y) = the middle of the block, step apart */

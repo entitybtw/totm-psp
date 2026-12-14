@@ -109,7 +109,7 @@ static float sm_px(float x) { return SM_K * (float)(x - A.HomeLevelScroll) - 240
 /* a w x h pixel rectangle centred on (x, y) pixels */
 static void sm_rect(float x, float y, float w, float h, uint32_t rgb)
 {
-    dr_rect(floorf(RX(x - w / 2) + 0.5f), floorf(RY(y + h / 2) + 0.5f), w, h, rl_rgb(rgb));
+    dr_rect(fm_floorf(RX(x - w / 2) + 0.5f), fm_floorf(RY(y + h / 2) + 0.5f), w, h, rl_rgb(rgb));
 }
 
 /* Coming_soon_frame_vert/horiz cut to len texels, drawn SM_K per texel from
@@ -175,7 +175,7 @@ void LevelList(void)
     sm_coming_soon(sm_px(sm_x(n - 1) + 61));
     /* the buttons */
     for (i = i0; i <= i1; ++i) {
-        float x = sm_px(sm_x(i)), y = sm_y(i), l = floorf(RX(x - 16 * SM_K) + 0.5f), top = floorf(RY(y + 13 * SM_K) + 0.5f);
+        float x = sm_px(sm_x(i)), y = sm_y(i), l = fm_floorf(RX(x - 16 * SM_K) + 0.5f), top = fm_floorf(RY(y + 13 * SM_K) + 0.5f);
         int p = i + 1, j, stars;
         char act[24], num[8];
         if (x < -240 - 20 * SM_K || x > 240 + 20 * SM_K) continue;

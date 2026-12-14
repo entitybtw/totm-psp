@@ -66,8 +66,8 @@ static int draw_splash(void)
     /* LogoPG: top at 430 units, LogoHM: top at -20; both pivoted at the top
      * centre: the WebGL sprites themselves, scaled to the canvas (1018 x 162 ->
      * 114 x 18, 822 x 460 -> 92 x 51) in full colour (res_images, dr_image) */
-    dr_image("LogoPG", floorf(RX(-57) + 0.5f), floorf(RY(430 * k) + 0.5f), al | 0xffffffu);
-    dr_image("LogoHM", floorf(RX(-46) + 0.5f), floorf(RY(-20 * k) + 0.5f), al | 0xffffffu);
+    dr_image("LogoPG", fm_floorf(RX(-57) + 0.5f), fm_floorf(RY(430 * k) + 0.5f), al | 0xffffffu);
+    dr_image("LogoHM", fm_floorf(RX(-46) + 0.5f), fm_floorf(RY(-20 * k) + 0.5f), al | 0xffffffu);
     return 1;
 }
 
@@ -96,7 +96,7 @@ void ti_sprite(const char *name, float x, float y, uint32_t rgba)
     const ResSprite *c = rl_art(name);
     if (!c || !c->w) return;
     dr_page(c->page);
-    dr_sprite(c->x, c->y, c->w, c->h, floorf(RX(x) + c->left + 0.5f), floorf(RY(y) + c->top + 0.5f),
+    dr_sprite(c->x, c->y, c->w, c->h, fm_floorf(RX(x) + c->left + 0.5f), fm_floorf(RY(y) + c->top + 0.5f),
               c->w, c->h, rgba);
 }
 

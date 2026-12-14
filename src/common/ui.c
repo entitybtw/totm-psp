@@ -165,8 +165,8 @@ static void ui_stamp_px(const char *sprite, float x, float y, float px_per_texel
     const ResSprite *c = res_sprite_at(res_sprite(sprite));
     float l, t;
     if (!c || !c->w || fx.ghost >= 100) return;
-    l = floorf(res_sx(x) + c->left * c->res * px_per_texel + 0.5f);
-    t = floorf(res_sy(y) + c->top * c->res * px_per_texel + 0.5f);
+    l = fm_floorf(res_sx(x) + c->left * c->res * px_per_texel + 0.5f);
+    t = fm_floorf(res_sy(y) + c->top * c->res * px_per_texel + 0.5f);
     dr_page(c->page);
     dr_sprite(c->x, c->y, c->w, c->h, l, t, c->w * px_per_texel, c->h * px_per_texel,
               res_fx_tint(fx, c->flags & RES_FLAG_TINT));
@@ -270,8 +270,8 @@ static void print_line(float xstart, float ystart, float xleft, float xright, fl
 {
     int P = font_px(size), fp = 0;
     float e = eff(size), x = xstart;
-    float x_px = floorf(res_sx(xstart) + 0.5f);
-    float top_px = floorf(res_sy(ystart + 2.5f * size) - 2.5f * P + 0.5f), base_px = top_px + 5 * P;
+    float x_px = fm_floorf(res_sx(xstart) + 0.5f);
+    float top_px = fm_floorf(res_sy(ystart + 2.5f * size) - 2.5f * P + 0.5f), base_px = top_px + 5 * P;
     const char *p = text;
     unsigned ch;
     while ((ch = lang_next_char(&p)) != 0) {
@@ -282,7 +282,7 @@ static void print_line(float xstart, float ystart, float xleft, float xright, fl
             if (c && c->w && fx.ghost < 100) {
                 float g = cjk_k(ch, size), k = P * g / c->res;
                 dr_page(c->page);
-                dr_sprite(c->x, c->y, c->w, c->h, x_px + fp + floorf(c->left * P * g), base_px + floorf(c->top * P * g),
+                dr_sprite(c->x, c->y, c->w, c->h, x_px + fp + fm_floorf(c->left * P * g), base_px + fm_floorf(c->top * P * g),
                           c->w * k, c->h * k, res_fx_tint(fx, c->flags & RES_FLAG_TINT));
             }
         }

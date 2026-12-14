@@ -107,7 +107,7 @@ static void webgl_sprite_at(int index, float x, float y, uint32_t rgb, float alp
     if (!c || !c->w) return;
     s = k / c->res;
     dr_page(c->page);
-    dr_sprite(c->x, c->y, c->w, c->h, floorf(res_sx(x) - c->w * s / 2 + 0.5f), floorf(res_sy(y) - c->h * s / 2 + 0.5f),
+    dr_sprite(c->x, c->y, c->w, c->h, fm_floorf(res_sx(x) - c->w * s / 2 + 0.5f), fm_floorf(res_sy(y) - c->h * s / 2 + 0.5f),
               c->w * s, c->h * s, res_pen_rgba(rgb, map_ghosted((1 - alpha) * 100)));   /* fades in with the map */
 }
 static void webgl_sprite(const char *name, float x, float y, uint32_t rgb, float alpha)
@@ -122,7 +122,7 @@ static void webgl_sprite_xf(const char *name, float x, float y, uint32_t rgb, in
     float k = art_k, s, w, h, cx, cy;
     if (!c || !c->w) return;
     s = k / c->res; w = c->w * s; h = c->h * s;
-    cx = floorf(res_sx(x) + 0.5f); cy = floorf(res_sy(y) + 0.5f);
+    cx = fm_floorf(res_sx(x) + 0.5f); cy = fm_floorf(res_sy(y) + 0.5f);
     dr_page(c->page);
     dr_sprite_rot(c->x, c->y, c->w, c->h, flip ? cx + w / 2 : cx - w / 2, cy - h / 2, flip ? -w : w, h,
                   cx, cy, angle, res_pen_rgba(rgb, map_ghosted(0)));
@@ -258,7 +258,7 @@ static void particles(const tm_actor *f, int kind, uint32_t seed, uint32_t rgb0,
         s = (int)(size * 100 + 0.5f);
         if (s < 1) s = 1;
         w = s * art;
-        dr_rect(floorf(res_sx(X + px * u2s) - w / 2 + 0.5f), floorf(res_sy(Y + py * u2s) - w / 2 + 0.5f),
+        dr_rect(fm_floorf(res_sx(X + px * u2s) - w / 2 + 0.5f), fm_floorf(res_sy(Y + py * u2s) - w / 2 + 0.5f),
                 w, w, res_pen_rgba(c, (1 - alpha) * 100));
     }
 }
@@ -675,7 +675,7 @@ static void cells(int x0, int y0, int x1, int y1, int layer)
         for (y = y0, Y = Y0; y <= y1; ++y, Y += cell_f)
             for (x = x0, X = X0; x <= x1; ++x, X += cell_f)
                 if (x >= 0 && y >= 0 && x < G->w && y < G->h && paint[y * G->w + x] && on_screen(X, Y))
-                    dr_rect(floorf(res_sx(X - cell_f / 2) + 0.5f), floorf(res_sy(Y + cell_f / 2) + 0.5f),
+                    dr_rect(fm_floorf(res_sx(X - cell_f / 2) + 0.5f), fm_floorf(res_sy(Y + cell_f / 2) + 0.5f),
                             cell_f * RES_SCALE, cell_f * RES_SCALE, res_pen_rgba(paint_rgb, map_ghost_f));
         for (y = y0, Y = Y0; y <= y1; ++y, Y += cell_f)
             for (x = x0, X = X0; x <= x1; ++x, X += cell_f)
@@ -891,10 +891,10 @@ static void snake(const tm_snake *sn)
         float cx, cy;
         int u;
         if (!l->open[i] || sn->q <= i * TT || sn->q >= (i + 1) * TT + L) continue;
-        u = (int)floorf(300 - 12.0f * ((float)sn->q / TT - i + 1) + 0.5f);
+        u = (int)fm_floorf(300 - 12.0f * ((float)sn->q / TT - i + 1) + 0.5f);
         if (u < 0 || u > 288) continue;
-        cx = floorf(res_sx(sx((l->x + l->dx * (i + 1)) * TT)) + 0.5f);
-        cy = floorf(res_sy(sy((l->y + l->dy * (i + 1)) * TT)) + 0.5f);
+        cx = fm_floorf(res_sx(sx((l->x + l->dx * (i + 1)) * TT)) + 0.5f);
+        cy = fm_floorf(res_sy(sy((l->y + l->dy * (i + 1)) * TT)) + 0.5f);
         dr_sprite_rot(c->x + u * c->res, c->y + (36 - 12 * sn->frame) * c->res, 12 * c->res, 12 * c->res,
                       flip ? cx + w / 2 : cx - w / 2, cy - w / 2, flip ? -w : w, w, cx, cy, angle, rgba);
     }
