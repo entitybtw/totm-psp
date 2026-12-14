@@ -1036,7 +1036,7 @@ static void lava(void)
 
 /* the HUD, anchored like the original's ScreenHud: coins top-left, score
  * top-centre, powerups at the bottom */
-/* the run's HUD is app.c app_arcade_hud (WebGL ScreenHud) */
+/* the run's HUD is app_hud.c app_arcade_hud (WebGL ScreenHud) */
 
 /* GameController.ProcessPlayerDeath -> BlinkGame(GameSettings._greenColor,
  * shortBlinc false) (APK MoveNext 0xcb73a8): the camera background is set
