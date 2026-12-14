@@ -31,4 +31,6 @@ extern TotmApp A;
 
 int app_setting(const char *name);      /* TotM Settings[name] == true */
 void app_switch_backdrop(const char *name);   /* StartGame, Welcome, Home, Game, ... */
+void click_sound(void);                 /* UIClick once per press (after ui_input) */
+void app_draw_hints(void);              /* the PSP button hints */
 #endif

@@ -31,7 +31,6 @@ extern double ar_hide;                /* the arcade node's hide (A.TIMER at the 
 #define AR_GROW 0.05
 #define AR_SHRINK 0.15
 float ar_slide(void);
-void ns_update(void);
 int menu_clickable(void);
 unsigned player_level(void);
 tm_progress *app_powerups(void);
