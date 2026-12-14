@@ -4,6 +4,7 @@
  * "wait N seconds") are written as small tasks stepped every frame. */
 #include "app.h"
 #include "app_audio.h"
+#include "app_draw.h"
 #include "app_popup.h"
 #include "app_tasks.h"
 #include <pspdisplay.h>
@@ -922,10 +923,6 @@ static double rl_blink_t0 = -1, rl_stars_t0 = -1;
 static int rl_prize_kind, rl_prize_amount;          /* 0 coins, 1 mask, 3 shield */
 static int rl_prize_mask;                           /* the mask won (tm_masks index) */
 
-#define RL_YELLOW 0xfff600u                          /* the prefab's (1, 0.965, 0) */
-static uint32_t rl_rgb(uint32_t rgb) { return res_pen_rgba(rgb, 0); }
-static float RX(float x) { return 240.0f + x; }      /* canvas units (y up, centre 0) -> pixels */
-static float RY(float y) { return 136.0f - y; }
 
 /* mask i's idle frame `frame` as a shop / prize icon centred on canvas (x, y): about 28 px high at a whole
  * number of pixels an art pixel, yellow (GameSettings._yellowColor, the mask's own colour if it has one), dim
@@ -941,238 +938,6 @@ static void mask_icon(int i, int frame, float x, float y, int dim)
     dr_page(m->page);
     dr_sprite(m->x, m->y, m->w, m->h, floorf(RX(x) - m->w * k / 2), floorf(RY(y) - m->h * k / 2),
               m->w * k, m->h * k, res_pen_rgba(rgb, dim ? 50 : 0));
-}
-
-static const ResSprite *rl_art(const char *name) { return res_sprite_at(res_sprite(name)); }
-
-/* a sprite centred on (x, y) units, k pixels per texel row of art */
-static void rl_sprite(const char *name, float x, float y, float k, uint32_t rgb)
-{
-    const ResSprite *c = rl_art(name);
-    float s;
-    if (!c || !c->w) return;
-    s = k / c->res;
-    dr_page(c->page);
-    dr_sprite(c->x, c->y, c->w, c->h, floorf(RX(x) - c->w * s / 2 + 0.5f), floorf(RY(y) - c->h * s / 2 + 0.5f),
-              c->w * s, c->h * s, rl_rgb(rgb));
-}
-
-/* Unity's sliced Image: corners kept, edges and middle stretched; x, y the
- * box's left and top in pixels */
-static void rl_sliced_k(const char *name, float l, float t, float w, float h, int bl, int bt, int br, int bb,
-                        float k, uint32_t rgb);
-static void rl_sliced(const char *name, float l, float t, float w, float h, int bl, int bt, int br, int bb,
-                      uint32_t rgb)
-{
-    rl_sliced_k(name, l, t, w, h, bl, bt, br, bb, 1, rgb);
-}
-
-/* a 1-px vertical line h pixels tall centred on (x, y) units: Vertical_line
- * (1 x 120), stretched to h */
-static void rl_vline(float x, float y, float h, uint32_t rgb);
-
-/* the same with the borders drawn kx by ky pixels per texel (a scaled transform) */
-static void rl_sliced_xy(const char *name, float l, float t, float w, float h, int bl, int bt, int br, int bb,
-                         float kx, float ky, uint32_t tint)
-{
-    const ResSprite *c = rl_art(name);
-    int col, row;
-    if (!c || !c->w) return;
-    /* borders wider than the art shrink to fit it, in proportion */
-    if (bl + br > c->w) { bl = c->w * bl / (bl + br); br = c->w - bl; }
-    if (bt + bb > c->h) { bt = c->h * bt / (bt + bb); bb = c->h - bt; }
-    dr_page(c->page);
-    for (row = 0; row < 3; ++row)
-        for (col = 0; col < 3; ++col) {
-            int su = col == 0 ? 0 : col == 1 ? bl : c->w - br, sw = col == 0 ? bl : col == 1 ? c->w - bl - br : br;
-            int sv = row == 0 ? 0 : row == 1 ? bt : c->h - bb, sh = row == 0 ? bt : row == 1 ? c->h - bt - bb : bb;
-            /* no middle texels (Pop_up is 4 x 4 with 2-texel borders): stretch the
-             * last border texel, as Unity does */
-            if (col == 1 && sw <= 0) { su = bl - 1; sw = 1; }
-            if (row == 1 && sh <= 0) { sv = bt - 1; sh = 1; }
-            float dx = col == 0 ? l : col == 1 ? l + bl * kx : l + w - br * kx, dw = col == 1 ? w - (bl + br) * kx : sw * kx;
-            float dy = row == 0 ? t : row == 1 ? t + bt * ky : t + h - bb * ky, dh = row == 1 ? h - (bt + bb) * ky : sh * ky;
-            if (sw > 0 && sh > 0 && dw > 0 && dh > 0) dr_sprite(c->x + su, c->y + sv, sw, sh, dx, dy, dw, dh, tint);
-        }
-}
-
-/* the same with the borders drawn k pixels per texel */
-static void rl_sliced_k(const char *name, float l, float t, float w, float h, int bl, int bt, int br, int bb,
-                        float k, uint32_t rgb)
-{
-    rl_sliced_xy(name, l, t, w, h, bl, bt, br, bb, k, k, rl_rgb(rgb));
-}
-
-static void rl_vline(float x, float y, float h, uint32_t rgb)
-{
-    rl_sliced("Vertical_line", floorf(RX(x)), floorf(RY(y) - h / 2 + 0.5f), 1, h, 0, 0, 0, 0, rgb);
-}
-
-/* the hm_pxl_01 font (the original's): k pixels per font pixel */
-/* a character's glyph: the res.pak sprite hm_<code> (builder/totm_builder/lang_art.py) */
-static const ResSprite *rl_glyph(unsigned ch) { return res_sprite_at(res_glyph(ch)); }
-
-static int rl_text_w(const char *t, float k)
-{
-    int w = 0;
-    unsigned ch;
-    while ((ch = lang_next_char(&t)) != 0) w += lang_glyph_adv(ch == '\n' ? ' ' : ch);
-    return (int)((w ? w - 1 : 0) * k);
-}
-
-/* centred on x; y = the middle of the caps line (5 font pixels high) */
-static void rl_text_c(const char *t, float x, float y, float k, uint32_t tint);
-static void rl_text(const char *t, float x, float y, float k, uint32_t rgb)
-{
-    rl_text_c(t, x, y, k, rl_rgb(rgb));
-}
-
-/* t drawn with the pen starting at pixel column px, kx by ky pixels per font
- * pixel, cut of its gaps between characters (each a font pixel of blank,
- * spread evenly over the gaps) dropped */
-static void rl_text_cut(const char *t, float px, float y, float kx, float ky, int cut, int gaps, uint32_t tint)
-{
-    float base = floorf(RY(y) + 2.5f * ky + 0.5f);
-    unsigned ch;
-    int j = 0;
-    while ((ch = lang_next_char(&t)) != 0) {
-        const ResSprite *c = rl_glyph(ch);
-        if (c && c->w) {
-            dr_page(c->page);
-            dr_sprite(c->x, c->y, c->w, c->h, px + c->left * kx, base + c->top * ky, c->w * kx, c->h * ky, tint);
-        }
-        px += (lang_glyph_adv(ch == '\n' ? ' ' : ch) - (j < gaps && (j + 1) * cut / gaps > j * cut / gaps)) * kx;
-        ++j;
-    }
-}
-
-static void rl_text_xy(const char *t, float px, float y, float kx, float ky, uint32_t tint)
-{
-    rl_text_cut(t, px, y, kx, ky, 0, 1, tint);
-}
-
-/* t drawn with the pen starting at pixel column px */
-static void rl_text_from(const char *t, float px, float y, float k, uint32_t tint)
-{
-    rl_text_xy(t, px, y, k, k, tint);
-}
-
-/* the same with a final vertex colour (alpha included) */
-static void rl_text_c(const char *t, float x, float y, float k, uint32_t tint)
-{
-    rl_text_from(t, floorf(RX(x) - rl_text_w(t, k) / 2.0f + 0.5f), y, k, tint);
-}
-
-/* a CJK glyph (drawn ~11 px high, a line may break on either side of it) */
-static int rl_wide_char(unsigned ch) { return ch >= 0x2e80; }
-
-/* centred on x at 1 px a font pixel and fitted to maxw pixels (translated
- * names and labels the original's wider cells hold): first the blank pixel
- * between characters is dropped where needed, nothing of a glyph lost; still
- * too wide, the text is squeezed across. CJK (2 texels a font pixel, glyphs
- * touching once their gap is gone) is only squeezed. */
-static void rl_text_fit(const char *t, float x, float y, int maxw, uint32_t rgb)
-{
-    const char *p = t;
-    int w = rl_text_w(t, 1), gaps = -1, cjk = 0, cut = 0;
-    unsigned ch;
-    float kx = 1;
-    while ((ch = lang_next_char(&p)) != 0) {
-        ++gaps;
-        cjk |= rl_wide_char(ch);
-    }
-    if (gaps < 1) gaps = 1;
-    if (w > maxw && cjk) kx = (float)maxw / (float)w;
-    else if (w > maxw && w - maxw <= gaps) cut = w - maxw;
-    else if (w > maxw) {
-        cut = gaps;
-        kx = (float)maxw / (float)(w - gaps);
-    }
-    rl_text_cut(t, floorf(RX(x) - (w - cut) * kx / 2.0f + 0.5f), y, kx, 1, cut, gaps, rl_rgb(rgb));
-}
-
-/* CJK punctuation and small kana that must not start a line */
-static int rl_no_line_start(unsigned ch)
-{
-    static const unsigned no[] = {0x3001, 0x3002, 0x300d, 0x30fc, 0xff09, 0xff0c, 0xff0e, 0xff01, 0xff1f,
-                                  0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x3063, 0x3083, 0x3085, 0x3087,
-                                  0x30a1, 0x30a3, 0x30a5, 0x30a7, 0x30a9, 0x30c3, 0x30e3, 0x30e5, 0x30e7};
-    unsigned i;
-    if (ch < 0x80) return strchr(".,!?:;)%", (int)ch) != 0;
-    for (i = 0; i < sizeof no / sizeof *no; ++i)
-        if (no[i] == ch) return 1;
-    return 0;
-}
-
-/* t's '\n' lines, each further broken to maxw pixels at spaces or beside a
- * CJK glyph (a word wider than maxw breaks where it overflows); returns the
- * line count, *wide set if any line holds a CJK glyph */
-static int rl_wrap(const char *t, int maxw, char (*out)[96], int max, int *wide)
-{
-    int n = 0;
-    *wide = 0;
-    while (*t && n < max) {
-        const char *s, *p, *end = 0, *next = 0, *q;
-        unsigned ch, prev = 0;
-        int w = 0;
-        while (*t == ' ') ++t;
-        s = p = t;
-        for (;; p = q, prev = ch) {
-            q = p;
-            ch = lang_next_char(&q);
-            if (!ch || ch == '\n') { end = p; next = q; break; }
-            if (p > s && (ch == ' ' || ((rl_wide_char(ch) || rl_wide_char(prev)) && !rl_no_line_start(ch)))) {
-                end = p;
-                next = ch == ' ' ? q : p;
-            }
-            if (rl_wide_char(ch)) *wide = 1;
-            w += lang_glyph_adv(ch);
-            if (w - 1 > maxw && p > s) {
-                if (!end) end = next = p;
-                break;
-            }
-        }
-        while (end > s && end[-1] == ' ') --end;
-        snprintf(out[n++], sizeof out[0], "%.*s", (int)(end - s), s);
-        t = next;
-    }
-    return n;
-}
-
-/* centred on x by the glyphs' ink, not their advances (badge counts: a "1"
- * is narrower than its advance and would sit off the circle's middle) */
-static void rl_text_ink(const char *t, float x, float y, float k, uint32_t rgb)
-{
-    int pen = 0, lo = 1 << 30, hi = -(1 << 30);
-    const char *s = t;
-    unsigned ch;
-    while ((ch = lang_next_char(&s)) != 0) {
-        const ResSprite *c = rl_glyph(ch);
-        if (c && c->w) {
-            if (pen + c->left < lo) lo = pen + c->left;
-            if (pen + c->left + c->w > hi) hi = pen + c->left + c->w;
-        }
-        pen += lang_glyph_adv(ch == '\n' ? ' ' : ch);
-    }
-    if (lo > hi) return;
-    rl_text_from(t, floorf(RX(x) - (lo + hi) * k / 2.0f + 0.5f), y, k, rl_rgb(rgb));
-}
-
-/* two lines split at '\n', centred on (x, y); the font's line height is 11 */
-/* lines 11 apart, centred on y as a block (translations may have three) */
-static void rl_text2(const char *t, float x, float y, uint32_t rgb)
-{
-    char a[128];
-    const char *p;
-    int n = 1, i;
-    for (p = t; *p; ++p) n += *p == '\n';
-    for (i = 0; i < n; ++i) {
-        const char *nl = strchr(t, '\n');
-        int len = nl ? (int)(nl - t) : (int)strlen(t);
-        snprintf(a, sizeof a, "%.*s", len, t);
-        rl_text(a, x, y + (n - 1) * 5.5f - i * 11.0f, 1, rgb);
-        t += len + (nl ? 1 : 0);
-    }
 }
 
 /* ------------------------------------------------------------ Title (StartGame) */
@@ -1401,36 +1166,6 @@ int app_reveal_active(void)
     return !strcmp(A.backdrop, "StartGame") && t >= 2.1 && t < 4.1;
 }
 
-
-/* a header line with its label on a yellow plate (line_header + label_container) */
-static void rl_header(const char *label, float ox, float y)
-{
-    int w = rl_text_w(label, 1) + 8;
-    rl_sprite("Line_for_settings", ox, y + 0.5f, 1, 0x000000);
-    dr_rect(floorf(RX(ox) - w / 2.0f), RY(y) - 6, (float)w, 12, rl_rgb(RL_YELLOW));
-    rl_text(label, ox, y + 0.5f, 1, 0x000000);
-}
-
-/* a button: bottom-centre (x, y) units, w x h; the label 1 unit above centre */
-static void rl_button_k(float x, float y, float w, float h, uint32_t rgb, const char *label, float k,
-                        const char *action, int clickable)
-{
-    int down = !strcmp(ui_current_click(), action);
-    float l = floorf(RX(x - w / 2) + 0.5f), t = floorf(RY(y + h) + 0.5f) + (down ? 2 : 0);
-    ui_click_zone((x) / RES_SCALE, (y + h / 2) / RES_SCALE, w / RES_SCALE, h / RES_SCALE, action, clickable);
-    rl_sliced("Button", l, t, w, h - (down ? 2 : 0), 10, 10, 10, 10, rgb);
-    /* a translated label wider than the button drops to whole-pixel scales
-     * that fit (k 2 -> 1); one still too wide is squeezed across */
-    while (k > 1 && rl_text_w(label, k) > w - 8) k -= 1;
-    if (k == 1) rl_text_fit(label, x, y + h / 2 + 1 - (down ? 2 : 0), (int)w - 8, 0x000000);
-    else rl_text(label, x, y + h / 2 + 1 - (down ? 2 : 0), k, 0x000000);
-}
-
-static void rl_button(float x, float y, float w, float h, uint32_t rgb, const char *label, const char *action,
-                      int clickable)
-{
-    rl_button_k(x, y, w, h, rgb, label, 1, action, clickable);
-}
 
 /* ------------------------------------------------------------ the story map
  * WebGL ScrollLevels (research/webgl-story-map-tree.txt; reference
@@ -1769,27 +1504,6 @@ static void draw_nocoins(void)
     rl_text2(tr_or("port.notEnoughCoins", "NOT ENOUGH\nCOINS"), 0, -10, 0x000000);
     rl_button(0, -45 - 13, 72, 26, RL_YELLOW, tr_or("str.btn.ok", "OK"), "RouletteNoCoinsOk", 1);
     popup_view(k, cy);
-}
-
-/* Line_for_settings (100 x 1, sliced 42/42) w units wide, centred on x, at y */
-static void rl_line(float x, float y, float w)
-{
-    rl_sliced("Line_for_settings", floorf(RX(x - w / 2) + 0.5f), floorf(RY(y) + 0.5f), w, 1, 42, 0, 42, 0, 0x000000);
-}
-
-/* left-aligned text lines from (x, y) = the middle of the block, step apart */
-static void rl_text_left(const char *t, float x, float y, float step, uint32_t rgb)
-{
-    char b[6][96];
-    int n = 0, i;
-    while (*t && n < 6) {
-        const char *nl = strchr(t, '\n');
-        int len = nl ? (int)(nl - t) : (int)strlen(t);
-        snprintf(b[n++], sizeof b[0], "%.*s", len, t);
-        t += len + (nl ? 1 : 0);
-    }
-    for (i = 0; i < n; ++i)
-        rl_text(b[i], x + rl_text_w(b[i], 1) / 2.0f, y + (n - 1) * step / 2 - i * step, 1, rgb);
 }
 
 /* PopupSaveGame radialBar: img_background grown by 8 (sizeDelta 8, 8) =
@@ -2266,16 +1980,6 @@ void app_arcade_hud(const tm_game *g)
     hud_powerup_bars(g);
     hud_shield(g, (unsigned)g->p.shields);
     hud_powerup_name(g);
-}
-
-/* a ButtonExt with an icon only: bottom-centre (x, y), w x h, the icon
- * (sprite, tint) 1 unit above the middle */
-static void rl_icon_button(float x, float y, float w, float h, const char *icon, uint32_t tint, const char *action,
-                           int clickable)
-{
-    int down = !strcmp(ui_current_click(), action);
-    rl_button(x, y, w, h, RL_YELLOW, "", action, clickable);
-    rl_sprite(icon, x, y + h / 2 + 1 - (down ? 2 : 0), 1, tint);
 }
 
 /* PopupPause (webgl_ui_dump.py PopupPause): Pop_up 114 x 94, cells_container
