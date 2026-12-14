@@ -1,6 +1,7 @@
 /* The TotM home screen: the shop (masks and powerups), its D-pad focus and
  * the home scroll. */
 #include "app_home.h"
+#include "app_intro.h"
 #include "app.h"
 #include "host.h"
 #include "app_audio.h"

@@ -29,7 +29,6 @@ void home_after_arcade(void);         /* back on Home from the arcade */
 #define TAB_W 210.0f                  /* the Home tabs, widened for 16:9 (reference: 160) */
 #define SM_K 2.0f                     /* story map: pixels per canvas unit */
 #define SM_PURPLE 0xd600ffu           /* the prefab's (0.839, 0, 1) */
-void ti_sprite(const char *name, float x, float y, uint32_t rgba);   /* an Image at 1:1, pivot (x, y) */
 extern double ar_hide;                /* the arcade node's hide (A.TIMER at the press, or -1) */
 #define AR_GROW 0.05
 #define AR_SHRINK 0.15

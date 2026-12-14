@@ -2,6 +2,7 @@
  * (pickup pitch runs, the snake's move loop), rewritten in C. */
 #include "app_audio.h"
 #include "app.h"
+#include "host.h"
 #include "engine.h"
 #include "platform/sfx.h"
 #include "platform/audio.h"
@@ -240,4 +241,10 @@ void app_game_sounds_pause(int paused)
     snake_loop.menu = paused > 0;
     if (!paused) snake_loop.frozen = 0;
     snake_loop_apply();
+}
+
+/* music: one stream on the PSP; 1 Menu Music, 2 GameMusic, 3 IntroWater */
+void music(int track)
+{
+    if (host.music) host.music(app_setting("music") ? track : 0);
 }

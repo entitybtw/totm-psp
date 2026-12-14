@@ -30,4 +30,5 @@ typedef struct {
 extern TotmApp A;
 
 int app_setting(const char *name);      /* TotM Settings[name] == true */
+void app_switch_backdrop(const char *name);   /* StartGame, Welcome, Home, Game, ... */
 #endif
