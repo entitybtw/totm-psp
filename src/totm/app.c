@@ -7,6 +7,7 @@
 #include "app_draw.h"
 #include "app_home.h"
 #include "app_popup.h"
+#include "app_save.h"
 #include "app_tasks.h"
 #include <pspdisplay.h>
 #include <psputility.h>
@@ -44,21 +45,6 @@ static int rndi(int lo, int hi) { return lo + rand() % (hi - lo + 1); }
 
 int engine_random_int(int lo, int hi) { return rndi(lo, hi); }
 double engine_random_unit(void) { return rnd(0, 1); }
-
-/* ------------------------------------------------------------ settings (TotM Settings) */
-int app_setting(const char *name)
-{
-    int i = sl_index_of(&A.settings, S(name));
-    return i && sv_true(sl_item(&A.settings, i + 1));
-}
-
-static void app_set_setting(const char *name, int on)
-{
-    int i = sl_index_of(&A.settings, S(name));
-    if (i) sl_replace(&A.settings, i + 1, S(on ? "true" : "false"));
-    else { sl_append(&A.settings, S(name)); sl_append(&A.settings, S(on ? "true" : "false")); }
-    if (!strcmp(name, "effects")) audio_enable(on);
-}
 
 static void app_draw_hints(void);   /* the PSP button hints */
 
@@ -269,8 +255,8 @@ static uint32_t wheel_rng = 0x5eed1234u;
  * when it is used the clock starts, and 14400 s of real time later
  * (spinCooldown) it is free again. chest_wait is the time left, for the text. */
 static double chest_wait;
-static int chest_free = 1;
-static long long chest_stamp;         /* time() when the cooldown started */
+int chest_free = 1;
+long long chest_stamp;         /* time() when the cooldown started */
 int rl_nocoins;                /* PopupNoCoins over the chest panel */
 /* PopupStageInfo (the shield offer before a stage) and PopupSaveGame (revive) */
 static int si_open, rv_open, rv_declined, pz_open;   /* pz: PopupPause (WebGL) */
@@ -2344,99 +2330,12 @@ static void enter_backdrop(const char *name)
     }
 }
 
-/* ------------------------------------------------------------ save data
- * The reference exports its progress as text (GameProgress | Export); the PSP keeps
- * the same values in a small key=value file. */
-void save_progress(void)
-{
-    static char buf[8192];
-    int n = 0, i;
-    if (!host.save_write) return;
-    n += snprintf(buf + n, sizeof buf - n, "coins=%g\nunlocked=%g\ncurrent=%g\nzoom=%g\n",
-                  E.Coins, A.UnlockedLevels, A.CurrentLevel, E.MapZoom);
-    n += mask_save(buf + n, sizeof buf - n);
-    n += snprintf(buf + n, sizeof buf - n, "lang=%s\n", lang_code(lang_current()));
-    n += snprintf(buf + n, sizeof buf - n, "music=%d\neffects=%d\nfps60=%d\nwelcome=%d\ntime=%g\n",
-                  app_setting("music"), app_setting("effects"), app_setting("60 fps"), A.Welcome,
-                  E.GameTimeSpent);
-    n += snprintf(buf + n, sizeof buf - n, "cheststamp=%lld\nchestfree=%d\nwheelplays=%d\n", chest_stamp, chest_free,
-                  A.wheel_plays);
-    n += snprintf(buf + n, sizeof buf - n, "stats=");
-    for (i = 1; i <= sl_len(&A.level_stats) && n < (int)sizeof buf - 4; ++i) {
-        const char *s = sl_str(&A.level_stats, i);
-        buf[n++] = s[0] ? s[0] : '0';
-        buf[n++] = s[0] && s[1] ? s[1] : '0';
-    }
-    n += snprintf(buf + n, sizeof buf - n, "\n");
-    host.save_write(buf, n);
-}
-
-static void defaults(void)
-{
-    int i;
-    E.Coins = 0; A.UnlockedLevels = 1; A.CurrentLevel = 1; E.MapZoom = 2;
-    mask_reset();
-    A.Welcome = 1; E.GameTimeSpent = 0;
-    sl_clear(&A.level_stats);
-    for (i = 0; i < A.level_count; ++i) sl_append(&A.level_stats, S("00"));
-    sl_clear(&A.settings);
-    app_set_setting("music", 1);
-    app_set_setting("effects", 1);
-    /* PSP addition: the frame rate, 60 fps by default; "60 fps" off (Settings and
-     * the pause) gives 30 fps, 2 vblanks a frame (main.c paces the frames) */
-    app_set_setting("60 fps", 1);
-}
-
-int app_load_progress(void)
-{
-    static char buf[8192];
-    char *line;
-    int n;
-    if (!host.save_read) return 0;
-    n = host.save_read(buf, sizeof buf - 1);
-    if (n <= 0) return 0;
-    buf[n] = 0;
-    defaults();          /* a field the save lacks gets its default, not the old value */
-    for (line = strtok(buf, "\n"); line; line = strtok(0, "\n")) {
-        char *v = strchr(line, '=');
-        if (!v) continue;
-        *v++ = 0;
-        if (!strcmp(line, "coins")) E.Coins = atof(v);
-        else if (!strcmp(line, "unlocked")) A.UnlockedLevels = atof(v);
-        else if (!strcmp(line, "current")) A.CurrentLevel = atof(v);
-        else if (mask_load(line, v)) {}
-        else if (!strcmp(line, "zoom")) E.MapZoom = atof(v);
-        else if (!strcmp(line, "music")) app_set_setting("music", atoi(v));
-        else if (!strcmp(line, "effects")) app_set_setting("effects", atoi(v));
-        else if (!strcmp(line, "fps60")) app_set_setting("60 fps", atoi(v));
-        else if (!strcmp(line, "lang")) lang_set(lang_find(v));
-        else if (!strcmp(line, "welcome")) A.Welcome = atoi(v);
-        else if (!strcmp(line, "time")) E.GameTimeSpent = atof(v);
-        else if (!strcmp(line, "chestwait"))       /* older saves: seconds of play left */
-            chest_stamp = (long long)time(NULL) - (TM_CHEST_WAIT - (long long)atof(v));
-        else if (!strcmp(line, "cheststamp")) chest_stamp = atoll(v);
-        else if (!strcmp(line, "chestfree")) chest_free = atoi(v);
-        else if (!strcmp(line, "wheelplays")) A.wheel_plays = atoi(v);
-        else if (!strcmp(line, "stats")) {
-            int i;
-            for (i = 0; v[2 * i] && v[2 * i + 1] && i < sl_len(&A.level_stats); ++i) {
-                char s[3] = {v[2 * i], v[2 * i + 1], 0};
-                sl_replace(&A.level_stats, i + 1, S(s));
-            }
-        }
-    }
-    E.MapZoom = 2;                     /* fixed x2 (maintainer; no map size option any more): 24 px a cell */
-    if (A.UnlockedLevels < 1) A.UnlockedLevels = 1;
-    if (A.CurrentLevel < 1 || A.CurrentLevel > A.level_count) A.CurrentLevel = 1;
-    return 1;
-}
-
 /* Reset wipes both saves: the reference progress (coins, levels, masks, stars)
  * and the arcade one in ARCADE.BIN (player level/xp, arcade best, missions,
  * shop, stage stars), plus the chest and wheel state kept here. */
 static void reset_game(void)
 {
-    defaults();
+    progress_defaults();
     chest_free = 1; chest_stamp = 0; A.wheel_plays = 0;
     if (host.powerups) {
         tm_new_progress((tm_progress *)host.powerups());
@@ -2470,7 +2369,7 @@ void app_init(const AppHost *h, int level_count)
     sl_init(&A.popup, "UI | PopUp", 64);
     sl_init(&A.level_stats, "LevelStatistics", 600);
     sl_init(&A.settings, "TotM Settings", 8);
-    defaults();
+    progress_defaults();
     if (!app_load_progress()) lang_set(system_lang());   /* the first run: the PSP's language */
     A.WallStyle = 1; A.WallColor = 165; A.WallBrightness = 0;
     A.GameSpeed = 1;

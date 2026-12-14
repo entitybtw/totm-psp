@@ -25,7 +25,6 @@ void home_reset(void);                /* ResetGame */
 void home_after_arcade(void);         /* back on Home from the arcade */
 
 /* app.c */
-extern AppHost host;
 #define TAB_W 210.0f                  /* the Home tabs, widened for 16:9 (reference: 160) */
 #define SM_K 2.0f                     /* story map: pixels per canvas unit */
 #define SM_PURPLE 0xd600ffu           /* the prefab's (0.839, 0, 1) */
@@ -55,5 +54,4 @@ tm_progress *app_powerups(void);
 void app_powerups_save(void);
 void mask_icon(int i, int frame, float x, float y, int dim);
 void draw_nocoins(void);
-void save_progress(void);
 #endif

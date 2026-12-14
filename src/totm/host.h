@@ -20,6 +20,7 @@ typedef struct {
     void (*powerups_save)(void);
     void (*music_gain)(int gain);           /* 0..256, reset by music() */
 } AppHost;
+extern AppHost host;                 /* app.c's copy of what app_init got */
 
 void app_init(const AppHost *host, int level_count);
 /* mouse in stage units; arrows: up, down, left, right held */
