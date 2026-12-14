@@ -106,6 +106,9 @@ static void ResetMap_Game(void);
  * and 1.2.28) on 3, 2 and 1 at pitch 2.4 - 0.2 * n, volume 1, nothing on 0 */
 static void resume_tick(int n) { play_apk_pitch("Coin_3", 2.4 - 0.2 * n); }
 
+/* the GameStatus to go back to after the 3-2-1 */
+static double resume_status;
+
 /* resumegame (Status, time): 3, 2, 1 then back to the game */
 static void t_resume(Task *t)
 {
@@ -114,7 +117,7 @@ static void t_resume(Task *t)
     case 0: E.GameStatus = 4; resume_tick(3); t->step = 1; /* fallthrough */
     case 1: if (end - A.TIMER < 1.67) { E.GameStatus = 3; resume_tick(2); t->step = 2; } break;
     case 2: if (end - A.TIMER < 0.83) { E.GameStatus = 2; resume_tick(1); t->step = 3; } break;
-    case 3: if (end - A.TIMER < 0.01) { audio_hold_all(0); engine_sound("Resume0"); E.GameStatus = A.resume_status; t->fn = 0; } break;
+    case 3: if (end - A.TIMER < 0.01) { audio_hold_all(0); engine_sound("Resume0"); E.GameStatus = resume_status; t->fn = 0; } break;
     }
 }
 
@@ -879,7 +882,7 @@ int revive_waiting(void) { return rv_type == 0 && rv_end == RV_WAIT; }   /* the 
 /* resumegame: the 3-2-1, then back to the game */
 void stage_resume(void)
 {
-    A.resume_status = E.GameStatus + 2;
+    resume_status = E.GameStatus + 2;
     task_start(t_resume, A.TIMER + 2.5);
 }
 

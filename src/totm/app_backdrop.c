@@ -25,6 +25,8 @@ static int ar_snd;
 /* HideContent's music fade (0.3 s from the press): A.TIMER of it, or -1 */
 static double ar_fade = -1;
 #define AR_FADE 0.3
+/* the arcade run to open (NumPlay arcade), handed to main.c once */
+static int open_arcade;
 
 void ar_start(void)
 {
@@ -105,11 +107,11 @@ int app_take_arcade_request(void)
     if (!strcmp(A.Transition, "Arcade") && dp_above(0.999)) {
         snprintf(A.Transition, sizeof A.Transition, "0");
         drop_home_popups();
-        A.open_arcade = 1;
+        open_arcade = 1;
         ar_fade = -1;                      /* main.c starts GameMusic at full volume */
     }
-    r = A.open_arcade;
-    A.open_arcade = 0;
+    r = open_arcade;
+    open_arcade = 0;
     return r;
 }
 

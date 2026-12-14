@@ -18,11 +18,8 @@ typedef struct {
     int Welcome;                        /* $#Welcome? */
     char CollectedDots_text[16];        /* the win popup's '+N' bonus text */
     double resume_until;                /* resumegame countdown end (TIMER) */
-    double resume_status;
     SList popup, level_stats, settings;
     int level_count;                    /* Android stages available */
-    /* what the arcade button opens (NumPlay arcade) */
-    int open_arcade;
     double lava;
     int wheel_plays;                        /* the loaded stage's %Lava */
 } TotmApp;
