@@ -7,6 +7,7 @@
 #include "app_audio.h"
 #include "app_draw.h"
 #include "app_popup.h"
+#include "app_roulette.h"
 #include "app_save.h"
 #include "engine.h"
 #include "common/res.h"

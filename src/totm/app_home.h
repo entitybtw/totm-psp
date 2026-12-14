@@ -33,18 +33,13 @@ extern double ar_hide;                /* the arcade node's hide (A.TIMER at the 
 #define AR_GROW 0.05
 #define AR_SHRINK 0.15
 float ar_slide(void);
-extern int roulette_open;
-int chest_is_free(void);
 int su_active(void);
 void su_update(void);
 void ns_update(void);
 void LevelList(void);
 float sm_max_scroll(void);
-extern int rl_nocoins;                /* PopupNoCoins shown */
 int menu_clickable(void);
 unsigned player_level(void);
 tm_progress *app_powerups(void);
 void app_powerups_save(void);
-void mask_icon(int i, int frame, float x, float y, int dim);
-void draw_nocoins(void);
 #endif
