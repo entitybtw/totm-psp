@@ -3,7 +3,6 @@
 #include "app_save.h"
 #include "app.h"
 #include "host.h"
-#include "engine.h"
 #include "common/lang.h"
 #include "common/mask.h"
 #include "arcade/game.h"
@@ -39,12 +38,12 @@ void save_progress(void)
     int n = 0, i;
     if (!host.save_write) return;
     n += snprintf(buf + n, sizeof buf - n, "coins=%g\nunlocked=%g\ncurrent=%g\nzoom=%g\n",
-                  E.Coins, A.UnlockedLevels, A.CurrentLevel, E.MapZoom);
+                  Stage.Coins, A.UnlockedLevels, A.CurrentLevel, Stage.MapZoom);
     n += mask_save(buf + n, sizeof buf - n);
     n += snprintf(buf + n, sizeof buf - n, "lang=%s\n", lang_code(lang_current()));
     n += snprintf(buf + n, sizeof buf - n, "music=%d\neffects=%d\nfps60=%d\nwelcome=%d\ntime=%g\n",
                   app_setting("music"), app_setting("effects"), app_setting("60 fps"), A.Welcome,
-                  E.GameTimeSpent);
+                  Stage.GameTimeSpent);
     n += snprintf(buf + n, sizeof buf - n, "cheststamp=%lld\nchestfree=%d\nwheelplays=%d\n", chest_stamp, chest_free,
                   A.wheel_plays);
     n += snprintf(buf + n, sizeof buf - n, "stats=");
@@ -60,9 +59,9 @@ void save_progress(void)
 void progress_defaults(void)
 {
     int i;
-    E.Coins = 0; A.UnlockedLevels = 1; A.CurrentLevel = 1; E.MapZoom = 2;
+    Stage.Coins = 0; A.UnlockedLevels = 1; A.CurrentLevel = 1; Stage.MapZoom = 2;
     mask_reset();
-    A.Welcome = 1; E.GameTimeSpent = 0;
+    A.Welcome = 1; Stage.GameTimeSpent = 0;
     sl_clear(&A.level_stats);
     for (i = 0; i < A.level_count; ++i) sl_append(&A.level_stats, S("00"));
     sl_clear(&A.settings);
@@ -87,17 +86,17 @@ int app_load_progress(void)
         char *v = strchr(line, '=');
         if (!v) continue;
         *v++ = 0;
-        if (!strcmp(line, "coins")) E.Coins = atof(v);
+        if (!strcmp(line, "coins")) Stage.Coins = atof(v);
         else if (!strcmp(line, "unlocked")) A.UnlockedLevels = atof(v);
         else if (!strcmp(line, "current")) A.CurrentLevel = atof(v);
         else if (mask_load(line, v)) {}
-        else if (!strcmp(line, "zoom")) E.MapZoom = atof(v);
+        else if (!strcmp(line, "zoom")) Stage.MapZoom = atof(v);
         else if (!strcmp(line, "music")) app_set_setting("music", atoi(v));
         else if (!strcmp(line, "effects")) app_set_setting("effects", atoi(v));
         else if (!strcmp(line, "fps60")) app_set_setting("60 fps", atoi(v));
         else if (!strcmp(line, "lang")) lang_set(lang_find(v));
         else if (!strcmp(line, "welcome")) A.Welcome = atoi(v);
-        else if (!strcmp(line, "time")) E.GameTimeSpent = atof(v);
+        else if (!strcmp(line, "time")) Stage.GameTimeSpent = atof(v);
         else if (!strcmp(line, "chestwait"))       /* older saves: seconds of play left */
             chest_stamp = (long long)time(NULL) - (TM_CHEST_WAIT - (long long)atof(v));
         else if (!strcmp(line, "cheststamp")) chest_stamp = atoll(v);
@@ -111,7 +110,7 @@ int app_load_progress(void)
             }
         }
     }
-    E.MapZoom = 2;                     /* fixed x2 (maintainer; no map size option any more): 24 px a cell */
+    Stage.MapZoom = 2;                     /* fixed x2 (maintainer; no map size option any more): 24 px a cell */
     if (A.UnlockedLevels < 1) A.UnlockedLevels = 1;
     if (A.CurrentLevel < 1 || A.CurrentLevel > A.level_count) A.CurrentLevel = 1;
     return 1;

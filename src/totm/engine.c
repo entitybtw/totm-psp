@@ -1,7 +1,9 @@
 /* The "Engine" sprite of the reference project, rewritten in C procedure by
  * procedure (names kept). The map lives in the same reference lists as in the
  * project (Map | Fixed / Special / Collectables / Effects and their
- * MapIndex lists), see src/totm/sval.h. */
+ * MapIndex lists), see src/totm/sval.h.
+ * Reference Engine port, not used by the game (stages run on src/arcade/);
+ * exercised by make test-engine. */
 #include "engine.h"
 #include <math.h>
 #include <stdio.h>
@@ -476,9 +478,9 @@ static void TickMap_Collectables(SV x, SV y)
         sl_replace(&E.map_coll, E.temp_collision_pos + 4, S("1"));
         snprintf(pick, sizeof pick, "pick%s", E.temp_collision.s);
         CreateEffect(x, y, pick, E0(), 0);
-        if (streq(E.temp_collision, "coin")) { engine_sound("Coin"); E.Coins += 1; }
+        if (streq(E.temp_collision, "coin")) { engine_sound("Coin"); Stage.Coins += 1; }
         else if (streq(E.temp_collision, "dot")) engine_sound("Dot");
-        else if (streq(E.temp_collision, "star")) { engine_sound("Star"); E.CollectedStars += 1; }
+        else if (streq(E.temp_collision, "star")) { engine_sound("Star"); Stage.CollectedStars += 1; }
     }
 }
 
@@ -498,7 +500,7 @@ static void CheckDie(SV x, SV y)
         CheckBlock_Special(x, y, "bat", "Player", none);
         CheckBlock_Special(x, y, "ball", "Player", none);
     }
-    if (E.Lava > 0 && !(R(-10 + E.Lava * E.GameTIMER) < R(E.Py))) E.temp_collision = S("lava");
+    if (E.Lava > 0 && !(R(-10 + E.Lava * Stage.GameTIMER) < R(E.Py))) E.temp_collision = S("lava");
 }
 
 /* ------------------------------------------------------------ PlayerInteractions */
@@ -599,10 +601,10 @@ static void Tick(double px, double py)
             CreateEffect(N(R(E.Px)), N(R(E.Py)), "bounce", E0(), 0);
         }
         CheckTouchControls(1, 1);
-        if (E.key_up) { E.Xforce = 0; E.Yforce = 1; }
-        if (E.key_down) { E.Xforce = 0; E.Yforce = -1; }
-        if (E.key_right) { E.Xforce = 1; E.Yforce = 0; }
-        if (E.key_left) { E.Xforce = -1; E.Yforce = 0; }
+        if (Stage.key_up) { E.Xforce = 0; E.Yforce = 1; }
+        if (Stage.key_down) { E.Xforce = 0; E.Yforce = -1; }
+        if (Stage.key_right) { E.Xforce = 1; E.Yforce = 0; }
+        if (Stage.key_left) { E.Xforce = -1; E.Yforce = 0; }
     } else {
         E.is_player_on_a_wall = 0;
         CheckTouchControls(1, 0);
@@ -640,13 +642,13 @@ static void TickMap_Effects(double progress);
 
 void TickLoop(void)
 {
-    while (E.TickNb < E.GameTIMER * TPS) {
+    while (E.TickNb < Stage.GameTIMER * TPS) {
         E.TickNb += 1;
         if (E.EditorMode) {
             E.Px = 0; E.Py = 0; E.Xforce = 0; E.Yforce = -1;
-        } else if (E.GameStatus == 1 || E.GameStatus == 0) {
-            if (E.GameStatus == 1 && E.in_game_backdrop) {
-                E.GameTimeSpent += 1.0 / TPS;
+        } else if (Stage.GameStatus == 1 || Stage.GameStatus == 0) {
+            if (Stage.GameStatus == 1 && Stage.in_game_backdrop) {
+                Stage.GameTimeSpent += 1.0 / TPS;
                 E.CurrentGameTimeSpent += 1.0 / TPS;
             }
             TickMap_Special(1);
@@ -802,12 +804,12 @@ static void TickMap_Item(SV x, SV y, SV type, double progress, SV item_x, SV ite
         TickMap_Advanced(progress + 7, S("3"), 1, S("4"), 0.5, progress);
         TickMap_Advanced(progress + 7, S("4"), 1, S("5"), 0, progress);
         if (sl_eqs(&E.map_special, progress + 7, "5")) SPSET(progress + 6, S("200"));
-        SPSET(progress + 3, N(SPN(progress + 6) / (12 * E.MapZoom) + E.MapY));
+        SPSET(progress + 3, N(SPN(progress + 6) / (12 * Stage.MapZoom) + E.MapY));
     } else if (sv_eq(type, S("ball"))) {
         SV k;
         SPSET(progress + 4, N(-200 + 320 * sin(3.14159265358979 / 180.0 * 90 *
                                                 ((SPN(progress + 5) - E.TickNb) / TPS))));
-        SPSET(progress + 3, N(SPN(progress + 4) / (12 * E.MapZoom) + E.MapY));
+        SPSET(progress + 3, N(SPN(progress + 4) / (12 * Stage.MapZoom) + E.MapY));
         k = key3(SP(progress + 2), N(R(SPN(progress + 3))), "ball");
         sl_replace(&E.mapi_special, sl_index_of(&E.mapi_special, SP(progress)), k);
         SPSET(progress, k);

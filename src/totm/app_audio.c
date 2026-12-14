@@ -3,7 +3,6 @@
 #include "app_audio.h"
 #include "app.h"
 #include "host.h"
-#include "engine.h"
 #include "platform/sfx.h"
 #include "platform/audio.h"
 #include "arcade/game.h"
@@ -62,7 +61,7 @@ void play_apk(const char *name) { play_apk_pitch(name, 1); }
 static int move_count = 5;
 
 /* a reference sound with a pitch effect (10 per semitone) */
-static void engine_sound_pitch(const char *name, double pitch)
+static void play_sound_pitch(const char *name, double pitch)
 {
     unsigned i;
     if (!strcmp(name, "PlayerMove")) {
@@ -71,9 +70,9 @@ static void engine_sound_pitch(const char *name, double pitch)
          * counter is above 0 or Random.Range(0, 10) != 0 (counter - 1), else the worn mask's
          * jumpAudio and the counter back to 10 */
         const char *clip = "MaskDefault";
-        if (move_count > 0 || engine_random_int(0, 9) != 0) --move_count;
+        if (move_count > 0 || app_random_int(0, 9) != 0) --move_count;
         else clip = mask_clip(mask_worn()), move_count = 10;
-        play_apk_pitch(clip, pow(2.0, (pitch + 5.0 * engine_random_int(0, 10)) / 120.0));
+        play_apk_pitch(clip, pow(2.0, (pitch + 5.0 * app_random_int(0, 10)) / 120.0));
         return;
     }
     for (i = 0; i < sizeof sound_map / sizeof sound_map[0]; ++i)
@@ -84,8 +83,7 @@ static void engine_sound_pitch(const char *name, double pitch)
     log_apk(name);   /* no package clip */
 }
 
-void engine_sound(const char *name) { engine_sound_pitch(name, 0); }
-void play_sound(const char *name) { engine_sound_pitch(name, 0); }
+void play_sound(const char *name) { play_sound_pitch(name, 0); }
 
 /* WebGL PlayerController pickup pitch runs (fields 204/208 coin + scull, 212/216 dot,
  * 220/224 ice): each pickup adds 0.02 to the pitch before playing and restarts a
@@ -193,7 +191,7 @@ void app_tm_sound(const tm_game *g, int snd, int32_t x, int32_t y)
     const int32_t near = 9 * TT;
     if (snd <= 0 || (unsigned)snd >= sizeof names / sizeof names[0] || !names[snd]) return;
     if (snd >= TS_BAT && (labs((long)(x - g->cam_x)) > 2 * near || labs((long)(y - g->cam_y)) > near)) return;
-    engine_sound_pitch(names[snd], snd == TS_DOT || snd == TS_COIN || snd == TS_ICE ? pickup_pitch(g, snd) : 0);
+    play_sound_pitch(names[snd], snd == TS_DOT || snd == TS_COIN || snd == TS_ICE ? pickup_pitch(g, snd) : 0);
 }
 
 /* Per step: the snake's Snake_move loop (snake_loop_start, above) follows SnakeController.Update and
@@ -210,7 +208,7 @@ void app_game_sounds(const tm_game *g, int reset)
          * is on the map and the game is not over */
         for (i = 0; i < TM_SNAKES; ++i) any |= g->snake[i].active && !g->snake[i].frozen;
         if (!any || !g->alive || g->ev_won) { totm_snake_ticks = 0; return; }
-        if (totm_snake_ticks <= 0) { engine_sound("SnakeMove"); totm_snake_ticks = 64; }   /* 1.07 s */
+        if (totm_snake_ticks <= 0) { play_sound("SnakeMove"); totm_snake_ticks = 64; }   /* 1.07 s */
         --totm_snake_ticks;
         return;
     }

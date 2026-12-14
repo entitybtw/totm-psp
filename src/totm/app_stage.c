@@ -14,8 +14,6 @@
 #include "app_save.h"
 #include "app_screen.h"
 #include "app_tasks.h"
-#include "engine.h"
-#include "level.h"
 #include "common/res.h"
 #include "common/lang.h"
 #include "common/draw.h"
@@ -107,17 +105,17 @@ static void ResetMap_Game(void);
 static void resume_tick(int n) { play_apk_pitch("Coin_3", 2.4 - 0.2 * n); }
 
 /* the GameStatus to go back to after the 3-2-1 */
-static double resume_status;
+static int resume_status;
 
 /* resumegame (Status, time): 3, 2, 1 then back to the game */
 static void t_resume(Task *t)
 {
     double end = t->arg;
     switch (t->step) {
-    case 0: E.GameStatus = 4; resume_tick(3); t->step = 1; /* fallthrough */
-    case 1: if (end - A.TIMER < 1.67) { E.GameStatus = 3; resume_tick(2); t->step = 2; } break;
-    case 2: if (end - A.TIMER < 0.83) { E.GameStatus = 2; resume_tick(1); t->step = 3; } break;
-    case 3: if (end - A.TIMER < 0.01) { audio_hold_all(0); engine_sound("Resume0"); E.GameStatus = resume_status; t->fn = 0; } break;
+    case 0: Stage.GameStatus = 4; resume_tick(3); t->step = 1; /* fallthrough */
+    case 1: if (end - A.TIMER < 1.67) { Stage.GameStatus = 3; resume_tick(2); t->step = 2; } break;
+    case 2: if (end - A.TIMER < 0.83) { Stage.GameStatus = 2; resume_tick(1); t->step = 3; } break;
+    case 3: if (end - A.TIMER < 0.01) { audio_hold_all(0); play_sound("Resume0"); Stage.GameStatus = resume_status; t->fn = 0; } break;
     }
 }
 
@@ -142,7 +140,6 @@ static void t_start_game(Task *t)  /* HomeStartGame + LoadLevelFromDefault */
     switch (t->step) {
     case 0:
         if (!dp_below(0.501)) break;
-        E.EditorMode = 0;
         snprintf(A.Transition, sizeof A.Transition, "Game");
         t->step = 1;
         break;
@@ -222,7 +219,7 @@ static void results_open(void)
     SV stat = sl_item(&A.level_stats, A.CurrentLevel);
     sr_open = 1; sr_t0 = A.TIMER; sr_hide = -1; sr_snd = 0; sr_ev = 0; sr_action = 0;
     sa_fx_t[0] = sa_fx_t[1] = sa_fx_t[2] = -1;
-    sr_stars = (int)fmin(3, E.CollectedStars);
+    sr_stars = (int)fmin(3, Stage.CollectedStars);
     sr_prize = stage_prize(A.CurrentLevel);
     sr_dots = strcmp(sv_letter(stat, 2).s, "1") != 0;
     sr_frac = g->dots_all ? fmin(1, (double)g->dots / g->dots_all) : 0;
@@ -232,7 +229,7 @@ static void results_open(void)
         snprintf(v, sizeof v, "%s1", sv_letter(stat, 1).s);     /* SetStageSpinGained */
         sl_replace(&A.level_stats, A.CurrentLevel, S(v));
         if (sr_prize == 2) { if (host.add_shield) host.add_shield(); }
-        else E.Coins += 25;
+        else Stage.Coins += 25;
     }
 }
 
@@ -269,8 +266,9 @@ static void t_game_end(Task *t)    /* GameWin (arg 1) / GameDie (arg 0) */
     if (A.TIMER - t->t < (t->arg ? 1.0 : 2.0)) return;
     t->fn = 0;
     if (strcmp(A.backdrop, "Game")) {
-        level_reset_for_game(0);
-        if (!E.EditorMode) E.GameStatus = 1;
+        Stage.CollectedStars = 0;
+        Stage.GameTIMER = 0;
+        Stage.GameStatus = 1;
         return;
     }
     if (t->arg == 0) {
@@ -282,9 +280,9 @@ static void t_game_end(Task *t)    /* GameWin (arg 1) / GameDie (arg 0) */
         A.UnlockedLevels += 1;
         if (A.UnlockedLevels <= A.level_count) su_queue((int)A.UnlockedLevels);
     }
-    if (E.CollectedStars > sv_num(sv_letter(sl_item(&A.level_stats, A.CurrentLevel), 1))) {
+    if (Stage.CollectedStars > sv_num(sv_letter(sl_item(&A.level_stats, A.CurrentLevel), 1))) {
         char v[16];
-        snprintf(v, sizeof v, "%g%s", E.CollectedStars, sv_letter(sl_item(&A.level_stats, A.CurrentLevel), 2).s);
+        snprintf(v, sizeof v, "%g%s", Stage.CollectedStars, sv_letter(sl_item(&A.level_stats, A.CurrentLevel), 2).s);
         sl_replace(&A.level_stats, A.CurrentLevel, S(v));
     }
     results_open();
@@ -303,8 +301,8 @@ static void ResetMap_Game(void)
     play_sound("LevelEntry");          /* Sounds: when I receive TotM : ResetMap : Game */
     story_coins_seen = (int)story_game()->p.coins;
     story_end_sent = 0;
-    E.CollectedStars = 0;
-    E.GameStatus = 0;
+    Stage.CollectedStars = 0;
+    Stage.GameStatus = 0;
     A.TIMER = 0;
     A.GameSpeed = 0.2;
 }
@@ -420,7 +418,7 @@ void draw_revive(void)
             return;
         }
         if (rv_revived) {                              /* PlayerController.Resurrect: reviveAudio, save effect */
-            E.GameStatus = 1; play_apk("Revive_2");
+            Stage.GameStatus = 1; play_apk("Revive_2");
             if (story_game()) arcade_view_save_effect(story_game());
         }
         /* PSP: a give-up goes straight back to the map (LeaveEditor's
@@ -479,7 +477,7 @@ void app_arcade_revive_open(int revives_left, double coins, int (*revive)(void))
     ui_input(-1000, -1000, 0, 0);       /* no stale press from the menus */
     rv_arcade = 1; rv_arcade_left = revives_left; rv_arcade_revive = revive; rv_result = 0;
     rl_nocoins = 0;
-    E.Coins = coins;
+    Stage.Coins = coins;
     revive_open();
 }
 
@@ -516,7 +514,7 @@ int app_arcade_pause_frame(double dt, float mx, float my, int down, int close)
     A.TIMER += dt;
     if (pz_count == 3 && pz_end - A.TIMER < 1.67) { pz_count = 2; resume_tick(2); }
     if (pz_count == 2 && pz_end - A.TIMER < 0.83) { pz_count = 1; resume_tick(1); }
-    if (pz_count == 1 && pz_end - A.TIMER < 0.01) { engine_sound("Resume0"); pz_count = 0; pz_result = 1; }
+    if (pz_count == 1 && pz_end - A.TIMER < 0.01) { play_sound("Resume0"); pz_count = 0; pz_result = 1; }
     if (pz_result) { int r = pz_result; pz_arcade = 0; pz_result = 0; return r; }
     if (!pz_open) return 0;
     ui_input(mx, my, down, app_action);
@@ -663,10 +661,10 @@ static void results_events(double tt)
         }
     if (!sr_dots) return;
     tt -= results_dots_start();
-    if (!(sr_ev & 0x08) && tt >= 0) { sr_ev |= 0x08; engine_sound("DotProgress"); }
+    if (!(sr_ev & 0x08) && tt >= 0) { sr_ev |= 0x08; play_sound("DotProgress"); }
     if (!sr_full) return;
-    if (!(sr_ev & 0x10) && tt >= 1) { sr_ev |= 0x10; engine_sound("AllDotsCollected"); }
-    if (!(sr_ev & 0x20) && tt >= 1.5 + 0.4) { sr_ev |= 0x20; engine_sound("Buy"); }
+    if (!(sr_ev & 0x10) && tt >= 1) { sr_ev |= 0x10; play_sound("AllDotsCollected"); }
+    if (!(sr_ev & 0x20) && tt >= 1.5 + 0.4) { sr_ev |= 0x20; play_sound("Buy"); }
 }
 
 void draw_results(void)
@@ -784,10 +782,10 @@ void draw_game(void)
     if (host.draw_story) {
         int32_t ex, ey;
         story_entry(&ex, &ey);
-        arcade_view_set_story(1, A.TIMER, ex, ey, E.GameStatus >= 5);
+        arcade_view_set_story(1, A.TIMER, ex, ey, Stage.GameStatus >= 5);
         ui_flush();
         dr_scene_rotation(-(shake_angle() + arcade_view_shake(story_game())));   /* Unity z is anticlockwise */
-        host.draw_story(E.MapZoom);
+        host.draw_story(Stage.MapZoom);
         ui_flush();
         dr_scene_rotation(0);
         arcade_view_set_story(0, 0, 0, 0, 0);
@@ -800,7 +798,7 @@ void draw_game(void)
     hud_mask_top(56, 50);
     /* the same ScreenHud as the arcade: BlockCoins top left, BtnShield
      * bottom left ([] or /\ uses a shield on PSP) */
-    hud_coins(E.Coins > 0 ? (unsigned)E.Coins : 0);
+    hud_coins(Stage.Coins > 0 ? (unsigned)Stage.Coins : 0);
     hud_powerup_bars(story_game());
     hud_shield(story_game(), (unsigned)(story_shields() > 0 ? story_shields() : 0));
     hud_powerup_name(story_game());
@@ -809,15 +807,15 @@ void draw_game(void)
          * (the walls' colour here); BtnPause (-5, -12) 14 x 14 pivot right */
         int i;
         for (i = 0; i < 3; ++i)
-            rl_sprite("Star_small", (i - 1) * 20.0f, 136 - 24, 2, i < E.CollectedStars ? RL_YELLOW : arcade_view_wall_rgb());
+            rl_sprite("Star_small", (i - 1) * 20.0f, 136 - 24, 2, i < Stage.CollectedStars ? RL_YELLOW : arcade_view_wall_rgb());
         ui_click_zone((240 - 10 - 14) / RES_SCALE, (136 - 24) / RES_SCALE, 40 / RES_SCALE, 40 / RES_SCALE, "GamePause",
-                      menu_clickable() && (E.GameStatus == 0 || E.GameStatus == 1) && A.TIMER > 2);
+                      menu_clickable() && (Stage.GameStatus == 0 || Stage.GameStatus == 1) && A.TIMER > 2);
         rl_sprite("Pause_button", 240 - 10 - 14, 136 - 24, 2, RL_YELLOW);
     }
     /* a win or a death (GameStatus 5 / 6) draws nothing here: the original's
      * PlayerDeathEffect is arcade_view's FX_DEATH and the BlinkGame background
      * blink (blink_rgb; yellow on exit, green on death) the rest */
-    if (E.GameStatus > 1 && E.GameStatus <= 4) hud_countdown((int)E.GameStatus - 1);
+    if (Stage.GameStatus > 1 && Stage.GameStatus <= 4) hud_countdown((int)Stage.GameStatus - 1);
 }
 
 /* ------------------------------------------------------------ the stage's broadcasts */
@@ -832,9 +830,9 @@ void revive_no(void)
 void revive_coins(void)
 {
     if (!rv_open || rv_type != 0 || rv_end != RV_WAIT || A.TIMER - rv_start < 0.45) return;
-    if (E.Coins < tm_eco.revive_cost) { rl_nocoins = 1; return; }
+    if (Stage.Coins < tm_eco.revive_cost) { rl_nocoins = 1; return; }
     if (rv_arcade ? rv_arcade_revive() : story_revive()) {
-        E.Coins -= tm_eco.revive_cost;          /* the arcade's tm_revive paid its own wallet */
+        Stage.Coins -= tm_eco.revive_cost;          /* the arcade's tm_revive paid its own wallet */
         rv_end = RV_HAPPY; rv_t0 = A.TIMER; rv_revived = 1;
         play_apk("Buy"); play_apk("Rescue_yes");   /* UI.PlayBuySound, then Save */
         if (rv_arcade) --rv_arcade_left;
@@ -863,11 +861,11 @@ int stage_test(const char *b)
         tm_game *g = story_game();
         task_stop_all(t_game_end);
         g->alive = 1; g->ev_dead = 0; story_end_sent = 0;
-        E.GameStatus = 1;
+        Stage.GameStatus = 1;
     } else if (ieq(b, "TestWin")) {      /* a stage exit: ev_won as at T_EXIT, then GameWin */
         story_game()->ev_won = 1; story_end_sent = 1; story_save_results();
         app_action("GameWin");
-    } else if (ieq(b, "TestStars3")) { story_game()->stars = 3; E.CollectedStars = 3; sr_stars = 3;   /* the win popup's three star effects */
+    } else if (ieq(b, "TestStars3")) { story_game()->stars = 3; Stage.CollectedStars = 3; sr_stars = 3;   /* the win popup's three star effects */
     } else if (ieq(b, "TestNodePrize")) {   /* the win popup's dots -> prize slide, 0.2 s in */
         sr_dots = sr_full = 1; sr_frac = 1; sr_ev = 0xff & ~0x20;
         sr_t0 = A.TIMER - (results_dots_start() + 1.5 + 0.2);
@@ -882,7 +880,7 @@ int revive_waiting(void) { return rv_type == 0 && rv_end == RV_WAIT; }   /* the 
 /* resumegame: the 3-2-1, then back to the game */
 void stage_resume(void)
 {
-    resume_status = E.GameStatus + 2;
+    resume_status = Stage.GameStatus + 2;
     task_start(t_resume, A.TIMER + 2.5);
 }
 
@@ -899,12 +897,12 @@ void pause_resume(void)
  * directly): not during the 3-2-1 resume, the win/die or the start */
 void game_pause(void)
 {
-    if (A.PopUp || A.DisplayProgress >= 0.5 || !(E.GameStatus == 0 || E.GameStatus == 1) ||
+    if (A.PopUp || A.DisplayProgress >= 0.5 || !(Stage.GameStatus == 0 || Stage.GameStatus == 1) ||
         A.TIMER <= 2)
         return;
     if (pz_open || si_open || rv_open) return;
     pz_open = 1;                   /* WebGL PopupPause instead of the reference #Pause */
-    E.GameStatus -= 2;               /* -2 / -1: paused (the step and UseShield want 0 / 1) */
+    Stage.GameStatus -= 2;               /* -2 / -1: paused (the step and UseShield want 0 / 1) */
     audio_hold_all(1);             /* PauseGame -> PauseAllSounds (app_game_sounds_pause) */
 }
 
@@ -937,7 +935,7 @@ void stage_end(int win)            /* GameWin / GameDie */
 {
     task_stop_all(t_resume);   /* it would restore the play status afterwards */
     /* (Exit / PlayerDie were played by the rules' sound hook at the moment itself) */
-    E.GameStatus = win ? 5 : 6;
+    Stage.GameStatus = win ? 5 : 6;
     if (!win) shake_start();       /* ProcessPlayerDeath: ShakeGame(4, false) */
     task_start(t_game_end, win);
 }
@@ -949,8 +947,8 @@ void ns_reset(void) { ns_stage = 0; }
  * coins and stars follow it, its end is broadcast once */
 void stage_step(double dt, const int arrows[4])
 {
-    if (E.GameStatus == 0 && A.PopUp == 0 && (arrows[0] || arrows[1] || arrows[2] || arrows[3]))
-        E.GameStatus = 1;
+    if (Stage.GameStatus == 0 && A.PopUp == 0 && (arrows[0] || arrows[1] || arrows[2] || arrows[3]))
+        Stage.GameStatus = 1;
     static int prev[4];
     int k, dir = -1;
     tm_game *g = story_game();
@@ -958,8 +956,8 @@ void stage_step(double dt, const int arrows[4])
         if (arrows[k] && !prev[k]) dir = k == 0 ? 2 : k == 1 ? 3 : k == 2 ? 0 : 1;
         prev[k] = arrows[k];
     }
-    if (E.GameStatus >= 0 && E.GameStatus <= 1 && A.PopUp == 0 && story_active()) {
-        g->view_half = arcade_view_half(E.MapZoom);   /* the monkeys hang from the shown top */
+    if (Stage.GameStatus >= 0 && Stage.GameStatus <= 1 && A.PopUp == 0 && story_active()) {
+        g->view_half = arcade_view_half(Stage.MapZoom);   /* the monkeys hang from the shown top */
         story_step(dt, dir);
         /* a shield used in the stage leaves the shop inventory */
         tm_progress *pr = host.powerups ? (tm_progress *)host.powerups() : 0;
@@ -969,10 +967,10 @@ void stage_step(double dt, const int arrows[4])
         }
     }
     if ((int)g->p.coins != story_coins_seen) {
-        E.Coins += (int)g->p.coins - story_coins_seen;
+        Stage.Coins += (int)g->p.coins - story_coins_seen;
         story_coins_seen = (int)g->p.coins;
     }
-    E.CollectedStars = g->stars;
+    Stage.CollectedStars = g->stars;
     if (!story_end_sent && (g->ev_won || (g->ev_dead && !g->reviving))) {
         story_end_sent = 1;
         if (g->ev_won) story_save_results();

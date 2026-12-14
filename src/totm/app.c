@@ -18,8 +18,6 @@
 #include "app_tasks.h"
 #include <pspdisplay.h>
 #include <psputility.h>
-#include "engine.h"
-#include "level.h"
 #include "common/res.h"
 #include "common/lang.h"
 #include "common/draw.h"
@@ -42,6 +40,7 @@
 #include <time.h>
 
 TotmApp A;
+TotmStage Stage;
 AppHost host;
 
 static SV S(const char *s) { return sv_s(s); }
@@ -50,8 +49,8 @@ static int ieq(const char *a, const char *b) { return sv_eq(S(a), S(b)); }
 static double rnd(double lo, double hi) { return lo + (hi - lo) * (rand() / (RAND_MAX + 1.0)); }
 static int rndi(int lo, int hi) { return lo + rand() % (hi - lo + 1); }
 
-int engine_random_int(int lo, int hi) { return rndi(lo, hi); }
-double engine_random_unit(void) { return rnd(0, 1); }
+int app_random_int(int lo, int hi) { return rndi(lo, hi); }
+double app_random_unit(void) { return rnd(0, 1); }
 
 static void t_wait_popup(Task *t)  /* PopUp? 0, wait until DP < 0.501, then load popup #arg */
 {
@@ -78,10 +77,10 @@ static void mask_click(const char *c)
 {
     int buy = !strncmp(c, "MaskBuy", 7), i = atoi(c + (buy ? 7 : 4));
     if (buy) {
-        if (mask_state(i, player_level()) != MASK_BUY || tm_masks[i].cost > E.Coins) return;
-        E.Coins -= tm_masks[i].cost;
+        if (mask_state(i, player_level()) != MASK_BUY || tm_masks[i].cost > Stage.Coins) return;
+        Stage.Coins -= tm_masks[i].cost;
         mask_give(i);
-        engine_sound("Buy");
+        play_sound("Buy");
     }
     mask_wear(i);
     save_progress();
@@ -121,7 +120,7 @@ static void app_broadcast(const char *b)
     } else if (ieq(b, "TestCredits")) { PopUp_Load("#Credits"); A.PopUp = 1;
 #endif
     } else if (ieq(b, "UseShield")) {
-        if (!strcmp(A.backdrop, "Game") && E.GameStatus >= 0 && E.GameStatus <= 1 && !A.PopUp) {
+        if (!strcmp(A.backdrop, "Game") && Stage.GameStatus >= 0 && Stage.GameStatus <= 1 && !A.PopUp) {
             story_use_shield();     /* the engine's ProcessDblTap: a shield or "none left", its sound */
         }
     } else if ((ieq(b, "ClosePopUp") && pz_open) || ieq(b, "PauseResume")) {
@@ -135,7 +134,7 @@ static void app_broadcast(const char *b)
     } else if (ieq(b, "ClosePopUp")) {
         /* O must not resume a game that has ended (GameStatus 5 win, 6 death):
          * the win popup has no close button */
-        if (!strcmp(A.backdrop, "Game") && E.GameStatus >= 5) return;
+        if (!strcmp(A.backdrop, "Game") && Stage.GameStatus >= 5) return;
         A.PopUp = 0;
         if (!strcmp(A.backdrop, "Game")) stage_resume();
     } else if (ieq(b, "ToogleMusic")) {
@@ -180,7 +179,7 @@ static void app_broadcast(const char *b)
     }
     else if (ieq(b, "ResetGame")) { reset_game(); }
     else if (ieq(b, "BenchSize1") || ieq(b, "BenchSize2") || ieq(b, "BenchSize3")) {
-        E.MapZoom = sv_num(sv_letter(S(b), 10));
+        Stage.MapZoom = sv_num(sv_letter(S(b), 10));
         A.PopUp = 0;          /* BenchmarkGo: the benchmark stage is not ported */
     } else if (!strncmp(b, "WallStyle", 9)) {
         /* the wall style choice is not ported (nothing reads it) */
@@ -289,7 +288,6 @@ void app_init(const AppHost *h, int level_count)
     memset(&A, 0, sizeof A);
     host = *h;
     A.level_count = level_count > 0 ? level_count : 1;
-    engine_init_lists();
     sl_init(&A.popup, "UI | PopUp", 64);
     sl_init(&A.level_stats, "LevelStatistics", 600);
     sl_init(&A.settings, "TotM Settings", 8);
@@ -297,7 +295,6 @@ void app_init(const AppHost *h, int level_count)
     if (!app_load_progress()) lang_set(system_lang());   /* the first run: the PSP's language */
     A.WallColor = 165; A.WallBrightness = 0;
     A.GameSpeed = 1;
-    E.FPS = 60;
     snprintf(A.Transition, sizeof A.Transition, "0");
     snprintf(A.MenuTab, sizeof A.MenuTab, "map");
     app_switch_backdrop("StartGame");
@@ -308,18 +305,18 @@ void app_frame(double dt, float mx, float my, int down, const int arrows[4], int
     int on_stage_game = !strcmp(A.backdrop, "Game");
     if (dt > 0.1) dt = 0.1;
     /* Stage timers */
-    E.FPS = dt > 0 ? sv_round(1 / dt) : 60;
-    if (E.FPS < 20) { if (A.GameSpeed > 0.3) A.GameSpeed -= 0.2; }
-    if (E.FPS > 20) { if (A.GameSpeed < 0.975) A.GameSpeed += 0.05; }
-    if ((E.GameStatus == 1 || E.GameStatus == 0) && !E.EditorMode)
-        E.GameTIMER += dt * (on_stage_game ? A.GameSpeed : 1);
+    double fps = dt > 0 ? sv_round(1 / dt) : 60;
+    if (fps < 20) { if (A.GameSpeed > 0.3) A.GameSpeed -= 0.2; }
+    if (fps > 20) { if (A.GameSpeed < 0.975) A.GameSpeed += 0.05; }
+    if (Stage.GameStatus == 1 || Stage.GameStatus == 0)
+        Stage.GameTIMER += dt * (on_stage_game ? A.GameSpeed : 1);
     A.TIMER += dt;
     screen_tick(dt);
     /* the click loop, then the screens' scripts */
     if (!strcmp(A.backdrop, "StartGame")) { if (click_now) intro_click(); }
     ui_input(mx, my, down, fire);
     click_sound();
-    E.key_up = arrows[0]; E.key_down = arrows[1]; E.key_left = arrows[2]; E.key_right = arrows[3];
+    Stage.key_up = arrows[0]; Stage.key_down = arrows[1]; Stage.key_left = arrows[2]; Stage.key_right = arrows[3];
     /* Home: the up/down arrow keys scroll the stage map by 100 */
     tasks_step();
     if (on_stage_game) stage_step(dt, arrows);
@@ -452,9 +449,8 @@ const char *A_backdrop(void) { return A.backdrop; }
 int A_popup(void) { return A.PopUp || si_open || rv_open || pz_open || sr_open || ms_open || nl_open; }
 void app_action(const char *name) { app_broadcast(name); }
 
-void engine_broadcast(const char *name) { app_broadcast(name); }
 
 
-double app_coins(void) { return E.Coins; }
-double app_map_size(void) { return E.MapZoom; }
-void app_set_coins(double c) { E.Coins = c; save_progress(); }
+double app_coins(void) { return Stage.Coins; }
+double app_map_size(void) { return Stage.MapZoom; }
+void app_set_coins(double c) { Stage.Coins = c; save_progress(); }

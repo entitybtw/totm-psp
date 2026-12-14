@@ -268,10 +268,10 @@ void level_reset_for_game(double coin_chance)
     E.previous_Px = 0; E.previous_Py = 0;
     E.trailX = 0; E.trailY = 0; E.trailSTEP = 1;
     E.MapX = 0; E.MapY = 0;
-    E.CollectedStars = 0;
+    Stage.CollectedStars = 0;
     E.CurrentGameTimeSpent = 0;
-    E.GameTIMER = 0;
-    E.GameStatus = 0;
+    Stage.GameTIMER = 0;
+    Stage.GameStatus = 0;
     E.TickNb = 0;
     E.temp_collision = S("false");
     E.previous_temp_collision = S("wall");

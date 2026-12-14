@@ -9,7 +9,6 @@
 #include "app_roulette.h"
 #include "app_screen.h"
 #include "app_stage.h"
-#include "engine.h"
 #include "host.h"
 #include "common/mask.h"
 #include <math.h>
@@ -74,12 +73,11 @@ static void enter_backdrop(const char *name)
         snprintf(A.MenuTab, sizeof A.MenuTab, "map");
         play_sound("PopUpShow");
         music(1);
-        E.in_game_backdrop = 0;
+        Stage.in_game_backdrop = 0;
     } else if (!strcmp(name, "Game")) {
         drop_home_popups();
-        E.GameStatus = 0;
-        E.previous_temp_collision = sv_s("wall");
-        E.in_game_backdrop = 1;
+        Stage.GameStatus = 0;
+        Stage.in_game_backdrop = 1;
         music(2);
     } else if (!strcmp(name, "Welcome")) {
         music(1);

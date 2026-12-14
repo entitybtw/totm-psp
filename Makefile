@@ -34,7 +34,9 @@ LIBS     := -lpspgu -lpspge -lpspdisplay -lpspctrl -lpsprtc -lpspaudio -lpsppowe
 ARCADE_SRC := $(wildcard src/arcade/*.c)
 PLATFORM_SRC := $(wildcard src/platform/*.c)
 COMMON_SRC := $(wildcard src/common/*.c)
-ENGINE_SRC := $(wildcard src/totm/*.c) $(COMMON_SRC) $(PLATFORM_SRC) $(ARCADE_SRC)
+# the reference Engine port: not used by the game, exercised by test-engine
+REF_ENGINE_SRC := src/totm/engine.c src/totm/level.c
+ENGINE_SRC := $(filter-out $(REF_ENGINE_SRC),$(wildcard src/totm/*.c)) $(COMMON_SRC) $(PLATFORM_SRC) $(ARCADE_SRC)
 ENGINE_HDR := $(wildcard src/platform/*.h src/common/*.h src/totm/*.h src/arcade/*.h)
 
 # ---- the original's balance data (prices, powerups, XP, missions, masks),
@@ -98,7 +100,7 @@ test-sections: $(TEST_SECTIONS) build/economy.c
 	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Wno-unused-function -I src -I test test/sections_bot_test.c $(ARCADE_SRC) build/economy.c -o build/sections-bot
 	./build/sections-bot $(TEST_SECTIONS)
 test-engine: $(TEST_PAK)
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-format-truncation -I test/stubs -I src test/engine_levels_test.c src/totm/engine.c src/totm/sval.c src/totm/level.c src/common/pak.c -lm -o build/engine-levels-test
+	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-format-truncation -I test/stubs -I src test/engine_levels_test.c $(REF_ENGINE_SRC) src/totm/sval.c src/common/pak.c -lm -o build/engine-levels-test
 	./build/engine-levels-test $(TEST_PAK)
 test-stages: $(TEST_PAK) build/economy.c
 	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/stage_bot_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-bot

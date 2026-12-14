@@ -1,5 +1,6 @@
 #ifndef TOTM_LEVEL_H
 #define TOTM_LEVEL_H
+/* Reference Engine port, not used by the game; exercised by test-engine. */
 #include <stdint.h>
 
 typedef struct { double wall_style, wall_color, wall_brightness, lava; } LevelStyle;

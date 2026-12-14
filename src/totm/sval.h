@@ -1,6 +1,8 @@
 /* reference values and lists for the hand-written C port of the reference's
- * procedures. The engine keeps its map in the reference lists addressed by item
- * position and "x:y:type" keys, so the port keeps the same data shape:
+ * procedures. The app keeps its popup, stage statistics and settings in
+ * reference lists, and the reference Engine port (engine.c, not used by the
+ * game) keeps its map in them by item position and "x:y:type" keys, so the
+ * port keeps the same data shape:
  * values are strings with the reference's number/string rules, lists are arrays
  * of values with 1-based items. This is a data model, not an interpreter. */
 #ifndef TOTM_SVAL_H

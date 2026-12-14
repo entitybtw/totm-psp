@@ -7,7 +7,6 @@
 #include "app_popup.h"
 #include "app_save.h"
 #include "app_screen.h"
-#include "engine.h"
 #include "host.h"
 #include "common/res.h"
 #include "common/lang.h"
@@ -128,7 +127,7 @@ void roulette_spin(void)
 {
     if (wheel.spinning || rl_panel != RL_CHEST || rl_leaving) return;
     memset(&wheel_p, 0, sizeof wheel_p);
-    wheel_p.coins = (uint32_t)E.Coins;
+    wheel_p.coins = (uint32_t)Stage.Coins;
     wheel_p.masks = 0xFFFF;                  /* the box is resolved here (rl_box) */
     wheel_p.chest_free = chest_is_free();
     wheel_p.chest_wait = wheel_p.chest_free ? 0 : 1;
@@ -142,7 +141,7 @@ void roulette_spin(void)
     }
     /* set_freeSpins(0) from 1 stamps the time */
     if (chest_is_free()) { chest_free = 0; chest_stamp = (long long)time(NULL); chest_wait = TM_CHEST_WAIT; }
-    E.Coins = wheel_p.coins;
+    Stage.Coins = wheel_p.coins;
     A.wheel_plays = wheel_p.wheel_plays;
     if (host.powerups) {                     /* tm_wheel_start's mission 7 on the real progress */
         tm_mission_add((tm_progress *)host.powerups(), 7, 1);
@@ -166,7 +165,7 @@ static void rl_box(void)
         mask_wear(rl_prize_mask);
         rl_prize_kind = 1; rl_prize_amount = 1;
     } else if (r < locked + tm_eco.roulette_w_coins) {
-        rl_prize_kind = 0; rl_prize_amount = tm_eco.roulette_coin_base * engine_random_int(tm_eco.roulette_coin_min, tm_eco.roulette_coin_max);
+        rl_prize_kind = 0; rl_prize_amount = tm_eco.roulette_coin_base * app_random_int(tm_eco.roulette_coin_min, tm_eco.roulette_coin_max);
     } else {
         rl_prize_kind = 3; rl_prize_amount = 1;
     }
@@ -232,9 +231,9 @@ void roulette_step(double dt)
 void roulette_claim(void)
 {
     if (rl_panel != RL_REWARD || rl_leaving) return;
-    if (rl_prize_kind == 0) E.Coins += rl_prize_amount;
+    if (rl_prize_kind == 0) Stage.Coins += rl_prize_amount;
     else if (rl_prize_kind == 3 && host.add_shield) host.add_shield();
-    engine_sound("Buy");
+    play_sound("Buy");
     save_progress();
     rl_leaving = 1; rl_slide = 0; rl_close_after = 1;
 }

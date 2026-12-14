@@ -7,8 +7,6 @@
 #include "app_draw.h"
 #include "app_save.h"
 #include "app_screen.h"
-#include "engine.h"
-#include "level.h"
 #include "common/res.h"
 #include "common/draw.h"
 #include "common/lang.h"
@@ -19,8 +17,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static double rnd(double lo, double hi) { return lo + (hi - lo) * engine_random_unit(); }
-#define rndi engine_random_int
+static double rnd(double lo, double hi) { return lo + (hi - lo) * app_random_unit(); }
+#define rndi app_random_int
 
 /* ------------------------------------------------------------ Title (StartGame) */
 /* The WebGL ScreenLogo, LogoScreenController (research/webgl-title.md).

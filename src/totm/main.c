@@ -19,8 +19,6 @@
 #include "common/ui.h"
 #include "host.h"
 #include "app.h"
-#include "engine.h"
-#include "level.h"
 #include "arcade_mode.h"
 #include "common/arcade_view.h"
 #include "story.h"
@@ -59,11 +57,9 @@ static void host_music(int track) { music_set(track); }
 static int host_load_level(int index)
 {
     Grid grid = {0};
-    LevelStyle st;
     int ok;
     if (index < 0 || (unsigned)index >= pak.hdr->n_levels) return 0;
     if (grid_load(&pak, index, &grid) != 0) return 0;
-    (void)st;
     ok = story_begin(grid.cells, grid.w, grid.h, pak.index[index].flag, index);
     grid_free(&grid);
     return ok;
@@ -750,7 +746,7 @@ int main(int argc, char **argv)
         if (frames >= 888 && frames <= 924 && frames % 6 == 0) {   /* win at 790 + 1.0 s */
             char n[24];
             snprintf(n, sizeof n, "shot_winstar_%d", frames);
-            { char b[80]; int k = snprintf(b, sizeof b, "WINSTAR %d t %.3f dp %.3f pop %d st %g\n", frames, A.TIMER, A.DisplayProgress, A.PopUp, E.CollectedStars);
+            { char b[80]; int k = snprintf(b, sizeof b, "WINSTAR %d t %.3f dp %.3f pop %d st %g\n", frames, A.TIMER, A.DisplayProgress, A.PopUp, Stage.CollectedStars);
               sceIoDevctl("emulator:", 2, b, k, 0, 0); }
             gfx_shot(n);
         }

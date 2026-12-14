@@ -12,7 +12,6 @@
 #include "app_popup.h"
 #include "app_roulette.h"
 #include "app_save.h"
-#include "engine.h"
 #include "common/res.h"
 #include "common/lang.h"
 #include "common/draw.h"
@@ -241,11 +240,11 @@ void shop_buy(int which)       /* -1 the shield, 0..3 an upgrade */
     if (!pr) return;
     if (which < 0) { if (pr->shields >= tm_eco.shields_max) return; cost = tm_eco.shield_cost; }
     else { if (pr->upgrades[which] >= tm_upgrade_count) return; cost = tm_upgrade_cost[pr->upgrades[which]]; }
-    if (cost > E.Coins) { rl_nocoins = 1; return; }
-    E.Coins -= cost;
+    if (cost > Stage.Coins) { rl_nocoins = 1; return; }
+    Stage.Coins -= cost;
     if (which < 0) pr->shields++;
     else pr->upgrades[which]++;
-    engine_sound("Buy");
+    play_sound("Buy");
     app_powerups_save();
     save_progress();
 }
@@ -451,7 +450,7 @@ void mission_claim(int slot)
     before = p->coins;
     rng ^= (uint32_t)(A.TIMER * 1000);
     if (!tm_claim_mission(p, slot, &rng)) return;
-    E.Coins += p->coins - before;
+    Stage.Coins += p->coins - before;
     play_apk("Buy");
     if (host.powerups_save) host.powerups_save();
     save_progress();
@@ -657,7 +656,7 @@ static void draw_coins_block(void)
     float r = 240 - 8, iw = ic && ic->w ? 2.0f * ic->w / ic->res : 0;
     float x;
     char t[16];
-    snprintf(t, sizeof t, "%g", E.Coins);
+    snprintf(t, sizeof t, "%g", Stage.Coins);
     x = r - rl_text_w(t, 2) / 2.0f;
     rl_text(t, x, HD_ROW, 2, RL_YELLOW);
     x -= rl_text_w(t, 2) / 2.0f + 4 + iw / 2;
