@@ -27,17 +27,11 @@ void home_after_arcade(void);         /* back on Home from the arcade */
 
 /* app.c */
 #define TAB_W 210.0f                  /* the Home tabs, widened for 16:9 (reference: 160) */
-#define SM_K 2.0f                     /* story map: pixels per canvas unit */
-#define SM_PURPLE 0xd600ffu           /* the prefab's (0.839, 0, 1) */
 extern double ar_hide;                /* the arcade node's hide (A.TIMER at the press, or -1) */
 #define AR_GROW 0.05
 #define AR_SHRINK 0.15
 float ar_slide(void);
-int su_active(void);
-void su_update(void);
 void ns_update(void);
-void LevelList(void);
-float sm_max_scroll(void);
 int menu_clickable(void);
 unsigned player_level(void);
 tm_progress *app_powerups(void);
