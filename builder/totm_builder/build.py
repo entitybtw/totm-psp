@@ -50,6 +50,7 @@ class Options:
     engine: str | None = None         # the engine EBOOT.PBP, None = the bundled one
     data_file: bool = False           # also write TOTM.DAT / COLOR.DAT (for emulator tests)
     game: str | None = None           # 'totm' / 'color' (GAMES), None = the package's game
+    fan_translations: bool = False    # include the project's fan translations (uk)
 
 
 class BuildError(Exception):
@@ -288,7 +289,7 @@ def _totm_entries(opts: Options, work: str, log, step, total):
     on = features.detect(econ, features.apk_sprite_names(env), log)
     try:
         entries = assets.build(env, fsb, log, on, economy.mask_art_names(econ),
-                               economy.mask_clips(econ))
+                               economy.mask_clips(econ), opts.fan_translations)
         entries['economy'] = economy.pack(econ, log, on)
     except (ValueError, KeyError) as e:
         raise BuildError(str(e)) from None
@@ -310,7 +311,7 @@ def _color_entries(opts: Options, work: str, log, step, total):
     env = UnityPy.load(extract_unity(opts.apk))
     step(3, total, 'levels, art and sounds')
     try:
-        entries = color.build(opts.apk, env, fsb, log)
+        entries = color.build(opts.apk, env, fsb, log, opts.fan_translations)
     except (ValueError, KeyError) as e:
         raise BuildError(str(e)) from None
     return entries, env

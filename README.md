@@ -59,12 +59,15 @@ computer.
 - **Masks, the shop and power-up upgrades**, the chest wheel, missions and
   levels, with the prices and timings read from your copy of the game.
 - **Ten languages:** English, Russian, German, Spanish, French, Italian,
-  Portuguese, Japanese, Korean and Traditional Chinese.
+  Portuguese, Japanese, Korean and Traditional Chinese; the first run follows
+  the PSP's system language, and the builder can add an optional Ukrainian
+  fan translation.
 - **Saves** on the memory stick, **60 fps** by default (30 fps in the
   settings).
 - Runs on every PSP model, including the PSP-1000 (32 MB), and in PPSSPP.
 - **Tomb of the Mask: Color:** all levels of three stages, painting the floor,
-  the palettes, masks, revives and the settings of Color.
+  the palettes, masks, revives, settings and the same languages (plus the
+  optional Ukrainian fan translation).
 
 ## Tested game versions
 
@@ -185,6 +188,7 @@ to use (`--no-input` makes it fail instead).
 | `--no-auto-art` | no icon / background from the logo, only the images given | off |
 | `--engine EBOOT` | use another engine `EBOOT.PBP` | the bundled engine |
 | `--data-file` | also write the data as a separate `TOTM.DAT` (emulator tests) | off |
+| `--fan-translations` | include the Ukrainian fan translation (Tomb of the Mask and Color) | off |
 | `-v`, `--verbose` | show every extraction step | off |
 | `-q`, `--quiet` | print only errors and the result path | off |
 | `--no-input` | never ask; fail when no package is found | off |
@@ -199,7 +203,8 @@ Other commands: `totm-builder scan [DIR]`, `totm-builder gui`,
 3. **Sounds and music**: decodes the game's sound banks and resamples them for
    the PSP.
 4. **Art, fonts and texts**: sprites, tile atlases and the glyph fonts of all
-   ten languages, converted to PSP textures with palettes.
+   ten languages (plus the optional Ukrainian fan translation), converted to
+   PSP textures with palettes.
 5. **Balance**: prices, power-ups, experience, missions and masks, read from
    the game's code and data. Features your version lacks are switched off.
 6. **Packing**: one data file inside the `EBOOT.PBP`, with the icon and the
@@ -240,8 +245,10 @@ the memory stick and start it from the Game menu. In PPSSPP, open that
 
 Progress, coins, masks and settings are saved on the memory stick as a normal
 PSP save. **Settings** has: load, save and reset the progress; music; sound
-effects; 60 fps (off = 30 fps); credits; the language (English at first; the
-button cycles through the ten languages).
+effects; 60 fps (off = 30 fps); credits; the language (the first run follows
+the PSP's system language; the button cycles through the ten languages, or
+eleven with the Ukrainian fan translation). Color's **Settings** has the same
+load, save, reset, music, sound, 60 fps, credits and language controls.
 
 The saves are in `PSP/SAVEDATA/` from the root of the storage the game runs
 from (the memory stick, or a PSP Go's internal storage):

@@ -9,6 +9,7 @@
 #include "color/hud.h"
 #include "platform/gfx.h"
 #include "common/draw.h"
+#include "common/lang.h"
 #include "common/res.h"
 #include "common/resdata.h"
 #include <math.h>
@@ -316,21 +317,28 @@ static void logo_block(double t, double hide_t)
  * each after 0.2 s MoveToX -+10 (0.2 s, ease in) then 0 (0.1 s) */
 static void completed_block(double t, int which)
 {
-    const float y = HUD_BOTTOM + 20;   /* under the twice-sized level label and stage dots */
-    const char *c = which >= 0 && which < congrats_n ? congrats[which] : labels[UI_AMAZING];
+    const float y = HUD_BOTTOM + 20;   /* under the level label and stage dots */
+    const char *c;
+    char key[24];
     float dx1 = -44 + (10 + 44) * ease_in(t, 0.2, 0.2) - 10 * ease_in(t, 0.4, 0.1);
     float dx2 = 70 - (10 + 70) * ease_in(t, 0.2, 0.2) + 10 * ease_in(t, 0.4, 0.1);
-    text(labels[UI_COMPLETED], 240 + dx1, y - 2 - 5.5f, 8, 0xffffff, 1);
+    if (which >= 0 && which < congrats_n) {
+        snprintf(key, sizeof key, "color.congrats.%d", which);
+        c = tr_or(key, congrats[which]);
+    } else {
+        c = tr_or("color.label.amazing", labels[UI_AMAZING]);
+    }
+    text(tr_or("color.label.completed", labels[UI_COMPLETED]), 240 + dx1, y - 2 - 5.5f, 8, 0xffffff, 1);
     sliced_line("Line_for_settings", 240, y - 1, 108, 42, ease_in(t, 0.2, 0.2), 0xffffff, 1);
     text(c, 240 + dx2, y - 2 + 11, 16, 0xffffff, 1);
 }
 
-/* uiMask: Mask_top (128 x 128, black, tiled) across the top, its centre 134 units over the
- * screen's centre: it hides the stage's top rows under the labels */
+/* uiMask: Mask_top (128 x 128, black, tiled) across the top: it covers the HUD strip
+ * above the stage viewport (the stage itself starts at HUD_BOTTOM, never under it) */
 static void top_mask(void)
 {
     const ResSprite *c = res_sprite_at(res_sprite("Mask_top"));
-    float bottom = ay(0.5f, 134 - 64);
+    const float bottom = HUD_BOTTOM;
     if (!c || !c->w) return;
     dr_page(c->page);
     dr_sprite(c->x, c->y, c->w, c->h, 0, bottom - c->h, 480, c->h, abgr(0x000000, 1));
@@ -363,10 +371,12 @@ void hud_draw(const HudState *s)
         stars(s->won_t);
     }
     /* lblLevel and stageIndicators (top centre): hidden under the game logo; ActivateStage
-     * drops them from 100 units up (MoveBy, 0.2 s). Twice the canvas size on the PSP's screen */
+     * drops them from 100 units up (MoveBy, 0.2 s). The label keeps the package's size 16;
+     * the dots are packed at x1 (12 px) under it so the stage viewport starts at row 32 */
     if (s->logo_t < 0 || s->start_t >= 0) {
         float dy = s->logo_t < 0 ? 0 : -snap(100 * U * (1 - lin(s->start_t, 0, 0.2)));
-        snprintf(b, sizeof b, "%s %d", labels[UI_LEVEL] ? labels[UI_LEVEL] : "", s->level + 1);
+        snprintf(b, sizeof b, "%s %d", tr_or("color.label.level", labels[UI_LEVEL] ? labels[UI_LEVEL] : ""),
+                 s->level + 1);
         text(b, 240, HUD_LABEL_Y + dy, 16, YELLOW, 1);
         /* three 12-unit dots, spacing 3 (HorizontalLayoutGroup, centred): Notif_on up to
          * `lit` (set_index), in wallColor0; the last one lit pops (AnimateLastIndicator:
@@ -375,20 +385,22 @@ void hud_draw(const HudState *s)
             float sc = 1;
             if (i == s->lit - 1 && s->lit_t >= 0)
                 sc = s->lit_t < 0.01 ? 1 + 0.2f * lin(s->lit_t, 0, 0.01) : 1.2f - 0.2f * lin(s->lit_t, 0.01, 0.2);
-            sprite(i < s->lit ? "Notif_on" : "Notif_off", 240 + (i - 1) * 30, HUD_DOTS_Y + dy, 2 * sc, 2 * sc, s->rgb, 1);
+            sprite(i < s->lit ? "Notif_on" : "Notif_off", 240 + (i - 1) * 15, HUD_DOTS_Y + dy, sc, sc, s->rgb, 1);
         }
     }
     if (s->logo_t >= 0) {
         logo_block(s->logo_t, s->start_t);
         /* lblSwipeToPlay: bottom, 44 up, blinking; FadeTo 0 over 0.1 s on the first move */
-        text(PSP_PLAY, 240, ay(0, 44), 8, blink(s->clock), s->start_t < 0 ? 1 : 1 - lin(s->start_t, 0, 0.1));
+        text(tr_or("color.prompt.play", PSP_PLAY), 240, ay(0, 44), 8, blink(s->clock),
+             s->start_t < 0 ? 1 : 1 - lin(s->start_t, 0, 0.1));
     }
     /* btnSettings and btnShop are touch buttons: START opens the settings, the shop sells ads: dropped */
     if (s->won_t >= 0) {
         /* then ActivateBtnTapToNext: TAP TO NEXT (btnTapToNext, 44 up) FadeTo 1 over 0.1 s, blinking */
         completed_block(s->won_t, s->congrats);
         if (s->won_t >= HUD_TAP_AT)
-            text(PSP_NEXT, 240, ay(0, 44), 8, blink(s->won_t - HUD_TAP_AT), lin(s->won_t, HUD_TAP_AT, 0.1));
+            text(tr_or("color.prompt.next", PSP_NEXT), 240, ay(0, 44), 8, blink(s->won_t - HUD_TAP_AT),
+                 lin(s->won_t, HUD_TAP_AT, 0.1));
     }
 }
 
@@ -420,12 +432,12 @@ static void sliced(const char *name, float l, float t, float w, float h, int e, 
  * (W / k by H x k, k = 2 dp - 1) and its content fades in. Drawn with Color's own art. */
 typedef struct { float l, t, w, a, y; } Popup;   /* y: the next row's top, pixels down from the box's top */
 
-/* the boxes, pixels: settings as PopupPause plus a row (124 x 120), the text popups wide
- * enough for their longest line */
+/* the boxes, pixels: settings as PopupPause plus the credits and language rows (228 x 152),
+ * the text popups wide enough for their longest translated line (220) */
 static void pop_size(int which, float *w, float *h)
 {
-    *w = which == HUD_POP_SETTINGS ? 124 : 190;
-    *h = which == HUD_POP_SETTINGS ? 120 : which == HUD_POP_CREDITS ? 108 : which == HUD_POP_LOAD ? 84 : 46;
+    *w = which == HUD_POP_SETTINGS ? 228 : 220;
+    *h = which == HUD_POP_SETTINGS ? 152 : which == HUD_POP_CREDITS ? 108 : which == HUD_POP_LOAD ? 84 : 46;
 }
 
 /* the mask and the growing box (PopUp_Dimensions: X / dp by Y x dp); returns 0 while the box is not up yet */
@@ -519,11 +531,13 @@ void hud_draw_popup(int which, float dp, int pressed, const HudSettings *s)
     if (!popup(which, dp, &p)) return;
     switch (which) {
     case HUD_POP_SETTINGS: {
-        /* PopupPause's cells: load / save / reset (34 wide, 4 apart), music / sound / the frame
-         * rate (20 x 20, 10 apart, "60" or "30" as the TotM port's pause), credits */
+        /* PopupPause's cells: load / save / reset (64 wide, 6 apart), music / sound / the frame
+         * rate (20 x 20, 10 apart, "60" or "30" as the TotM port's pause), credits, language */
+        static const char *const prog_keys[3] = {"color.btn.load", "color.btn.save", "color.btn.reset"};
         static const char *const prog[3] = {"LOAD", "SAVE", "RESET"};
-        popup_title(&p, labels[UI_SETTINGS], 1);
-        for (i = 0; i < 3; ++i) popup_text_button(&p, (i - 1) * 38.0f, 34, HUD_SET_LOAD + i, pressed, prog[i]);
+        popup_title(&p, tr_or("color.label.settings", labels[UI_SETTINGS]), 1);
+        for (i = 0; i < 3; ++i)
+            popup_text_button(&p, (i - 1) * 70.0f, 64, HUD_SET_LOAD + i, pressed, tr_or(prog_keys[i], prog[i]));
         p.y += 25;
         popup_line(&p);
         popup_icon_button(&p, -30, HUD_SET_MUSIC, pressed, s->music ? "Icon_music_on" : "Icon_music_off");
@@ -531,29 +545,36 @@ void hud_draw_popup(int which, float dp, int pressed, const HudSettings *s)
         popup_text_button(&p, 30, 20, HUD_SET_FPS, pressed, s->fps60 ? "60" : "30");
         p.y += 25;
         popup_line(&p);
-        popup_text_button(&p, 0, 60, HUD_SET_CREDITS, pressed, "CREDITS");
+        popup_text_button(&p, 0, 90, HUD_SET_CREDITS, pressed, tr_or("color.btn.credits", "CREDITS"));
+        p.y += 25;
+        popup_line(&p);
+        popup_text_button(&p, 0, 140, HUD_SET_LANG, pressed, lang_name(lang_current()));
         break;
     }
     case HUD_POP_CREDITS: {
         /* pp_credits: the port's own lines, nothing from the package's text */
-        static const char *const rows[] = {"ORIGINAL GAME & SOUNDS", "PLAYGENDARY LIMITED", "-", "PSP VERSION",
-                                           "THIS PROJECT IS MADE BY ENTITYBTW", "-", "FULL CREDITS IN README.MD"};
-        popup_title(&p, "CREDITS", 1);
-        for (i = 0; i < (int)(sizeof rows / sizeof *rows); ++i)
-            if (rows[i][0] == '-') popup_line(&p); else popup_text(&p, rows[i]);
+        char made_by[128];
+        popup_title(&p, tr_or("color.credits.title", "CREDITS"), 1);
+        popup_text(&p, tr_or("color.credits.original", "ORIGINAL GAME & SOUNDS"));
+        popup_text(&p, tr_or("color.credits.company", "PLAYGENDARY LIMITED"));
+        popup_line(&p);
+        popup_text(&p, tr_or("color.credits.psp", "PSP VERSION"));
+        popup_text(&p, tr_str(made_by, sizeof made_by, "color.credits.madeBy", "ENTITYBTW"));
+        popup_line(&p);
+        popup_text(&p, tr_or("color.credits.full", "FULL CREDITS IN README.MD"));
         break;
     }
     case HUD_POP_SAVED:   /* pp_saved */
-        popup_title(&p, "SAVE YOUR GAME PROGRESS", 1);
-        popup_text(&p, "YOUR GAME PROGRESS HAS BEEN SAVED!");
+        popup_title(&p, tr_or("color.save.title", "SAVE YOUR GAME PROGRESS"), 1);
+        popup_text(&p, tr_or("color.save.saved", "YOUR GAME PROGRESS HAS BEEN SAVED!"));
         break;
     case HUD_POP_LOAD:    /* pp_load: cancel / load */
-        popup_title(&p, "LOAD GAME PROGRESS?", 1);
-        popup_text(&p, "PROGRESS MADE SINCE THE LAST SAVE");
-        popup_text(&p, "WILL BE LOST.");
+        popup_title(&p, tr_or("color.load.title", "LOAD GAME PROGRESS?"), 1);
+        popup_text(&p, tr_or("color.load.line1", "PROGRESS MADE SINCE THE LAST SAVE"));
+        popup_text(&p, tr_or("color.load.line2", "WILL BE LOST."));
         p.y += 6;
-        popup_text_button(&p, -30, 54, HUD_HIT_CANCEL, pressed, "CANCEL");
-        popup_text_button(&p, 30, 54, HUD_HIT_OK, pressed, "LOAD");
+        popup_text_button(&p, -30, 54, HUD_HIT_CANCEL, pressed, tr_or("color.load.cancel", "CANCEL"));
+        popup_text_button(&p, 30, 54, HUD_HIT_OK, pressed, tr_or("color.load.load", "LOAD"));
         break;
     }
     dr_clip(0, 0, 480, 272);
@@ -647,7 +668,7 @@ void hud_draw_revive(double t, int end, double end_t, float left, uint32_t coins
     sprite("Close", 240 - slide, ay(0, 38), 1, 1, YELLOW, 1);
     if (waiting) add_hit(240, ay(0, 38), snap(32 * U), snap(32 * U), HUD_HIT_CLOSE);
     /* coinsBlock: YOU HAVE, the coin icon and the wallet */
-    text(labels[UI_YOU_HAVE], 240 - slide, ay(0.5f, 94), 8, YELLOW, 1);
+    text(tr_or("color.label.youHave", labels[UI_YOU_HAVE]), 240 - slide, ay(0.5f, 94), 8, YELLOW, 1);
     snprintf(b, sizeof b, "%u", (unsigned)coins);
     coin_row(b, 240 - slide, ay(0.5f, 84), YELLOW);
     /* cell_icon: image, col #f7ff00 (the art's black stays black) */
@@ -663,7 +684,7 @@ void hud_draw_revive(double t, int end, double end_t, float left, uint32_t coins
     }
     sprite(b, 240, top + 5 + 25, sx, sy, YELLOW, 1);
     /* cell_header (from the right): lblRevive, #f7ff00 */
-    text(labels[UI_REVIVE], 240 + slide, top + 5 + 50 + 15, 16, YELLOW, 1);
+    text(tr_or("color.label.revive", labels[UI_REVIVE]), 240 + slide, top + 5 + 50 + 15, 16, YELLOW, 1);
     /* cell_coins (from the right): btnDontinueCoins, a yellow Button, its label black; dimmed
      * and not a button when the wallet is short */
     snprintf(b, sizeof b, "%d", cost);

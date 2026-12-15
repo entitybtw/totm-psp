@@ -208,7 +208,7 @@ static void perf_overlay(void)
             int k;
             k = snprintf(b, sizeof b, "PERF cpu %uus logic %uus ge %uus vbl %uus draws %u verts %u list %uK %s\n", perf_cpu_us, perf_logic_us,
                              gfx_perf.ge_wait_us, gfx_perf.vblank_wait_us, gfx_perf.draws, gfx_perf.verts,
-                             gfx_perf.list_bytes / 1024, in_arcade_now ? "arcade" : A_backdrop());
+                             gfx_perf.list_bytes / 1024, in_arcade_now ? "arcade" : app_backdrop_name());
             sceIoDevctl("emulator:", 2, b, k, 0, 0);
         }
     }
@@ -327,7 +327,7 @@ int main(int argc, char **argv)
         if (frames >= 301 && frames < 305) held = PSP_CTRL_CROSS;
         if (frames == 400) { cur_x = 0; cur_y = -60; }                           /* popup: play */
         if (frames >= 401 && frames < 405) held = PSP_CTRL_CROSS;
-        if (frames == 440 && !strcmp(A_backdrop(), "Home") && A_popup()) app_action("HomeStartGame");
+        if (frames == 440 && !strcmp(app_backdrop_name(), "Home") && app_popup_open()) app_action("HomeStartGame");
         if (frames == 448) app_action("StageInfoPlay");
         if (frames >= 700 && frames < 710) held = PSP_CTRL_RIGHT;
         if (frames >= 763 && frames < 767) held = PSP_CTRL_CROSS;                /* pause: Play (2x) */
@@ -338,9 +338,9 @@ int main(int argc, char **argv)
             static int title_x, welcome_x;
             held = 0;
             if (post_reset >= 158 && post_reset < 161) held = PSP_CTRL_CROSS;   /* Settings > Reset */
-            if (post_reset > 170 && !strcmp(A_backdrop(), "StartGame") && app_title_ready() && !title_x) title_x = post_reset;
+            if (post_reset > 170 && !strcmp(app_backdrop_name(), "StartGame") && app_title_ready() && !title_x) title_x = post_reset;
             if (title_x && post_reset >= title_x + 10 && post_reset < title_x + 14) held = PSP_CTRL_CROSS;
-            if (!welcome_x && !strcmp(A_backdrop(), "Welcome")) welcome_x = post_reset;
+            if (!welcome_x && !strcmp(app_backdrop_name(), "Welcome")) welcome_x = post_reset;
             if (welcome_x && post_reset == welcome_x + 60) { cur_x = 0; cur_y = -135; focus_valid = 0; }
             if (welcome_x && post_reset >= welcome_x + 61 && post_reset < welcome_x + 65) held = PSP_CTRL_CROSS;
         }
@@ -375,9 +375,9 @@ int main(int argc, char **argv)
 #ifdef TOTM_BOOT_TEST
             if (frames == AF(2060)) {
                 char b[64];
-                int n = snprintf(b, sizeof b, "NL_DEFER popup=%d pending=%d\n", A_popup(), app_new_level_pending());
+                int n = snprintf(b, sizeof b, "NL_DEFER popup=%d pending=%d\n", app_popup_open(), app_new_level_pending());
                 sceIoDevctl("emulator:", 2, (void *)b, n, 0, 0);
-                if (A_popup() || !app_new_level_pending()) ok = 0;
+                if (app_popup_open() || !app_new_level_pending()) ok = 0;
             }
             if (frames == AF(2096)) {
                 /* gameplay feedback shot (shot_arc_fx): a running shield (ShieldEffect, dot
@@ -569,9 +569,9 @@ int main(int argc, char **argv)
             if (frames == AF(2369)) {
                 /* START closed the pause: the 3-2-1 runs, no popup (P1) */
                 char b[48];
-                int n = snprintf(b, sizeof b, "ARC_PAUSE popup=%d count=%d\n", A_popup(), app_arcade_pause_counting());
+                int n = snprintf(b, sizeof b, "ARC_PAUSE popup=%d count=%d\n", app_popup_open(), app_arcade_pause_counting());
                 sceIoDevctl("emulator:", 2, b, n, 0, 0);
-                if (A_popup() || !app_arcade_pause_counting()) ok = 0;
+                if (app_popup_open() || !app_arcade_pause_counting()) ok = 0;
                 gfx_shot("shot_arc_resume");
             }
             if (++frames == AF(2370)) {
@@ -613,8 +613,8 @@ int main(int argc, char **argv)
         }
         stick_cursor(&pad, dt);
         memset(arrows, 0, sizeof arrows);
-        if (strcmp(A_backdrop(), "Game") || A_popup()) dbl_ms = 0;   /* the double-X window only runs in play */
-        if (!strcmp(A_backdrop(), "Game") && !A_popup()) {
+        if (strcmp(app_backdrop_name(), "Game") || app_popup_open()) dbl_ms = 0;   /* the double-X window only runs in play */
+        if (!strcmp(app_backdrop_name(), "Game") && !app_popup_open()) {
             arrows[0] = !!(held & PSP_CTRL_UP); arrows[1] = !!(held & PSP_CTRL_DOWN);
             arrows[2] = !!(held & PSP_CTRL_LEFT); arrows[3] = !!(held & PSP_CTRL_RIGHT);
             if (down & (PSP_CTRL_START | PSP_CTRL_CIRCLE)) app_action("GamePause");
@@ -631,9 +631,9 @@ int main(int argc, char **argv)
                 focus_valid = 0; cursor_hidden = 1; app_focus_release();
             }
             if (down & PSP_CTRL_TRIANGLE) app_home_chest();
-            if ((down & PSP_CTRL_CIRCLE) && A_popup()) app_action("ClosePopUp");
+            if ((down & PSP_CTRL_CIRCLE) && app_popup_open()) app_action("ClosePopUp");
             /* START toggles the pause: closing it starts the 3-2-1 resume */
-            else if ((down & PSP_CTRL_START) && A_popup() && !strcmp(A_backdrop(), "Game"))
+            else if ((down & PSP_CTRL_START) && app_popup_open() && !strcmp(app_backdrop_name(), "Game"))
                 app_action("PauseResume");   /* only the pause: not the revive or results */
         }
         app_frame(dt, cur_x, cur_y, !!(held & PSP_CTRL_CROSS), arrows, !!(down & PSP_CTRL_CROSS));
@@ -662,7 +662,7 @@ int main(int argc, char **argv)
                 focus_valid = 1;
             }
         }
-        if (!cursor_hidden && strcmp(A_backdrop(), "StartGame") && !(!strcmp(A_backdrop(), "Game") && !A_popup()))
+        if (!cursor_hidden && strcmp(app_backdrop_name(), "StartGame") && !(!strcmp(app_backdrop_name(), "Game") && !app_popup_open()))
             draw_cursor();
         perf_overlay();
         gfx_submit();
@@ -688,7 +688,7 @@ int main(int argc, char **argv)
         if (frames == 125) gfx_shot("shot_home_reveal");   /* the mask ~0.5 s over Home */
         {   /* the screen opening like a popup after the title (app.c screen_window) */
             static int welcome_at;
-            if (!welcome_at && !strcmp(A_backdrop(), "Welcome")) welcome_at = frames;
+            if (!welcome_at && !strcmp(app_backdrop_name(), "Welcome")) welcome_at = frames;
             if (welcome_at && frames == welcome_at + 1) gfx_shot("shot_screen_open");
         }
         if (frames == 140) gfx_shot("shot_welcome");
@@ -714,7 +714,7 @@ int main(int argc, char **argv)
         if (frames == 686) gfx_shot("shot_die_b");
         if (frames == 698) gfx_shot("shot_die_c");
         if (frames == 699) app_action("TestUndie");
-        if (!strcmp(A_backdrop(), "Game") && frames < 660) {
+        if (!strcmp(app_backdrop_name(), "Game") && frames < 660) {
             /* the stage start (reference Display Map | Run entry, map fade-in) */
             static int ent;
             if (++ent == 15) gfx_shot("shot_entry_a");
@@ -722,9 +722,9 @@ int main(int argc, char **argv)
             if (ent == 130) gfx_shot("shot_entry_c");
         }
         if (frames == 760) gfx_shot("shot_game2");
-        if (frames == 140 && strcmp(A_backdrop(), "Welcome")) ok = 0;
-        if (frames == 290 && strcmp(A_backdrop(), "Home")) ok = 0;
-        if (frames == 690 && strcmp(A_backdrop(), "Game")) ok = 0;
+        if (frames == 140 && strcmp(app_backdrop_name(), "Welcome")) ok = 0;
+        if (frames == 290 && strcmp(app_backdrop_name(), "Home")) ok = 0;
+        if (frames == 690 && strcmp(app_backdrop_name(), "Game")) ok = 0;
         if (frames == 720) app_action("GamePause");
         if (frames == 760) gfx_shot("shot_pause");
         /* the pause popup (popup_view, 1x): a real cursor click on its Play
@@ -732,9 +732,9 @@ int main(int argc, char **argv)
         if (frames == 762) { cur_x = 35 / RES_SCALE; cur_y = -40 / RES_SCALE; focus_valid = 0; }
         if (frames == 768 || frames == 775) {
             char b[48];
-            int n = snprintf(b, sizeof b, "ZOOM_CLICK frame %d popup %d\n", frames, A_popup());
+            int n = snprintf(b, sizeof b, "ZOOM_CLICK frame %d popup %d\n", frames, app_popup_open());
             sceIoDevctl("emulator:", 2, b, n, 0, 0);
-            if (frames == 775 && A_popup()) ok = 0;
+            if (frames == 775 && app_popup_open()) ok = 0;
         }
         if (frames == 785) gfx_shot("shot_resume");   /* the 3-2-1 countdown */
         if (frames == 789) app_action("TestStars3");
@@ -760,15 +760,15 @@ int main(int argc, char **argv)
         if (frames == 965) app_action("ResultsNext");
         if (frames >= 1100 && frames <= 1210 && frames % 7 == 0) {
             char b[64];
-            int n = snprintf(b, sizeof b, "NEXTSTAGE %d bd %s pop %d lvl %g\n", frames, A_backdrop(), A_popup(), A.CurrentLevel);
+            int n = snprintf(b, sizeof b, "NEXTSTAGE %d bd %s pop %d lvl %g\n", frames, app_backdrop_name(), app_popup_open(), A.CurrentLevel);
             sceIoDevctl("emulator:", 2, b, n, 0, 0);
         }
         if (frames == 1210) {
             gfx_shot("shot_nextstage");
-            if (!A_popup() || A.CurrentLevel != 2 || strcmp(A_backdrop(), "Home")) ok = 0;
+            if (!app_popup_open() || A.CurrentLevel != 2 || strcmp(app_backdrop_name(), "Home")) ok = 0;
             app_action("StageInfoClose");
         }
-        if (frames == 1245 && (A_popup() || strcmp(A_backdrop(), "Home"))) ok = 0;
+        if (frames == 1245 && (app_popup_open() || strcmp(app_backdrop_name(), "Home"))) ok = 0;
         /* the map's end: the last stage and NodeComingSoon (the draw clamps the target) */
         if (frames == 1246) A.HomeLevelScrollProgress = 1e6;
         if (frames == 1247) A.HomeLevelScroll = A.HomeLevelScrollProgress;
@@ -849,7 +849,7 @@ int main(int argc, char **argv)
             int r = 0, k;
             for (k = 0; k < 3; ++k) r += tm_mission_ready(mp, k);
             char b[96];
-            snprintf(b, sizeof b, "MISSIONS open=%d ready=%d types=%d,%d,%d xp=%u coins=%.0f\n", A_popup(), r,
+            snprintf(b, sizeof b, "MISSIONS open=%d ready=%d types=%d,%d,%d xp=%u coins=%.0f\n", app_popup_open(), r,
                      mp->mission_type[0], mp->mission_type[1], mp->mission_type[2], (unsigned)mp->xp, app_coins());
             sceIoDevctl("emulator:", 2, (void *)b, strlen(b), 0, 0);
             gfx_shot("shot_missions");
@@ -860,7 +860,7 @@ int main(int argc, char **argv)
             tm_progress *mp = arcade_mode_progress();
             char b[96];
             snprintf(b, sizeof b, "MISSIONS claimed coins=%.0f types=%d,%d,%d open=%d\n", app_coins(),
-                     mp->mission_type[0], mp->mission_type[1], mp->mission_type[2], A_popup());
+                     mp->mission_type[0], mp->mission_type[1], mp->mission_type[2], app_popup_open());
             sceIoDevctl("emulator:", 2, (void *)b, strlen(b), 0, 0);
             app_action("MissionsClose");
         }
@@ -874,7 +874,7 @@ int main(int argc, char **argv)
         if (frames == 2215) gfx_shot("shot_nl_eagle");      /* PopupNewLevel: the eagle clip (opens ~2195) */
         if (frames == 2345) {                         /* the box live (eagle 0.9 s + 0.76 s) */
             char b[64];
-            int n = snprintf(b, sizeof b, "NEWLEVEL popup=%d\n", A_popup());
+            int n = snprintf(b, sizeof b, "NEWLEVEL popup=%d\n", app_popup_open());
             sceIoDevctl("emulator:", 2, (void *)b, n, 0, 0);
             gfx_shot("shot_newlevel");
             app_action("NewLevelClose");
@@ -889,7 +889,7 @@ int main(int argc, char **argv)
         }
         if (frames == 2420) {
             char b[48];
-            int n = snprintf(b, sizeof b, "NL_ARC popup=%d disp=%s\n", A_popup(), A_backdrop());
+            int n = snprintf(b, sizeof b, "NL_ARC popup=%d disp=%s\n", app_popup_open(), app_backdrop_name());
             sceIoDevctl("emulator:", 2, (void *)b, n, 0, 0);
             app_action("OpenArcade");
         }
@@ -906,7 +906,7 @@ int main(int argc, char **argv)
                     if (!strcmp(c[i].action, "ResetGame")) { cur_x = c[i].x; cur_y = c[i].y; focus_valid = 0; }
             }
             if (post_reset == 166) {
-                reset_done = !strcmp(A_backdrop(), "StartGame");
+                reset_done = !strcmp(app_backdrop_name(), "StartGame");
                 if (!reset_done) { sceIoDevctl("emulator:", 2, "RESET click missed\n", 19, 0, 0); ok = 0; }
             }
             if (post_reset == 168) {
@@ -920,7 +920,7 @@ int main(int argc, char **argv)
                 sceIoDevctl("emulator:", 2, (void *)b, strlen(b), 0, 0);
                 if (lp->xp || lp->best) ok = 0;
             }
-            if (reset_done && !home_at && !strcmp(A_backdrop(), "Home") && !A_popup()) {
+            if (reset_done && !home_at && !strcmp(app_backdrop_name(), "Home") && !app_popup_open()) {
                 home_at = post_reset;
                 app_action("GoArcadeTab");
             }

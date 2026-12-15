@@ -30,14 +30,23 @@ screens (rate us, notifications, vibration, consent).
 from __future__ import annotations
 
 import io
+import json
+import os
 import re
 import struct
+
+import totm_builder
 
 from .. import assets
 from .. import audio
 from ..totm import economy
+from ..totm import lang_art
 
 N_PALETTES = 13
+# the package's ten UI languages, in TotM 1.15.1's settings order; uk is the
+# project's own fan translation (color_strings.json), added only when asked
+LANGS = ['en', 'de', 'es', 'fr', 'it', 'pt', 'ru', 'ja', 'ko', 'zh-CHT']
+COLOR_STRINGS = os.path.join(os.path.dirname(os.path.abspath(totm_builder.__file__)), 'color_strings.json')
 # the ad / purchase / subscription art the game's UI uses (ReviveCanvas
 # btnContinueVideo, GameCanvas btnSkipLevel and btnShop, ShopCanvas,
 # OfferCanvas, the subscription popups, CanvasAdsController); never packed
@@ -126,16 +135,103 @@ def _masks_entry(masks) -> bytes:
     return w.finish()
 
 
-def _font(env) -> bytes:
+def load_strings(fan: bool = False) -> dict:
+    """{code: {name_key, name, strings}} from color_strings.json: English
+    (the package's own) always, plus every other language as the project's
+    fan translations when asked."""
+    with open(COLOR_STRINGS, encoding='utf-8') as f:
+        data = json.load(f)
+    langs = data.get('languages')
+    if not isinstance(langs, dict):
+        raise ValueError(f'{COLOR_STRINGS}: missing languages')
+    for code in LANGS:
+        if code not in langs:
+            raise ValueError(f'{COLOR_STRINGS}: missing language {code}')
+    if not isinstance(langs['en'], dict) or not isinstance(langs['en'].get('strings'), dict):
+        raise ValueError(f'{COLOR_STRINGS}: bad language entry en')
+    keys = set(langs['en']['strings'])
+    if not keys:
+        raise ValueError(f'{COLOR_STRINGS}: no strings')
+    name_keys = set()
+    for code, entry in langs.items():
+        if not isinstance(entry, dict) or not isinstance(entry.get('name_key'), str) \
+                or not entry['name_key'] or not isinstance(entry.get('name'), str) or not entry['name'] \
+                or not isinstance(entry.get('strings'), dict):
+            raise ValueError(f'{COLOR_STRINGS}: bad language entry {code!r}')
+        if entry['name_key'] in name_keys:
+            raise ValueError(f'{COLOR_STRINGS}: duplicate language name key {entry["name_key"]}')
+        name_keys.add(entry['name_key'])
+        if set(entry['strings']) != keys:
+            raise ValueError(f'{COLOR_STRINGS}: {code} keys differ from en')
+        if not all(isinstance(k, str) and k and isinstance(v, str) and v
+                   for k, v in entry['strings'].items()):
+            raise ValueError(f'{COLOR_STRINGS}: bad string in {code}')
+    # the Color package ships English only: every other language is a fan translation
+    selected = ['en']
+    if fan:
+        selected += [c for c in LANGS if c != 'en'] + sorted(c for c in langs if c not in LANGS)
+    return {code: langs[code] for code in selected}
+
+
+def _string_table(strings: dict):
+    """(language codes, sorted keys, {code: [string or None per key]}) for
+    assets._tables; each language's own name is in every row (lang_name)"""
+    codes = list(strings)
+    names = {entry['name_key']: entry['name'] for entry in strings.values()}
+    keys = sorted(set(strings['en']['strings']) | set(names))
+    table = {}
+    for code in codes:
+        row = dict(strings[code]['strings'])
+        row.update(names)
+        table[code] = [row.get(k) for k in keys]
+    return codes, keys, table
+
+
+def _font(env, table) -> bytes:
     """"CFNT" u32 n, w, h, ascent, cap, line, offset of n x 16-byte glyphs
     (u32 cp; u16 x, y, w, h; i8 ox; u8 oy, adv, pad), offset of the w x h RGBA atlas:
     the package's own hm_pxl_01 font (64 px, 8-texel strokes) baked a texel a canvas unit
-    at size 8: a size-8 label is gfx_text scale 1, size 16 scale 2 (src/color/hud.c)"""
-    from ..totm.font import extract_font
+    at size 8: a size-8 label is gfx_text scale 1, size 16 scale 2 (src/color/hud.c).
+    The table's other characters (CJK from the package's ch/kr fonts, Ukrainian
+    from the project's own 5 px glyphs) are packed under the base rows."""
+    from ..totm.font import add_glyphs, extract_font
     font = extract_font(env, scale=8)
     if font is None:
         raise ValueError('the package has no hm_pxl_01-Regular font')
     atlas, glyphs, (ascent, cap, line) = font
+    base = {g[0] for g in glyphs}
+    need = {ord(c) for row in table.values() for s in row if s for c in s if c != '\n'}
+    extra = {}
+    uk = lang_art._uk_glyphs()
+    for cp in need - base:
+        if cp in uk:
+            extra[cp] = uk[cp]
+    rest = need - base - set(extra)
+    missing = []
+    if rest:
+        ch = lang_art.font_codes(env, 'hm_pxl_01_ch-Regular')
+        kr = lang_art.font_codes(env, 'hm_pxl_01_kr-Regular')
+        ch_codes, kr_codes = set(), set()
+        for cp in rest:
+            if 0xac00 <= cp <= 0xd7a3 or 0x3130 <= cp <= 0x318f:
+                if cp in kr:
+                    kr_codes.add(cp)
+            elif cp in ch:
+                ch_codes.add(cp)
+            elif cp in kr:
+                kr_codes.add(cp)
+            else:
+                missing.append(cp)
+        if missing:
+            raise ValueError('Color strings need glyphs the fonts lack: ' +
+                             ', '.join(f'U+{cp:04X} ({chr(cp)})' for cp in sorted(missing)))
+        if ch_codes:
+            extra.update(lang_art.font_glyphs(env, 'hm_pxl_01_ch-Regular', ch_codes,
+                                              lang_art.CJK_TEXELS, 3))
+        if kr_codes:
+            extra.update(lang_art.font_glyphs(env, 'hm_pxl_01_kr-Regular', kr_codes,
+                                              lang_art.CJK_TEXELS, 3))
+    glyphs = add_glyphs(atlas, glyphs, extra)
     w = assets._Writer(b'CFNT')
     for v in (len(glyphs), atlas.size[0], atlas.size[1], ascent, cap, line):
         w.u32(v)
@@ -295,7 +391,7 @@ def _sounds(fsb: dict, masks, log) -> dict:
     return out
 
 
-def build(apk: str, env, fsb: dict, log=print) -> dict:
+def build(apk: str, env, fsb: dict, log=print, fan_translations=False) -> dict:
     """apk: the user's Color XAPK; env: its UnityPy environment; fsb: {clip: FSB bank}"""
     levels = next((o.read() for o in env.objects if o.type.name == 'TextAsset' and o.peek_name() == 'levels'), None)
     if levels is None:
@@ -303,13 +399,16 @@ def build(apk: str, env, fsb: dict, log=print) -> dict:
     raw = levels.m_Script.encode('utf-8', 'surrogateescape') if isinstance(levels.m_Script, str) else bytes(levels.m_Script)
     n = check_levels(raw)
     gc, masks, congrats = _unity(apk)
+    lang_codes, str_keys, str_table = _string_table(load_strings(fan_translations))
     out = {'levels': raw, 'palettes': palettes(gc), 'masks': _masks_entry(masks),
-           'res.pak': assets._pack_res(_sprites(env, masks, log), log), 'font': _font(env), 'ui': _ui(env, congrats),
-           # SplashScreen's LogoPG / LogoHM in full colour (src/common/res.c res_images). The table format wants a
-           # language: Color ships one, English, and no strings of its own here
-           'tables': assets._tables({}, ['en'], [], {'en': []}, assets.splash_images(env))}
+           'res.pak': assets._pack_res(_sprites(env, masks, log), log), 'font': _font(env, str_table),
+           'ui': _ui(env, congrats),
+           # SplashScreen's LogoPG / LogoHM in full colour (src/common/res.c res_images), plus the
+           # Color UI strings and language names (src/color/hud.c, src/common/lang.c)
+           'tables': assets._tables({}, lang_codes, str_keys, str_table, assets.splash_images(env))}
     out.update(_sounds(fsb, masks, log))
-    log(f'levels: {n} ({n * 3} stages); palettes: {len(gc["mainColors"])}')
+    log(f'levels: {n} ({n * 3} stages); palettes: {len(gc["mainColors"])}; '
+        f'languages: {", ".join(lang_codes)}')
     return out
 
 
@@ -371,19 +470,23 @@ def icon(env, log=print) -> bytes:
 
 
 def main(argv) -> int:
-    """totm-builder color-data <Color XAPK> <out.DAT>: the Color data container (engine work and tests)"""
-    if len(argv) != 3:
+    """totm-builder color-data <Color XAPK> <out.DAT> [--fan-translations]: the Color data container (engine work and tests)"""
+    args = list(argv[1:])
+    fan = '--fan-translations' in args
+    args = [a for a in args if a != '--fan-translations']
+    if len(args) != 2:
         print(main.__doc__)
         return 2
+    apk, out = args
     import UnityPy
     from .. import container
     from ..totm.audio import audio_banks
     from ..totm.unity import extract_unity
     fsb = {}
-    for name, _, blob in audio_banks(argv[1]):
+    for name, _, blob in audio_banks(apk):
         fsb.setdefault(name, blob)
-    data = container.pack(build(argv[1], UnityPy.load(extract_unity(argv[1])), fsb))
-    with open(argv[2], 'wb') as f:
+    data = container.pack(build(apk, UnityPy.load(extract_unity(apk)), fsb, fan_translations=fan))
+    with open(out, 'wb') as f:
         f.write(data)
-    print(f'written: {argv[2]} ({len(data) / 1048576:.1f} MiB)')
+    print(f'written: {out} ({len(data) / 1048576:.1f} MiB)')
     return 0

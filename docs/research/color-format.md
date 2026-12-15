@@ -267,11 +267,14 @@ possible offline mask option (C4/C5 decision).
 ## Builder reader (C2, 2026-12-06)
 
 `builder/totm_builder/color/extract.py`, `make color-data` ->
-`build/color/COLOR.DAT` (TOTMDAT1, ~3 MiB): `levels` (checked record walk),
+`build/color/COLOR.DAT` (TOTMDAT1, ~3.4 MiB): `levels` (checked record walk),
 `palettes` (`CPAL`), `masks` (`CMSK`), `res.pak` (895 sprites, white/black
-art only, 3 pages), `sfx` (46 clips), `music_game.ogg`, `music_logo.ogg`.
-`detect.py` knows the package (game `color`); `totm-builder build` refuses it
-until the Color engine exists.
+art only, 3 pages), `sfx` (46 clips), `music_game.ogg`, `music_logo.ogg`,
+`font` (`CFNT`, the package font plus CJK/Ukrainian glyphs), `ui` (`CUI3`
+English labels/congrats) and `tables` (`TBL2`: the port's UI strings for the
+ten locales and optional fan `uk`, plus the splash logos). `detect.py` knows
+the package (game `color`); `totm-builder build` refuses it until the Color
+engine exists.
 
 ## Open
 

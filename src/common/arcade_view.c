@@ -380,10 +380,11 @@ static void powerup(int t, float X, float Y)
  * drawn as walls here too). Not drawn: the prefab's bg child (wall_bg, a 14x14
  * black square on the layer under the walls; cell_tile draws its own).
  * The sets: the wall styles 1..5 ("<n>_Corner_u_l_<k>", "<n>_Wall_u_<k>",
- * "<n>_Inner_u_l"), the bonus wall (tile 114: "Secret_Corner_u_l",
- * "Secret_u", "Secret_Inner_u_l"; its down-right inner slot holds
- * Secret_Inner_u_r in the original), Spikes and MSpikes. */
-enum { QS_WALL1, QS_SECRET = 5, QS_SPIKES, QS_MSPIKES, QS_SETS };
+ * "<n>_Inner_u_l"), the bonus wall style 6 / tile 114's bonusWheelsPrefab
+ * ("Secret_Corner_u_l", "Secret_u", "Secret_Inner_u_l"; its down-right inner
+ * slot holds Secret_Inner_u_r in the original), the bonus wheel (tile 114:
+ * four Wheel_1 quadrants, no variants), Spikes and MSpikes. */
+enum { QS_WALL1, QS_SECRET = 5, QS_SPIKES, QS_MSPIKES, QS_WHEELS, QS_SETS };
 enum { QP_CORNER, QP_EDGE_V, QP_EDGE_H, QP_INNER };
 #define QS_VARIANTS 4
 static int16_t quad_part[QS_SETS][4][4][QS_VARIANTS];
@@ -403,6 +404,8 @@ static void quad_name(char *c, size_t n, int set, int i, int j, int part, int k)
         if (part == QP_CORNER) snprintf(c, n, "Secret_Corner_%c_%c", ud[i], lr[j]);
         else if (part == QP_INNER) snprintf(c, n, "Secret_Inner_%c_%c", ud[i & ~j], lr[j]);
         else snprintf(c, n, "Secret_%c", e);
+    } else if (set == QS_WHEELS) {
+        snprintf(c, n, "Wheel_1");
     } else {
         const char *pre = set == QS_MSPIKES ? "M_" : "";
         if (part == QP_CORNER) snprintf(c, n, "Corner_%sspikes_%c_%c", pre, ud[i], lr[j]);
@@ -511,8 +514,9 @@ static void cell_tile(int x, int y, uint8_t t, float X, float Y, float dir)
         if (t == T_EMPTY || solid_look(x, y) || t == T_BRICK) {
             set_fx(0, -100, 0);
             ui_square(X, Y, 50 * cell_f);                             /* the prefab's wall_bg */
-            /* wall type 5 (style 6) is wallBonusPrefab, the Secret_* set, in TotM and Color alike */
-            quad_block(t == T_BONUS_WALL || style == 6 ? QS_SECRET : QS_WALL1 + style - 1,
+            /* tile 114 is bonusWheelsPrefab (Wheel_1 quadrants); wall type 5 (style 6)
+             * is wallBonusPrefab, the Secret_* set, in TotM and Color alike */
+            quad_block(t == T_BONUS_WALL ? QS_WHEELS : style == 6 ? QS_SECRET : QS_WALL1 + style - 1,
                        t == T_BRICK ? 0 : look_bits(x, y), x, y, X, Y, wall_rgb());
         }
         break;

@@ -3,6 +3,7 @@ WAV/OGG (soundfile), resampling (soxr). Everything ends as mono at 22050 Hz."""
 from __future__ import annotations
 
 import io
+import struct
 
 import numpy as np
 import soundfile
@@ -46,10 +47,38 @@ def to_s16(data: np.ndarray) -> bytes:
 OGG_CHUNK = 16384
 
 
+def _ogg_crc(page: bytes) -> int:
+    """Ogg's CRC-32: polynomial 0x04c11db7, MSB first, no reflection, no final xor"""
+    crc = 0
+    for b in page:
+        crc ^= b << 24
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x04c11db7) & 0xffffffff if crc & 0x80000000 else (crc << 1) & 0xffffffff
+    return crc
+
+
+def _stable_ogg(data: bytes) -> bytes:
+    """libsndfile picks a random Ogg stream serial; give every page a fixed
+    serial and recompute its checksum so the same audio always packs to the
+    same bytes"""
+    out = bytearray(data)
+    p = 0
+    while p < len(out):
+        if out[p:p + 4] != b'OggS' or p + 27 > len(out):
+            raise ValueError('unexpected Ogg page layout')
+        nseg = out[p + 26]
+        end = p + 27 + nseg + sum(out[p + 27:p + 27 + nseg])
+        out[p + 14:p + 18] = struct.pack('<I', 0x544f4d31)
+        out[p + 22:p + 26] = b'\0\0\0\0'
+        out[p + 22:p + 26] = struct.pack('<I', _ogg_crc(bytes(out[p:end])))
+        p = end
+    return bytes(out)
+
+
 def to_ogg(data: np.ndarray, compression: float = 0.9) -> bytes:
     """Vorbis at RATE mono; compression 0 (best quality) .. 1 (smallest)"""
     out = io.BytesIO()
     with soundfile.SoundFile(out, 'w', RATE, 1, 'VORBIS', format='OGG', compression_level=compression) as f:
         for i in range(0, len(data), OGG_CHUNK):
             f.write(data[i:i + OGG_CHUNK])
-    return out.getvalue()
+    return _stable_ogg(out.getvalue())

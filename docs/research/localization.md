@@ -45,3 +45,26 @@ Fitting (app.c): translations are often wider than the PSP layout's cells.
 characters, then squeezing across (CJK is only squeezed). The shop cells
 wrap texts with `rl_wrap` at 89 px (CJK up to 101 px, 12 px a line) and fit
 each line; buttons too narrow at 1 px a font pixel use `rl_text_fit`.
+
+Fan translation (2026-12-14): the builder's optional `--fan-translations` /
+"Include fan translations" adds our own GPL-3.0 Ukrainian strings
+(`builder/totm_builder/fan_translations.json`) as language `uk`, after the
+APK's ten languages. The APK's Latin/Cyrillic font has Russian Cyrillic only
+(no і/ї/є/ґ/І/Ї/Є/Ґ), so `lang_art.py` draws those eight glyphs on the same
+5 px grid at build time and packs them with the other `hm_*` glyphs; the
+engine's `lang_name()` maps `uk` to `str.language.ukrainian`. With the option
+off the packed data is byte-identical to before.
+
+Color (2026-12-14): the Color XAPK has no language TextAssets, only English
+`CUI3` labels and congrats. The port's own GPL-3.0 translations of all 36
+Color UI strings live in `builder/totm_builder/color_strings.json` for the
+same ten locales plus fan-only `uk`, packed in the shared `TBL2` tables entry
+and read by `src/common/lang.c`; the package's English text remains the
+fallback. The Color `CFNT` font keeps `hm_pxl_01-Regular` and adds the needed
+CJK glyphs from the package's `ch`/`kr` fonts and the eight Ukrainian glyphs
+from `lang_art._uk_glyphs()`. Color's `ch` font carries simplified glyphs
+only, so `zh-CHT` uses the available Chinese glyphs. `gfx_text` halves CJK
+at scale 2+ as TotM's `cjk_k` does. The Color settings popup cycles the
+languages and saves `lang <code>` in `PROGRESS.TXT`; a first run or an old
+save without the token uses the PSP system language (unsupported languages
+map to English).

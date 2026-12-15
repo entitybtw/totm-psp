@@ -3,7 +3,10 @@
 #include <pspkernel.h>
 #include <string.h>
 #define STB_VORBIS_NO_STDIO
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 #include "../../tools/vendor/stb_vorbis.c"
+#pragma GCC diagnostic pop
 #include "audio.h"
 
 #include "data.h"

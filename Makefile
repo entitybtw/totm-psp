@@ -24,10 +24,10 @@ APK      ?= $(firstword $(wildcard $(ASSETS_DIR)/com.playgendary.tom_*.apk) \
                        $(wildcard com.playgendary.tom_*.apk))
 PSPSDK   := $(PSPDEV)/psp/sdk
 CC       := $(PSPDEV)/bin/psp-gcc
-CFLAGS   := -O2 -G0 -Wall -Wextra -Wno-unused-parameter -std=gnu11 -Wno-format-truncation \
+CFLAGS   := -O2 -G0 -Wall -Wextra -Werror -std=gnu11 -Wno-format-truncation \
             -I src -I $(PSPSDK)/include -D_PSP_FW_VERSION=600
 LDFLAGS  := -L $(PSPSDK)/lib -Wl,-zmax-page-size=128
-LIBS     := -lpspgu -lpspge -lpspdisplay -lpspctrl -lpsprtc -lpspaudio -lpsppower -lm \
+LIBS     := -lpspgu -lpspge -lpspdisplay -lpspctrl -lpsprtc -lpspaudio -lpsppower -lpsputility -lm \
             -lpspdebug -lpspnet -lpspnet_apctl
 .DEFAULT_GOAL := engine
 
@@ -77,10 +77,13 @@ test-data: build/engine/EBOOT.PBP
 
 # ---- Tomb of the Mask: Color: its data container (docs/COLOR.md)
 COLOR_APK ?= $(firstword $(wildcard $(ASSETS_DIR)/*color*.xapk))
-.PHONY: color-data
+.PHONY: color-data color-data-fan
 color-data:
 	@mkdir -p build/color
 	$(PYTHON) -m totm_builder color-data "$(COLOR_APK)" build/color/COLOR.DAT
+color-data-fan:
+	@mkdir -p build/color
+	$(PYTHON) -m totm_builder color-data "$(COLOR_APK)" build/color/COLOR_FAN.DAT --fan-translations
 
 # ---- host tests
 TEST_PAK := build/TombOfTheMask/game.pak
@@ -90,49 +93,62 @@ TEST_SECTIONS := build/TombOfTheMask/sections.bin
 test: test-levels test-arcade test-engine test-stages test-story test-view test-anylevel \
       test-tiles test-audit test-switch test-ball test-economy test-builder
 
+# One compile line for every host test (items 26, 28, 29): gnu11, warnings,
+# sanitizers. ASan+UBSan by default; the route-search bots get UBSan only,
+# since ASan's shadow memory would multiply their BFS (~16.8 KB a node).
+HOST_CFLAGS := -std=gnu11 -Wall -Wextra -Wno-unused-function -Wno-format-truncation \
+               -I test/stubs -I src -I test -fno-sanitize-recover=undefined
+HOST_SAN    := -O1 -g -fsanitize=address,undefined
+HOST_UBSAN  := -O2 -g -fsanitize=undefined
+export ASAN_OPTIONS := detect_leaks=0
+# $(call host_test,<name>,<sources>,<san flags>): build build/<name>
+host_test = $(HOST_CC) $(HOST_CFLAGS) $(3) $(2) -lm -o build/$(1)
+ARCADE_TEST_SRC := $(ARCADE_SRC) build/economy.c
+STAGE_TEST_SRC := $(ARCADE_TEST_SRC) src/common/pak.c
+
 test-levels:
 	python3 tools/test_android_levels.py
 test-arcade: $(TEST_SECTIONS) build/economy.c
-	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Wno-unused-function -I src -I test test/arcade_test.c $(ARCADE_SRC) build/economy.c -o build/arcade-test
+	$(call host_test,arcade-test,test/arcade_test.c $(ARCADE_TEST_SRC),$(HOST_UBSAN))
 	./build/arcade-test $(TEST_SECTIONS)
 # every arcade section climbed by the bot (long: minutes; not part of make test)
 test-sections: $(TEST_SECTIONS) build/economy.c
-	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Wno-unused-function -I src -I test test/sections_bot_test.c $(ARCADE_SRC) build/economy.c -o build/sections-bot
+	$(call host_test,sections-bot,test/sections_bot_test.c $(ARCADE_TEST_SRC),$(HOST_UBSAN))
 	./build/sections-bot $(TEST_SECTIONS)
 test-engine: $(TEST_PAK)
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-format-truncation -I test/stubs -I src test/engine_levels_test.c $(REF_ENGINE_SRC) src/totm/sval.c src/common/pak.c -lm -o build/engine-levels-test
+	$(call host_test,engine-levels-test,test/engine_levels_test.c $(REF_ENGINE_SRC) src/totm/sval.c src/common/pak.c,$(HOST_SAN))
 	./build/engine-levels-test $(TEST_PAK)
 test-stages: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/stage_bot_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-bot
+	$(call host_test,stage-bot,test/stage_bot_test.c $(STAGE_TEST_SRC),$(HOST_UBSAN))
 	./build/stage-bot $(TEST_PAK)
 # every story stage clearable on the real rules by a route search (~1 min, up to ~2.5 GB: do not run in parallel)
 test-story: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/story_bot_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/story-bot
+	$(call host_test,story-bot,test/story_bot_test.c $(STAGE_TEST_SRC),$(HOST_UBSAN))
 	./build/story-bot $(TEST_PAK)
 # every sprite name arcade_view.c asks for (all stages + arcade runs) must exist in res.pak
 test-view: $(TEST_PAK) $(TEST_SECTIONS) build/economy.c build/test/TOTM.DAT
 	python3 -c "import struct,sys; from totm_builder import container; r=container.unpack(open(sys.argv[1],'rb').read())['res.pak']; n=struct.unpack_from('<I',r,8)[0]; print('\\n'.join(r[16+i*56:16+i*56+40].split(b'\\0')[0].decode() for i in range(n)))" build/test/TOTM.DAT > build/res-sprites.txt
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/view_sprites_test.c src/common/arcade_view.c $(ARCADE_SRC) build/economy.c src/common/pak.c -lm -o build/view-test
+	$(call host_test,view-test,test/view_sprites_test.c src/common/arcade_view.c $(STAGE_TEST_SRC),$(HOST_UBSAN))
 	./build/view-test $(TEST_PAK) $(TEST_SECTIONS) build/res-sprites.txt
 # any level data (other versions, Color, unknown tile values, random grids) loads and plays without a memory error
 # extra paks: make test-anylevel ANYLEVEL_PAKS="build/TombOfTheMaskColor/game.pak"
 test-anylevel: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-function -fsanitize=address,undefined -fno-sanitize-recover=undefined -I test/stubs -I src -I test test/anylevel_test.c src/common/arcade_view.c $(ARCADE_SRC) build/economy.c src/common/pak.c -lm -o build/anylevel-test
-	ASAN_OPTIONS=detect_leaks=0 ./build/anylevel-test $(TEST_PAK) $(ANYLEVEL_PAKS)
+	$(call host_test,anylevel-test,test/anylevel_test.c src/common/arcade_view.c $(STAGE_TEST_SRC),$(HOST_SAN))
+	./build/anylevel-test $(TEST_PAK) $(ANYLEVEL_PAKS)
 test-tiles: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/stage_tiles_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-tiles
+	$(call host_test,stage-tiles,test/stage_tiles_test.c $(STAGE_TEST_SRC),$(HOST_SAN))
 	./build/stage-tiles $(TEST_PAK)
 test-audit: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-function -I test/stubs -I src -I test test/stage_audit_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/stage-audit
+	$(call host_test,stage-audit,test/stage_audit_test.c $(STAGE_TEST_SRC),$(HOST_SAN))
 	./build/stage-audit $(TEST_PAK)
 test-switch: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -I test/stubs -I src -I test test/switch_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/switch-test
+	$(call host_test,switch-test,test/switch_test.c $(STAGE_TEST_SRC),$(HOST_SAN))
 	./build/switch-test $(TEST_PAK)
 test-ball: $(TEST_PAK) build/economy.c
-	$(HOST_CC) -std=gnu11 -O2 -Wall -Wextra -I test/stubs -I src -I test test/ball_test.c $(ARCADE_SRC) build/economy.c src/common/pak.c -o build/ball-test
+	$(call host_test,ball-test,test/ball_test.c $(STAGE_TEST_SRC),$(HOST_SAN))
 	./build/ball-test $(TEST_PAK)
 test-economy: build/economy.c
-	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Werror -I src test/economy_test.c $(ARCADE_SRC) build/economy.c -o build/economy-test
+	$(call host_test,economy-test,test/economy_test.c $(ARCADE_TEST_SRC),$(HOST_SAN) -Werror)
 	./build/economy-test
 	@if [ -n "$(APK)" ] && [ -x $(PYTHON) ]; then \
 	  $(PYTHON) -m totm_builder economy "$(APK)" build/economy-check.json >/dev/null && \
@@ -159,13 +175,12 @@ build/color/TombOfTheMaskColor.stripped.elf: build/color/TombOfTheMaskColor.elf
 build/color/EBOOT.PBP: build/color/TombOfTheMaskColor.stripped.elf
 	mksfoex 'Tomb Of The Mask: Color' $(@D)/PARAM.SFO
 	pack-pbp $@ $(@D)/PARAM.SFO NULL NULL NULL NULL NULL $< NULL
-.PHONY: engine-color test-color test-psp-color
+.PHONY: engine-color test-color test-psp-color test-psp-color-lang test-psp-color-fan
 engine-color: build/color/EBOOT.PBP
 # host test: every stage of the user's package loads, plays and counts its paint (needs make color-data)
 test-color: build/color/COLOR.DAT
-	$(HOST_CC) -std=gnu11 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=undefined -I test/stubs -I src \
-	  test/color_game_test.c src/color/game.c $(ARCADE_SRC) -lm -o build/color-game-test
-	ASAN_OPTIONS=detect_leaks=0 ./build/color-game-test build/color/COLOR.DAT
+	$(call host_test,color-game-test,test/color_game_test.c src/color/game.c $(ARCADE_SRC),$(HOST_SAN))
+	./build/color-game-test build/color/COLOR.DAT
 # PPSSPPHeadless boot test: COLOR.DAT next to the test ELF, a scripted walk, COLOR_BOOT_PASS
 build/color/test/boot-test.elf: $(COLOR_SRC) $(COLOR_HDR) Makefile
 	@mkdir -p $(@D)
@@ -177,6 +192,29 @@ test-psp-color: build/color/test/boot-test.elf build/color/test/COLOR.DAT
 	PPSSPPHeadless $< --timeout=30 > build/color/test/boot-test.log
 	grep -qx 'COLOR_BOOT_PASS' build/color/test/boot-test.log
 	! grep -q 'TIMEOUT' build/color/test/boot-test.log
+# the Color boot test in another language (TEST_LANG=de|ja|ko|zh-CHT|ru|...): fan translations, needs make color-data-fan
+build/color/test-fan/boot-test-lang.elf: $(COLOR_SRC) $(COLOR_HDR) Makefile FORCE
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(LDFLAGS) -DCOLOR_BOOT_TEST '-DCOLOR_TEST_LANG="$(TEST_LANG)"' $(COLOR_SRC) $(LIBS) -o $@ && psp-fixup-imports $@
+test-psp-color-lang: build/color/test-fan/boot-test-lang.elf build/color/test-fan/COLOR.DAT
+	PPSSPPHeadless $< --timeout=30 > build/color/test-fan/boot-test-lang.log
+	grep -qx 'COLOR_BOOT_PASS' build/color/test-fan/boot-test-lang.log
+	grep -qx 'COLOR_LANG $(TEST_LANG)' build/color/test-fan/boot-test-lang.log
+	! grep -q 'TIMEOUT' build/color/test-fan/boot-test-lang.log
+# the fan translation (uk) in the Color boot test: needs build/color/COLOR_FAN.DAT (make color-data-fan)
+build/color/test-fan/boot-test.elf: $(COLOR_SRC) $(COLOR_HDR) Makefile FORCE
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(LDFLAGS) -DCOLOR_BOOT_TEST -DCOLOR_TEST_LANG=\"uk\" $(COLOR_SRC) $(LIBS) -o $@ && psp-fixup-imports $@
+build/color/test-fan/COLOR.DAT: build/color/COLOR_FAN.DAT
+	@mkdir -p $(@D)
+	cp $< $@
+test-psp-color-fan: build/color/test-fan/boot-test.elf build/color/test-fan/COLOR.DAT
+	PPSSPPHeadless $< --timeout=30 > build/color/test-fan/boot-test.log
+	grep -qx 'COLOR_BOOT_PASS' build/color/test-fan/boot-test.log
+	grep -qx 'COLOR_LANG uk' build/color/test-fan/boot-test.log
+	! grep -q 'TIMEOUT' build/color/test-fan/boot-test.log
+build/color/COLOR_FAN.DAT:
+	@echo 'run: make color-data-fan COLOR_APK=<color.xapk>' >&2; exit 1
 build/color/COLOR.DAT:
 	@echo 'run: make color-data COLOR_APK=<color.xapk>' >&2; exit 1
 # the complete EBOOT from the builder (CLI), the data in DATA.PSAR

@@ -127,3 +127,49 @@ def extract_font(env, scale=FONT_SCALE):
     caps = [g[6] for g in glyphs if g[5] >= -1 and g[7] > 0 and g[3] > 0]
     cap = max(caps) if caps else ascent
     return atlas, glyphs, (ascent, max(1, cap), line)
+
+
+def add_glyphs(atlas, glyphs, extra):
+    """Append extra glyphs to an atlas from extract_font, under its existing rows.
+
+    extra: {codepoint: (RGBA image, left, top, advance)} in font pixels, with
+    top measured downward from the baseline (lang_art.font_glyphs); the CFNT
+    glyph stores ox = left, oy = -top.  Returns the whole glyph list sorted by
+    codepoint.  Raises ValueError if the atlas fills up or a glyph does not fit
+    the CFNT fields.
+    """
+    have = {g[0] for g in glyphs}
+    dup = sorted(set(extra) & have)
+    if dup:
+        raise ValueError('font glyphs already packed: ' + ', '.join(f'U+{cp:04X}' for cp in dup))
+    width, height = atlas.size
+    bottom = max((g[2] + g[4] for g in glyphs if g[3] and g[4]), default=0)
+    x, y = 0, (bottom + 1 if bottom else 0)
+    row_h = 0
+    out = list(glyphs)
+    for cp in sorted(extra):
+        img, left, top, adv = extra[cp]
+        ox, oy = int(left), -int(top)
+        if not (-128 <= ox <= 127):
+            raise ValueError(f'font glyph U+{cp:04X}: offset x {ox} out of range')
+        if not (0 <= oy <= 255 and 0 <= adv <= 255):
+            raise ValueError(f'font glyph U+{cp:04X}: vertical offset/advance {oy}/{adv} out of range')
+        img = img.convert('RGBA')
+        if img.getchannel('A').getbbox() is None:
+            out.append((cp, 0, 0, 0, 0, ox, oy, adv))
+            continue
+        w, h = img.size
+        if w > width or h > height:
+            raise ValueError(f'font glyph U+{cp:04X} ({w}x{h}) does not fit a {width}x{height} atlas')
+        if x + w > width:
+            x = 0
+            y += row_h + 1
+            row_h = 0
+        if y + h > height:
+            raise ValueError(f'font atlas full: no room for glyph U+{cp:04X} ({w}x{h}) '
+                             f'in {width}x{height} at row {y}')
+        atlas.alpha_composite(img, (x, y))
+        out.append((cp, x, y, w, h, ox, oy, adv))
+        x += w + 1
+        row_h = max(row_h, h)
+    return sorted(out, key=lambda g: g[0])

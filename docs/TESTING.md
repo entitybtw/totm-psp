@@ -67,8 +67,12 @@ on the device.
 ## Color
 
 `make color-data COLOR_APK=<xapk>`, then `test-color` (host, every stage
-loads and plays under ASan), `test-psp-color` (`COLOR_BOOT_PASS`) and
-`test-eboot-color`. See `docs/COLOR.md`.
+loads and plays under ASan), `test-psp-color` (`COLOR_BOOT_PASS`),
+`test-psp-color-lang TEST_LANG=ja` (boots with the UI forced to a language
+and checks the logged `COLOR_LANG <code>`) and `test-eboot-color`. The fan
+translation needs `make color-data-fan COLOR_APK=<xapk>` and
+`test-psp-color-fan` (boots with `uk`, checks `COLOR_LANG uk`). See
+`docs/COLOR.md`.
 
 ## Reporting
 

@@ -33,8 +33,11 @@ int color_painted(void);                     /* painted / paintable cells */
 int color_paintable(void);
 const uint8_t *color_paint_map(void);        /* w x h, y * w + x: 1 painted */
 uint32_t color_paint_rgb(void);              /* traceColor = mainColors[level % 13] (0xRRGGBB) */
-/* the whole stage in screen rows top .. bottom: fixes the camera, returns the map size (cell px / 12) */
+/* the stage in screen rows top .. bottom at the 24 px cell (map size 2): fixes the
+ * camera (whole stage when it fits, otherwise following the player vertically), returns
+ * the map size (cell px / 12) */
 double color_view(int top, int bottom);
+int32_t color_view_half(void);               /* half the shown viewport height, game units */
 int32_t color_entry_x(void);
 int32_t color_entry_y(void);
 #endif

@@ -403,7 +403,7 @@ void app_draw_hints(void)
         const char *l[2] = {tr_or("port.hint.select", "SELECT"),
                             rl_nocoins ? tr_or("port.hint.back", "BACK") : tr_or("port.hint.giveUp", "GIVE UP")};
         if (revive_waiting()) hint_row(2, b, l);
-    } else if (roulette_open || rl_nocoins || A_popup()) {
+    } else if (roulette_open || rl_nocoins || app_popup_open()) {
         static const int b[2] = {HB_CROSS, HB_CIRCLE};
         const char *l[2] = {tr_or("port.hint.select", "SELECT"), tr_or("port.hint.back", "BACK")};
         hint_row(2, b, l);
@@ -445,8 +445,8 @@ void app_draw(void)
 }
 
 
-const char *A_backdrop(void) { return A.backdrop; }
-int A_popup(void) { return A.PopUp || si_open || rv_open || pz_open || sr_open || ms_open || nl_open; }
+const char *app_backdrop_name(void) { return A.backdrop; }
+int app_popup_open(void) { return A.PopUp || si_open || rv_open || pz_open || sr_open || ms_open || nl_open; }
 void app_action(const char *name) { app_broadcast(name); }
 
 

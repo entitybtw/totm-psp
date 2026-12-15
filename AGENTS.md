@@ -58,6 +58,7 @@ builder modes; the source games are named and credited in `README.md` and
 | R6 | Check changes with the host tests and, for engine changes, `PPSSPPHeadless` (`make test-psp`). Record commands and results in `docs/NEXT.md`. A boot test does not prove gameplay or visual parity. |
 | R7 | Real PSP checks are needed for timing, memory, rendering races and performance; PPSSPP is not evidence of hardware performance. Mind the PSP-1000's 32 MB. |
 | R8 | Verify mappings between the reference project and the Android data before claiming equivalence; record assumptions and unimplemented mechanics. |
+| R9 | C names are `snake_case`. CamelCase only for a name that matches the reference (a sprite, script, broadcast or variable name such as `PopUp_Load`, `ChangeDisplayProgress`, `TickLoop`, the `engine.c` port) and for type names (`TotmApp`, `SV`). One- and two-letter file-local helpers (`S`, `RX`) are shorthand, not words. |
 
 ## Entry points
 

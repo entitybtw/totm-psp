@@ -8,6 +8,7 @@
 #include <pspctrl.h>
 #include <pspiofilemgr.h>
 #include <psprtc.h>
+#include <psputility.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +18,7 @@
 #include "common/res.h"
 #include "common/ui.h"
 #include "common/mask.h"
+#include "common/lang.h"
 #include "common/arcade_view.h"
 #include "common/draw.h"
 #include "platform/data.h"
@@ -37,9 +39,9 @@ PSP_HEAP_SIZE_KB(-1024);
 #define SAVE_NAME "PROGRESS.TXT"
 #endif
 
-/* the whole stage drawn under the HUD */
+/* the stage viewport under the HUD (10 rows of 24 px when the stage fits) */
 #define VIEW_TOP HUD_BOTTOM
-#define VIEW_BOTTOM 268
+#define VIEW_BOTTOM 272
 
 static int save_level, save_stage;
 static uint32_t save_coins;
@@ -48,26 +50,46 @@ static int save_fps60 = 1;                   /* the port's 60 / 30 fps mode (60 
 
 static void save_write(void)
 {
-    char b[128];
-    int n = snprintf(b, sizeof b, "level %d\nstage %d\ncoins %u\nmusic %d\nsound %d\nfps60 %d\n", save_level,
-                     save_stage, (unsigned)save_coins, save_music, save_sound, save_fps60);
+    char b[160];
+    int n = snprintf(b, sizeof b, "level %d\nstage %d\ncoins %u\nmusic %d\nsound %d\nfps60 %d\nlang %s\n",
+                     save_level, save_stage, (unsigned)save_coins, save_music, save_sound, save_fps60,
+                     lang_code(lang_current()));
     data_save_write(SAVE_GAME, SAVE_NAME, b, n);
 }
 
-/* the progress (and with `settings` the music / sound / fps toggles) from SAVE_NAME; 0 if none */
+/* the PSP system language as a package language (color/extract.py LANGS),
+ * English for one the package has no strings for (Dutch, Simplified Chinese) */
+static int system_lang(void)
+{
+    static const char *const codes[] = {"ja", "en", "fr", "es", "de", "it", "nl", "pt", "ru", "ko", "zh-CHT", "zh-CHS"};
+    int v = PSP_SYSTEMPARAM_LANGUAGE_ENGLISH, i;
+    if (sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_LANGUAGE, &v) < 0) return 0;
+    i = lang_find(v >= 0 && v < (int)(sizeof codes / sizeof *codes) ? codes[v] : "en");
+    return i < 0 ? 0 : i;
+}
+
+/* the progress (and with `settings` the music / sound / fps toggles and the
+ * language) from SAVE_NAME; 0 if none. An old save without `lang` leaves the
+ * language to the caller (system_lang). */
 static int save_read(int settings)
 {
-    char b[128];
-    int n, l = 0, s = 0, m = 1, f = 1, h = 1;
+    char b[160], lang[16] = "";
+    int n, l = 0, s = 0, m = 1, f = 1, h = 1, got;
     unsigned c = 0;
     n = data_save_read(SAVE_GAME, SAVE_NAME, b, sizeof b - 1);
     if (n <= 0) return 0;
     b[n] = 0;
-    /* music / sound / fps60 are absent in older saves: on */
-    if (sscanf(b, "level %d stage %d coins %u music %d sound %d fps60 %d", &l, &s, &c, &m, &f, &h) >= 3 && l >= 0
-        && l < color_level_count() && s >= 0 && s < 3) {
+    /* music / sound / fps60 / lang are absent in older saves: on / system */
+    got = sscanf(b, "level %d stage %d coins %u music %d sound %d fps60 %d lang %15s",
+                 &l, &s, &c, &m, &f, &h, lang);
+    if (got >= 3 && l >= 0 && l < color_level_count() && s >= 0 && s < 3) {
         save_level = l, save_stage = s, save_coins = c;
-        if (settings) save_music = m != 0, save_sound = f != 0, save_fps60 = h != 0;
+        if (settings) {
+            int li;
+            save_music = m != 0, save_sound = f != 0, save_fps60 = h != 0;
+            li = got >= 7 ? lang_find(lang) : -1;
+            lang_set(li >= 0 ? li : system_lang());
+        }
         return 1;
     }
     return 0;
@@ -180,7 +202,7 @@ static void draw(void)
     arcade_view_set_paint(color_paint_map(), color_paint_rgb());
     {
         double ms = color_view(VIEW_TOP, VIEW_BOTTOM);
-        color_game()->view_half = arcade_view_half(ms);
+        color_game()->view_half = color_view_half();
         arcade_view_set_map_size(ms);
         arcade_view_draw_zoom(g, NULL, ms);
     }
@@ -378,6 +400,10 @@ static void pop_input(int click, unsigned down)
     case HUD_SET_SOUND: audio_enable(save_sound = !save_sound); save_write(); break;
     case HUD_SET_FPS: gfx_set_interval((save_fps60 = !save_fps60) ? 1 : 2); save_write(); break;
     case HUD_SET_CREDITS: pop_open(HUD_POP_CREDITS); break;
+    case HUD_SET_LANG:
+        lang_set((lang_current() + 1) % lang_count());
+        save_write();
+        break;
     case HUD_HIT_CANCEL: pop_want = 0; break;
     case HUD_HIT_OK: pop_want = 0; fade_to(load_stage); break;
     }
@@ -425,7 +451,13 @@ int main(int argc, char *argv[])
     }
     mask_reset();
     tm_sound_hook = on_sound;
-    save_read(1);
+#ifdef COLOR_BOOT_TEST
+    data_save_remove(SAVE_GAME, SAVE_NAME);
+#endif
+    if (!save_read(1)) lang_set(system_lang());   /* the first run: the PSP's language */
+#ifdef COLOR_TEST_LANG
+    lang_set(lang_find(COLOR_TEST_LANG));   /* the boot test in another language (make test-color-lang) */
+#endif
     sceKernelDcacheWritebackAll();
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
@@ -591,6 +623,8 @@ int main(int argc, char *argv[])
             const tm_game *g = color_game();
             snprintf(msg, sizeof msg, "COLOR_STAGE %d.%d %dx%d painted %d/%d\n", color_level() + 1, color_stage() + 1,
                      g->w, g->h, color_painted(), color_paintable());
+            boot_log(msg);
+            snprintf(msg, sizeof msg, "COLOR_LANG %s\n", lang_code(lang_current()));
             boot_log(msg);
             if (color_paintable() <= 0 || color_painted() <= 0) ok = 0;
             boot_log(ok ? "COLOR_BOOT_PASS\n" : "COLOR_BOOT_FAIL\n");

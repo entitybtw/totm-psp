@@ -604,7 +604,7 @@ static double score_count_u(void)
  * popup may open in by itself */
 int home_idle(void)
 {
-    return !strcmp(A.backdrop, "Home") && A.DisplayProgress <= 0.01 && !strcmp(A.Transition, "0") && ar_hide < 0 && !A_popup() &&
+    return !strcmp(A.backdrop, "Home") && A.DisplayProgress <= 0.01 && !strcmp(A.Transition, "0") && ar_hide < 0 && !app_popup_open() &&
            !roulette_open && !rl_nocoins && !su_active();
 }
 
@@ -618,7 +618,7 @@ static void score_count_step(const tm_progress *p)
         nl_pending = 0;
     }
     if (lv_t0 < 0) {
-        if ((lv_shown == p->xp && !lv_after_arcade) || A.DisplayProgress > 0.01 || A_popup()) return;
+        if ((lv_shown == p->xp && !lv_after_arcade) || A.DisplayProgress > 0.01 || app_popup_open()) return;
         lv_from = lv_shown; lv_to = p->xp; lv_t0 = A.TIMER;
         lv_dur = 0.5 * (tm_level(lv_to) - tm_level(lv_from) + 1);
         loop_t = -1;
@@ -673,7 +673,7 @@ static void header_button(float bx, const char *icon, const char *action)
 }
 
 /* LevelProgress: the XP bar (not in an APK without the level table or its art, TM_FEAT_LEVELS) */
-static void draw_xp_bar(const tm_progress *p)
+static void draw_xp_bar(void)
 {
     const ResSprite *c = rl_art("Exp_bar");
     float fill, l = -240 + 16, y = HD_ROW;
@@ -699,7 +699,7 @@ static void draw_level_block(void)
     int n;
     if (!p) return;
     score_count_step(p);                /* also the arcade score count-up, with or without the bar */
-    if (TM_HAS(TM_FEAT_LEVELS)) draw_xp_bar(p);
+    if (TM_HAS(TM_FEAT_LEVELS)) draw_xp_bar();
     if (!TM_HAS(TM_FEAT_MISSIONS)) return;   /* BtnMissions: not in an APK without missions */
     /* BtnMissions; badge at (-2, -1) from the button's right middle, 18 x 18 */
     header_button(-240 + 28, "Missions_icon", "MissionsOpen");

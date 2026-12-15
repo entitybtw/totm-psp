@@ -101,9 +101,9 @@ const char *tr_int(char *out, int n, const char *key, long v)
 
 const char *lang_name(int lang)
 {
-    static const char *const code[] = {"en", "de", "es", "fr", "it", "pt", "ru", "ja", "ko", "zh-CHT"};
+    static const char *const code[] = {"en", "de", "es", "fr", "it", "pt", "ru", "ja", "ko", "zh-CHT", "uk"};
     static const char *const key[] = {"english", "german", "spanish", "french", "italian", "portuguese",
-                                      "russian", "japanese", "korean", "chinese"};
+                                      "russian", "japanese", "korean", "chinese", "ukrainian"};
     char k[40];
     unsigned i;
     for (i = 0; i < sizeof code / sizeof *code; ++i)

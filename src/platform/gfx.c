@@ -530,6 +530,14 @@ static uint32_t utf8_next(const char **ps)
     return cp;
 }
 
+/* CJK glyphs are baked at twice the Latin scale (builder/totm_builder/color/
+ * extract.py) so they stay readable at 1 px a font pixel; at scale 2+ they go
+ * back to half, as TotM's ui.c cjk_k, so a line keeps its height */
+static float text_scale_k(uint32_t cp, int scale)
+{
+    return cp >= 0x1100u && scale >= 2 ? 0.5f : 1.0f;
+}
+
 void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale)
 {
     const char *s = utf8;
@@ -542,6 +550,7 @@ void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale)
     for (;;) {
         uint32_t cp = utf8_next(&s);
         const GfxGlyph *g;
+        float k, sx;
 
         if (cp == 0)
             break;
@@ -549,9 +558,11 @@ void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale)
             y += (float)(font_line * scale);
             continue;
         }
+        k = text_scale_k(cp, scale);
+        sx = (float)scale * k;
         g = glyph_of(cp);
         if (!g) {
-            x += (float)(font_ascent * scale / 2);   /* keep words apart */
+            x += (float)(font_ascent * scale) * k / 2;   /* keep words apart */
             continue;
         }
         if (g->w && g->h) {
@@ -559,10 +570,10 @@ void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale)
              * Flush first so each draw call uses one texture. */
             {
                 TexVert *v = (TexVert *)sceGuGetMemory(4 * sizeof(TexVert));
-                float gx = x + (float)(g->ox * scale);
-                float gy = y + (float)((font_ascent - (int)g->oy) * scale);
-                float gw = (float)(g->w * scale);
-                float gh = (float)(g->h * scale);
+                float gx = x + (float)g->ox * sx;
+                float gy = y + (float)(font_ascent * scale) - (float)g->oy * sx;
+                float gw = (float)g->w * sx;
+                float gh = (float)g->h * sx;
                 v[0].u = (float)g->x;             v[0].v = (float)g->y;
                 v[1].u = (float)(g->x + g->w);     v[1].v = (float)g->y;
                 v[2].u = (float)g->x;             v[2].v = (float)(g->y + g->h);
@@ -578,14 +589,14 @@ void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale)
                                4, NULL, v);
             }
         }
-        x += (float)(g->adv * scale);
+        x += (float)g->adv * sx;
     }
 }
 
 int gfx_text_width(const char *utf8, int scale)
 {
     const char *s = utf8;
-    int w = 0, best = 0;
+    float w = 0, best = 0;
 
     if (scale < 1) scale = 1;
     if (!font_glyphs)
@@ -601,10 +612,11 @@ int gfx_text_width(const char *utf8, int scale)
         }
         {
             const GfxGlyph *g = glyph_of(cp);
-            w += (g ? g->adv : font_ascent / 2) * scale;
+            float k = text_scale_k(cp, scale);
+            w += (float)(g ? g->adv : font_ascent / 2) * scale * k;
         }
     }
-    return w > best ? w : best;
+    return (int)(w > best ? w : best);
 }
 
 #if defined TOTM_BOOT_TEST || defined COLOR_BOOT_TEST

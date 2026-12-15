@@ -50,13 +50,61 @@ folder, bundled engine, data file name, disc id per game):
 - `detect.py` recognises the package and its version
   (`com.playgendary.tom` vs `com.playgendary.tombpaint`);
 - `color/extract.py` reads Color's levels, palettes, masks, sprites, sounds and music
-  into the data container (`COLOR.DAT` / `DATA.PSAR`); localisation is C5;
+  into the data container (`COLOR.DAT` / `DATA.PSAR`); `color_strings.json`
+  supplies the port's own GPL-3.0 UI translations for the ten package locales
+  plus the optional fan `uk`, and the `CFNT` font is extended with the glyphs
+  those strings need;
 - the GUI has two tabs, `TOTM` and `TOTM-COLOR`, each remembering its own
   package, title, folder, images and engine; the CLI takes `--game totm|color`
   and otherwise builds the game the package is;
 - the bundled engines are `resources/engine/` and `resources/engine-color/`
   (`builder/packaging/build.sh` copies both);
 - builder tests cover detection, the reader and the game selection.
+
+## Stage view and HUD
+
+Color stages are drawn at a 24 px cell (map size 2): twice the 12 px art
+cell, the largest whole multiple that fits a 13-column stage across the
+480 px screen and the only size that stays pixel-exact with nearest
+sampling (18 px would draw the art's texels 1.5 px). The whole stage is
+centred horizontally. The HUD is packed into the top 32 rows (size-16 level
+label, 12 px stage dots), leaving a 240 px viewport (`VIEW_TOP HUD_BOTTOM`,
+`VIEW_BOTTOM 272`). A stage of up to 10 rows is centred whole in the
+viewport; a taller stage scrolls vertically with the player, clamped to the
+stage's bottom and top edges (`camera_on_player()` in `src/color/game.c`),
+with the camera snapped to whole pixels by `src/common/arcade_view.c`.
+`color_view_half()` reports the actual viewport half-height in game units
+so off-screen traps and effects use the same view as the renderer. All
+348 stages fit horizontally; 241 fit whole vertically, 107 scroll.
+
+## Localization
+
+Color ships no language TextAssets; its `CUI3` entry carries only English
+labels and congrats. The builder's
+`builder/totm_builder/color_strings.json` holds the port's own GPL-3.0
+translations of all Color UI text (36 keys: labels, congrats, prompts, popup
+buttons, credits, save/load). A default build packs English only, as the
+package ships. With `--fan-translations` (the GUI's "Include fan
+translations" check box) every language of TotM 1.15.1 (`de`, `es`, `fr`,
+`it`, `pt`, `ru`, `ja`, `ko`, `zh-CHT`) and Ukrainian (`uk`) are added as fan
+translations and can be switched in the settings popup. They are packed in the shared
+`tables` (`TBL2`) entry and read with `src/common/lang.c`; the package's
+English `CUI3` text stays as the fallback. The baked `CFNT` font keeps the
+package's Latin/Cyrillic glyphs and adds CJK glyphs from the package's
+`hm_pxl_01_ch-Regular`/`hm_pxl_01_kr-Regular` fonts and the eight Ukrainian
+glyphs drawn by `lang_art._uk_glyphs()`. CJK glyphs are halved at scale 2+
+in `src/platform/gfx.c`, as in TotM. Color's `ch` font carries simplified
+glyphs only, so `zh-CHT` uses the Chinese glyphs the font actually has.
+
+The settings popup has a language row that cycles the available languages
+and saves `lang <code>` as the seventh token of `PROGRESS.TXT`; an old save
+without the token or a first run without a save follows the PSP system
+language (unsupported system languages map to English). The settings popup
+was widened to 228 x 152 and the text popups to 220 px for the translated
+strings. With English only the row just shows `ENGLISH`. `make
+color-data-fan` builds the fan data; `make test-psp-color-lang TEST_LANG=...`
+boots the Color test on it in a chosen language and `make
+test-psp-color-fan` in `uk`.
 
 ## Gameplay scope
 

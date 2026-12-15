@@ -17,6 +17,8 @@ from totm_builder.totm import extract as totm_extract  # noqa: E402
 from totm_builder import container  # noqa: E402
 from totm_builder import detect  # noqa: E402
 from totm_builder.totm import economy  # noqa: E402
+from totm_builder.totm import font as font_mod  # noqa: E402
+from totm_builder.totm import lang_art  # noqa: E402
 from totm_builder import features  # noqa: E402
 from totm_builder import pbp  # noqa: E402
 
@@ -83,6 +85,29 @@ class Audio(unittest.TestCase):
         finally:
             threading.stack_size(old)
         back, rate = soundfile.read(io.BytesIO(out[0]), dtype='float32')
+        self.assertEqual((len(back), rate), (len(data), audio.RATE))
+
+    def test_ogg_is_deterministic(self):
+        """libsndfile chooses a random Ogg stream serial; the packed bytes must
+        not change between builds of the same input"""
+        import numpy as np
+        import soundfile
+        data = (np.sin(np.arange(40000) * 0.05) * 0.5).astype(np.float32)
+        one, two = audio.to_ogg(data), audio.to_ogg(data)
+        self.assertEqual(one, two)
+        p = 0
+        while p < len(one):
+            self.assertEqual(one[p:p + 4], b'OggS')
+            nseg = one[p + 26]
+            end = p + 27 + nseg + sum(one[p + 27:p + 27 + nseg])
+            self.assertEqual(struct.unpack_from('<I', one, p + 14)[0], 0x544f4d31)
+            page = bytearray(one[p:end])
+            got = struct.unpack_from('<I', page, 22)[0]
+            page[22:26] = b'\0\0\0\0'
+            self.assertEqual(got, audio._ogg_crc(bytes(page)))
+            p = end
+        self.assertEqual(p, len(one))
+        back, rate = soundfile.read(io.BytesIO(one), dtype='float32')
         self.assertEqual((len(back), rate), (len(data), audio.RATE))
 
 
@@ -205,12 +230,113 @@ class ResPak(unittest.TestCase):
         blob = assets._pack_res([('a', im, 0, 0, 1)], quiet)
         self.assertEqual(blob[off + 4 * len(assets.PAL):off + 4 * len(assets.PAL) + 4], bytes(4))
 
+    def test_pack_order_is_deterministic(self):
+        """sprite discovery order must not move pages: same-stem names of the
+        same size previously kept the (set-ordered) input order"""
+        from PIL import Image
+        quiet = lambda *_: None  # noqa: E731
+        a = Image.new('RGBA', (6, 6), (255, 255, 255, 255))
+        b = Image.new('RGBA', (6, 6), (0, 0, 0, 255))
+        items = [('Bat_1', a, -3, -3, 1), ('Bat_2', b, -3, -3, 1), ('Bat_3', a, -3, -3, 1)]
+        one = assets._pack_res(items, quiet)
+        two = assets._pack_res(list(reversed(items)), quiet)
+        self.assertEqual(one, two)
+        self.assertEqual(list(assets._with_aliases({'b': 1, 'a': 2}, {'b', 'a'}, {})), ['a', 'b'])
+
 
 if __name__ == '__main__':
     unittest.main()
 
 
 ECONOMY_JSON = os.path.join(os.path.dirname(__file__), '..', 'data', 'economy', 'com.playgendary.tom-1.15.1.json')
+
+
+class FanTranslation(unittest.TestCase):
+    def test_file_is_well_formed(self):
+        fan = lang_art.load_fan()
+        self.assertIn('uk', fan)
+        uk = fan['uk']
+        self.assertEqual(uk['name_key'], 'str.language.ukrainian')
+        self.assertTrue(uk['name'])
+        strings = uk['strings']
+        self.assertTrue(strings)
+        self.assertTrue(all(isinstance(v, str) and v for v in strings.values()))
+        for key in ('port.pressXToPlay', 'str.play', 'str.settings', 'str.mission.description.0'):
+            self.assertIn(key, strings)
+
+    def test_uk_glyphs(self):
+        glyphs = lang_art._uk_glyphs()
+        self.assertEqual(set(glyphs), set(lang_art.UK_GLYPHS))
+        for img, left, top, adv in glyphs.values():
+            self.assertGreater(img.width, 0)
+            self.assertGreater(img.height, 0)
+            self.assertEqual(top, -img.height)
+            self.assertGreater(adv, 0)
+            self.assertEqual(img.getchannel('A').getextrema()[1], 255)
+
+
+class ColorStrings(unittest.TestCase):
+    def test_file_is_complete(self):
+        default = color.load_strings()
+        self.assertEqual(list(default), ['en'])
+        fan = color.load_strings(fan=True)
+        self.assertEqual(list(fan), color.LANGS + ['uk'])
+        keys = set(default['en']['strings'])
+        self.assertEqual(len(keys), 36)
+        names = set()
+        for code, entry in fan.items():
+            self.assertEqual(set(entry['strings']), keys, code)
+            self.assertTrue(all(isinstance(v, str) and v for v in entry['strings'].values()), code)
+            self.assertTrue(entry['name'], code)
+            self.assertNotIn(entry['name_key'], names, code)
+            names.add(entry['name_key'])
+
+    def test_string_table_layout(self):
+        strings = color.load_strings(fan=True)
+        codes, keys, table = color._string_table(strings)
+        self.assertEqual(codes, color.LANGS + ['uk'])
+        self.assertEqual(keys, sorted(keys))
+        self.assertEqual(len(keys), 36 + len(codes))
+        names = {e['name_key']: e['name'] for e in strings.values()}
+        self.assertTrue(set(names) <= set(keys))
+        for code in codes:
+            row = table[code]
+            self.assertEqual(len(row), len(keys))
+            self.assertTrue(all(isinstance(v, str) and v for v in row), code)
+            by_key = dict(zip(keys, row))
+            for nk, nv in names.items():
+                self.assertEqual(by_key[nk], nv)
+            for k, v in strings[code]['strings'].items():
+                self.assertEqual(by_key[k], v)
+        codes, keys, table = color._string_table(color.load_strings(fan=True))
+        self.assertEqual(codes[-1], 'uk')
+        self.assertIn('str.language.ukrainian', keys)
+        self.assertTrue(all(v for v in table['uk']))
+
+
+class ColorFont(unittest.TestCase):
+    def test_add_glyphs_packs_and_converts(self):
+        from PIL import Image
+        atlas = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+        base = [(ord('A'), 0, 0, 4, 6, 0, 5, 5)]
+        img = Image.new('RGBA', (4, 5), (255, 255, 255, 255))
+        blank = Image.new('RGBA', (1, 1), (0, 0, 0, 0))
+        out = font_mod.add_glyphs(atlas, base, {0x3042: (img, 1, -7, 8), 0x20: (blank, 0, 0, 3)})
+        self.assertEqual([g[0] for g in out], [0x20, ord('A'), 0x3042])
+        self.assertEqual(out[0], (0x20, 0, 0, 0, 0, 0, 0, 3))
+        self.assertEqual(out[2], (0x3042, 0, 7, 4, 5, 1, 7, 8))
+        self.assertEqual(atlas.getpixel((0, 7)), (255, 255, 255, 255))
+
+    def test_add_glyphs_rejects_duplicates_and_overflow(self):
+        from PIL import Image
+        img = Image.new('RGBA', (4, 4), (255, 255, 255, 255))
+        base = [(ord('A'), 0, 0, 4, 4, 0, 5, 5)]
+        with self.assertRaisesRegex(ValueError, 'already packed'):
+            font_mod.add_glyphs(Image.new('RGBA', (16, 16)), base, {ord('A'): (img, 0, -4, 4)})
+        with self.assertRaisesRegex(ValueError, 'full'):
+            font_mod.add_glyphs(Image.new('RGBA', (4, 4)), base, {0x3042: (img, 0, -4, 4)})
+        with self.assertRaisesRegex(ValueError, 'out of range'):
+            font_mod.add_glyphs(Image.new('RGBA', (16, 16)), [], {0x3042: (img, 0, -300, 4)})
 
 
 class Features(unittest.TestCase):

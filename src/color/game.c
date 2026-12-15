@@ -229,19 +229,38 @@ int color_begin(int level, int stage, uint32_t coins, uint32_t seed)
     return 1;
 }
 
-/* The whole stage on screen, as the game's camera shows it: centred in the area left under the
- * HUD (screen rows top .. bottom), always whole. A cell is the TotM port's map size x2 (24 px)
- * or x1 (12 px): only whole map sizes are pixel-exact (18 px draws the art's texels 1.5 px). tm_step's Lerp after the player is undone: the stage does not scroll. */
-static int view_top = 0, view_bottom = 272;
+/* The stage is always drawn at the 24 px cell (map size 2): the largest whole multiple of
+ * the art's 12 px cell that fits a 13-column stage across the 480 px screen, and pixel-exact
+ * (nearest sampling at whole texels; 18 px would draw the art's texels 1.5 px). Horizontally
+ * the whole stage is centred. Vertically the stage is centred in the viewport left under the
+ * HUD (screen rows top .. bottom) when it fits; a taller stage scrolls with the player,
+ * clamped so the view never leaves the stage. tm_step's Lerp after the player is undone: the
+ * camera is computed from the player's position, snapped to whole pixels by arcade_view. */
+static int view_top = 32, view_bottom = 272;
+static int view_cell = 24;
 static double view_size = 2;
 static void camera_on_player(void)
 {
     int cell = 24;
-    if (g.h * cell > view_bottom - view_top || g.w * cell > 470) cell = 12;
+    int view_h = view_bottom - view_top;
+    int32_t shift, center;
+    if (g.w * cell > 480) cell = 12;   /* outside the package's 13 columns: keep the old fit fallback */
+    view_cell = cell;
     view_size = cell / 12.0;
     g.cam_x = g.cam_target_x = (int32_t)((g.w - 1) * (TT / 2));
-    /* the screen's centre is row 136: the stage's centre goes to the area's */
-    g.cam_y = (int32_t)((g.h - 1) * (TT / 2) + (int64_t)(((view_top + view_bottom) / 2 - 136)) * TT / cell);
+    /* the screen's centre is row 136: the viewport's centre is (top + bottom) / 2 */
+    shift = (int32_t)((int64_t)(((view_top + view_bottom) / 2 - 136)) * TT / cell);
+    center = (int32_t)((g.h - 1) * (TT / 2) + shift);
+    if (g.h * cell <= view_h) {
+        g.cam_y = center;
+    } else {
+        /* the stage's centre can move this far up or down with the viewport still full of stage */
+        int32_t half = (int32_t)((int64_t)(g.h * cell - view_h) * TT / (2 * cell));
+        int32_t y = g.y + shift;
+        if (y < center - half) y = center - half;
+        else if (y > center + half) y = center + half;
+        g.cam_y = y;
+    }
 }
 
 double color_view(int top, int bottom)
@@ -249,6 +268,12 @@ double color_view(int top, int bottom)
     view_top = top; view_bottom = bottom;
     camera_on_player();
     return view_size;
+}
+
+int32_t color_view_half(void)
+{
+    int view_h = view_bottom - view_top;
+    return (int32_t)((double)view_h / 2.0 / view_cell * TT + 0.5);
 }
 
 /* after every tm_step: the player's cell is painted (ProcessCollider's first touch). A step
@@ -297,6 +322,7 @@ void color_step(double dt, int dir)
         if (g.pstate == ST_ARRIVE && g.tick >= COLOR_ARRIVE_TICKS) tm_set_pstate(&g, ST_IDLE);
         paint_step();
         check_won();
+        camera_on_player();
     }
     if (acc_ms >= 1000) acc_ms = 0;
 }

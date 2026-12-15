@@ -21,7 +21,7 @@ reported and refused. Accepted files: `.apk`, `.xapk`, `.apkm`.
 ```sh
 python -m totm_builder build [--apk PKG] [--dir DIR] [--game totm|color] [-o OUT]
                              [--title T] [--folder F] [--icon IMG] [--background IMG]
-                             [--engine EBOOT] [--data-file] [-v | -q] [--no-input]
+                             [--engine EBOOT] [--data-file] [--fan-translations] [-v | -q] [--no-input]
 python -m totm_builder scan [DIR]   # list the game files found in a folder
 python -m totm_builder gui          # open the window
 ```
@@ -35,7 +35,13 @@ python -m totm_builder gui          # open the window
 - `--icon` (fit to 144x80) and `--background` (fit to 480x272) replace
   ICON0/PIC1. By default (`auto_art`, `--no-auto-art` to turn off) both are made from the game logo on black (`build.logo_art`); the window previews them.
 - `--data-file` also writes the data container as `TOTM.DAT` / `COLOR.DAT`
-  next to the EBOOT; the emulator tests read it from there.
+- `--fan-translations` packs the project's original GPL-3.0 fan translations:
+  for Tomb of the Mask the Ukrainian `fan_translations.json` as an extra
+  `uk` language; for Color (English only by default, as its package) every
+  language of TotM 1.15.1 plus `uk` from `color_strings.json`, switchable in
+  the Color settings; the window
+  has the same "Include fan translations" check box next to the EBOOT; the
+  emulator tests read it from there.
 - Developer tools are subcommands too (`devtools.TOOLS`): `extract`, `economy`,
   `color-data`, `levels`, `manifest`, `il2cpp-enums`, `il2cpp-methods`,
   `il2cpp-consts`, `il2cpp-serial`. Each parses its own arguments; run one
@@ -73,15 +79,20 @@ follows the detected game.
    - `assets.py` builds `res.pak` (UI and arcade sprites, the tile atlas, the
      glyph font, mask frames, CLUT palettes), `totm/lang_art.py` the UI strings of
      every language (`port_strings.json` only for the few port texts the
-     package has no key for), `totm/roulette_art.py` / `totm/splash_logos.py` the wheel
-     and intro art.
+     package has no key for; `fan_translations.json` adds the optional `uk`
+     language when the fan-translations option is on), `totm/roulette_art.py` /
+     `totm/splash_logos.py` the wheel and intro art.
 4. **Game data** — `container.py` packs every entry into one container
    (`TOTMDAT1`).
 5. **EBOOT.PBP** — `pbp.py` writes PARAM.SFO, ICON0, PIC1 and the engine's
    PSP section, and puts the container in `DATA.PSAR`. The engine reads its
    data from there (or from `TOTM.DAT` next to the ELF in tests).
 
-A Color build (`color/extract.py`) follows the same steps with its own reader.
+A Color build (`color/extract.py`) follows the same steps with its own reader:
+levels, palettes, masks, sprites, sounds and music, plus the `font`, `ui` and
+`tables` entries. `color_strings.json` supplies the port's GPL-3.0 UI strings
+(English by default; the TotM 1.15.1 languages and `uk` with fan translations on); the `CFNT` font is
+extended with the glyphs those strings need.
 
 Work files go to a temporary folder and are deleted afterwards; the output
 EBOOT is written as `.part` and renamed, so a failed build leaves no broken

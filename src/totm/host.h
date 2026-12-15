@@ -35,8 +35,8 @@ void app_screen_close(void);    /* the screen closing like a popup (then app_scr
 int app_screen_closed(void);
 void app_arcade_fade(double dt);       /* the run's fade-in from the screen change */
 int app_load_progress(void);
-const char *A_backdrop(void);
-int A_popup(void);
+const char *app_backdrop_name(void);
+int app_popup_open(void);
 /* a PopupNewLevel waiting for an idle Home (its count ended elsewhere) */
 int app_new_level_pending(void);
 void app_action(const char *name);   /* a broadcast, as a click would send */

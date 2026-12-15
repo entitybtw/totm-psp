@@ -133,6 +133,8 @@ def parser() -> argparse.ArgumentParser:
                    help='no icon / background from the game logo: only the images given')
     b.add_argument('--engine', metavar='EBOOT', help='engine EBOOT.PBP (default: the bundled one)')
     b.add_argument('--data-file', action='store_true', help='also write TOTM.DAT / COLOR.DAT (emulator tests)')
+    b.add_argument('--fan-translations', action='store_true',
+                   help='include the fan translations (Color: every language but English; both games: Ukrainian)')
     b.add_argument('-v', '--verbose', action='store_true', help='show every step of the extraction')
     b.add_argument('-q', '--quiet', action='store_true', help='print only errors and the result path')
     b.add_argument('--no-input', action='store_true', help='never ask; fail when the APK is not found')
@@ -226,7 +228,8 @@ def cmd_build(a) -> int:
         err.print('[dim]See which files are where: totm-builder scan <folder>[/]')
         return 2
     opts = Options(apk=apk, out=a.out, title=a.title, folder=a.folder, icon=a.icon,
-                   background=a.background, auto_art=a.auto_art, engine=a.engine, data_file=a.data_file, game=a.game)
+                   background=a.background, auto_art=a.auto_art, engine=a.engine, data_file=a.data_file,
+                   game=a.game, fan_translations=a.fan_translations)
     if a.quiet:
         try:
             path = build(opts, lambda line: None)

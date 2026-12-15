@@ -27,4 +27,4 @@ totm-builder = "totm_builder.cli:main"
 packages = ["totm_builder", "totm_builder.il2cpp", "totm_builder.totm", "totm_builder.color"]
 
 [tool.setuptools.package-data]
-totm_builder = ["port_strings.json", "resources/**/*"]
+totm_builder = ["port_strings.json", "fan_translations.json", "color_strings.json", "resources/**/*"]

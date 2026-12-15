@@ -35,14 +35,26 @@ third-party content, that change is wrong — stop and ask the maintainer.
 
 | Path | Contents |
 |---|---|
-| `src/` | The engine. `make engine` builds `build/engine/EBOOT.PBP`. |
-| `src/arcade/` | Arcade rules, economy, masks, chest. |
+| `src/` | The engines. `make engine` builds `build/engine/EBOOT.PBP`. |
+| `src/platform/` | PSP layer: graphics (`sceGu`), audio, music, input, data container. |
+| `src/common/` | Shared by both engines: resources, glyph text, languages, UI widgets, mask sprites, the arcade stage view. |
+| `src/arcade/` | Shared stage rules (`arcade/game.h`, `tm_game`): world, player, things, the 60 Hz step; economy, masks, missions, wheel (`economy.h`); sound/effect hooks (`hooks.h`). No PSP calls. |
+| `src/totm/` | The TotM front end: `main.c`, the `app_*` screens, story and arcade modes; `stage.h` holds the live stage state. `engine.c`/`level.c` (`engine.h`) are the reference Engine port, not linked into the EBOOT, run by `make test-engine`. |
+| `src/color/` | The Color engine: `game.h` (its stage rules on top of `arcade/`), HUD, `main.c`. |
 | `builder/totm_builder/` | The builder: detection, extraction, packing, CLI, GUI. |
 | `builder/packaging/` | Release packaging (AppImage, zip, wheel). |
 | `tools/` | Developer tools: probes, code generation, asset isolation. |
 | `test/` | Host tests and the PPSSPP headless boot test. |
 | `data/` | Small derived metadata only. No game content. |
 | `docs/` | This documentation and `docs/research/` notes. |
+
+## Code conventions
+
+- Includes are relative to `src/` (`"arcade/game.h"`); a header in the same
+  folder is included by its bare name.
+- C names are `snake_case`. CamelCase is kept only for names that match the
+  reference (`PopUp_Load`, `ChangeDisplayProgress`, `TickLoop`, the
+  `engine.c` port) and for type names. Rule R9 in `AGENTS.md`.
 
 ## How a build works
 

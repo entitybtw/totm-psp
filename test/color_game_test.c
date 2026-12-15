@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "color/game.h"
+#include "color/hud.h"
 
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); ++fails; } } while (0)
@@ -74,6 +75,16 @@ static void synthetic(void)
     CHECK(color_begin(0, 0, 100, 7), "begin");
     CHECK(color_paintable() == 5, "paintable %d", color_paintable());   /* the entry cell counts too */
     CHECK(color_paint_rgb() == 0xff0000, "paint rgb %06x", color_paint_rgb());
+    CHECK(color_view(HUD_BOTTOM, 272) == 2.0, "color_view is not the 24 px cell: %.2f", color_view(HUD_BOTTOM, 272));
+    CHECK(color_view_half() == 5 * TT, "view half %d", (int)color_view_half());
+    {
+        /* a 3-row stage fits whole, centred in the viewport under the HUD */
+        const tm_game *g = color_game();
+        int cell = 24, yc = (HUD_BOTTOM + 272) / 2;
+        int world_center = (g->h - 1) * TT / 2;
+        int sy = 136 - (world_center - g->cam_y) * cell / TT;
+        CHECK(sy == yc || sy == yc - 1, "centred stage maps to row %d, not %d", sy, yc);
+    }
     CHECK(color_game()->pstate == ST_ARRIVE, "not arriving at the start");
     for (t = 0; t < 120; ++t) color_step(1 / 60.0, -1);
     CHECK(color_game()->pstate == ST_IDLE, "still arriving after 2 s: %d", color_game()->pstate);
@@ -92,6 +103,41 @@ static void synthetic(void)
     {
         uint8_t bad[3] = {0, 7, 3};
         CHECK(!color_load(bad, sizeof bad, pal, sizeof pal, mk, sizeof mk), "truncated levels accepted");
+    }
+    {
+        /* a 7 x 12 stage: the 24 px cell does not fit vertically, so the view scrolls with the
+         * player between the stage's bottom and top edges; the cell stays whole-pixel */
+        static uint8_t tall[3 * (3 + 7 * 12)];
+        static uint8_t tpal[8 + 13 * 8 + 12], tmk[8 + 24 + 4];
+        const tm_game *g;
+        int s2, y, x, view_h = 272 - HUD_BOTTOM, half;
+        int32_t center;
+        for (s2 = 0; s2 < 3; ++s2) {
+            uint8_t *r = tall + s2 * (3 + 7 * 12);
+            r[0] = 0; r[1] = 7; r[2] = 12;
+            for (y = 0; y < 12; ++y)
+                for (x = 0; x < 7; ++x)
+                    r[3 + y * 7 + x] = (x == 0 || x == 6 || y == 0 || y == 11) ? 3 : 31;
+            r[3 + 1 * 7 + 1] = 1;   /* the start stands on the bottom wall */
+        }
+        memcpy(tpal, pal, sizeof tpal);
+        memcpy(tmk, mk, sizeof tmk);
+        CHECK(color_load(tall, sizeof tall, tpal, sizeof tpal, tmk, sizeof tmk), "tall data rejected");
+        CHECK(color_begin(0, 0, 0, 7), "tall begin");
+        g = color_game();
+        CHECK(color_view(HUD_BOTTOM, 272) == 2.0, "tall view is not 24 px");
+        center = (int32_t)((g->h - 1) * (TT / 2) + (int64_t)(((HUD_BOTTOM + 272) / 2 - 136)) * TT / 24);
+        half = (int32_t)((int64_t)(g->h * 24 - view_h) * TT / (2 * 24));
+        CHECK(g->cam_y == center - half, "tall bottom camera %d, want %d", (int)g->cam_y, (int)(center - half));
+        color_game()->y = 5 * TT;
+        color_view(HUD_BOTTOM, 272);
+        {
+            int32_t shift = (int32_t)((int64_t)(((HUD_BOTTOM + 272) / 2 - 136)) * TT / 24);
+            CHECK(g->cam_y == 5 * TT + shift, "tall middle camera %d, want %d", (int)g->cam_y, (int)(5 * TT + shift));
+        }
+        color_game()->y = 11 * TT;
+        color_view(HUD_BOTTOM, 272);
+        CHECK(g->cam_y == center + half, "tall top camera %d, want %d", (int)g->cam_y, (int)(center + half));
     }
 }
 
@@ -117,6 +163,8 @@ static void real(const char *path)
             int i, coins = 0, dots = 0;
             CHECK(color_begin(level, stage, 0, (uint32_t)(level * 3 + stage + 1)), "%d.%d: begin", level + 1, stage + 1);
             g = color_game();
+            CHECK(color_view(HUD_BOTTOM, 272) == 2.0, "%d.%d: view is not 24 px", level + 1, stage + 1);
+            CHECK(g->w * 24 <= 480, "%d.%d: %d columns do not fit 480 px", level + 1, stage + 1, g->w);
             /* AddTiles / TileIsOkForEnter: the start stands on a wall; 21 stages (two with no Enter)
              * start off the authored Enter, on the first fit Coin */
             {

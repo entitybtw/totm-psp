@@ -47,6 +47,8 @@ case "$OS" in linux) NAME=totm-builder-bin ;; macos) NAME=totm-builder-macos ;; 
   --collect-all UnityPy --collect-all fmod_toolkit --collect-all archspec --collect-data soundfile \
   --collect-binaries soundfile --collect-binaries soxr --collect-data rich \
   --add-data "$ROOT/builder/totm_builder/port_strings.json:totm_builder" \
+  --add-data "$ROOT/builder/totm_builder/fan_translations.json:totm_builder" \
+  --add-data "$ROOT/builder/totm_builder/color_strings.json:totm_builder" \
   --add-data "$ROOT/builder/totm_builder/resources:totm_builder/resources" \
   --hidden-import totm_builder.gui --hidden-import totm_builder.cli --hidden-import totm_builder.detect --hidden-import totm_builder.build \
   --hidden-import totm_builder.assets --hidden-import totm_builder.audio --hidden-import totm_builder.container --hidden-import totm_builder.pbp \

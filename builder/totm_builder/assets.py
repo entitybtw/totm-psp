@@ -60,7 +60,7 @@ SOUND_ALIASES = {'music_menu': ('Music_music',), 'music_gameplay': ('Story_music
 def _with_aliases(found: dict, want, aliases) -> dict:
     """{engine name: found[name or the first alias found]} for the wanted names"""
     out = {}
-    for n in want:
+    for n in sorted(want):
         for a in (n, *aliases.get(n, ())):
             if a in found:
                 out[n] = found[a]
@@ -152,6 +152,8 @@ APK_SPRITES = ({'Arcade_icon', 'Story_icon', 'Shop', 'shop_FistfulOfCoins_0',
     | {'%d_Inner_%s' % (s, q) for s in range(2, 6) for q in ('u_l', 'u_r', 'd_l', 'd_r')}
     | {'Secret_%s' % q for q in ('Corner_u_l', 'Corner_u_r', 'Corner_d_l', 'Corner_d_r',
                                  'Inner_u_l', 'Inner_u_r', 'Inner_d_l', 'u', 'l', 'r', 'd')}
+    # tile 114 (bonusWheelsPrefab: WallController's four quadrants are Wheel_1)
+    | {'Wheel_1'}
     # Bat (BatController: Bat_1..5)
     | {'Bat_%d' % i for i in range(1, 6)}
     # wall switches (WallSwitcherController: wall_switcher_0..3,
@@ -224,7 +226,7 @@ def _art_palette(images, log) -> list:
         for c, k in zip(map(tuple, cols.tolist()), n.tolist()):
             counts[c] = counts.get(c, 0) + k
     pal = list(PAL)
-    for c, n in sorted(counts.items(), key=lambda kv: -kv[1]):
+    for c, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
         if n < ART_MIN_TEXELS:
             break
         if any(sum((a - b) ** 2 for a, b in zip(c, p[:3])) <= FAR for p in pal[len(PAL):]):
@@ -366,8 +368,10 @@ def _pack_res(apk_items, log, art_colours=False):
         items.append([name, _index_image(im, palette), im.width, im.height, left, top,
                       _tint_flag(im, {(255, 255, 255), (0, 0, 0)}), res, 0, 0, 0])
 
-    # shelf packing: same-stem names together, tall first
-    order = sorted(range(len(items)), key=lambda i: (items[i][0].rstrip('0123456789-'), -items[i][3]))
+    # shelf packing: same-stem names together, tall first, then by name
+    # (the name tie-break keeps the layout independent of discovery order)
+    order = sorted(range(len(items)),
+                   key=lambda i: (items[i][0].rstrip('0123456789-'), -items[i][3], items[i][0]))
     pages, cache = [], {}
     x = y = shelf = 0
     for i in order:
@@ -392,6 +396,7 @@ def _pack_res(apk_items, log, art_colours=False):
         for row in range(PAGE - 4, PAGE):
             pg[row * PAGE + PAGE - 4:row * PAGE + PAGE] = b'\x01' * 4
 
+    items.sort(key=lambda it: it[0])       # entry table in name order, independent of discovery order
     blob = bytearray(b'RESPAK3\0')
     blob += struct.pack('<II', len(items), len(pages))
     for name, _, w, h, left, top, flags, res, page, px, py in items:
@@ -480,13 +485,13 @@ def _sfx(clips) -> bytes:
     return w.finish()
 
 
-def build(env, fsb: dict, log=print, on=None, mask_art=None, mask_clips=()) -> dict:
+def build(env, fsb: dict, log=print, on=None, mask_art=None, mask_clips=(), fan_translations=False) -> dict:
     """env: the APK's UnityPy environment;
     fsb: {clip name: FSB bank bytes} of the APK's audio; mask_art: {entry:
     Unity sprite} of every mask frame (economy.mask_art_names); mask_clips:
     the masks' move clips (economy.mask_clips). -> {entry: bytes}"""
     apk_items, hm_adv = roulette_art.build(env)
-    lang_items, glyph_adv, lang_codes, str_keys, str_table = lang_art.build(env)
+    lang_items, glyph_adv, lang_codes, str_keys, str_table = lang_art.build(env, fan_translations)
     apk_items += lang_items
     for code, a in enumerate(hm_adv):
         if a:

@@ -49,6 +49,31 @@ sizes copied 1:1 at about 0.96 px a unit (`src/color/hud.c`).
   0.2 s. set_index on CompleteLevel lights the third dot.
 - lblSwipeToPlay: bottom band, blinking; FadeTo 0 over 0.1 s on the first move.
 
+## Port layout (scaling)
+
+The reference canvas is portrait, so the port uses the landscape screen:
+the level label keeps the package's size 16 at row 10, the three dots are
+drawn at x1 (12 px) at row 24 with 15 px spacing, and the HUD strip ends at
+row 32 (`HUD_LABEL_Y`, `HUD_DOTS_Y`, `HUD_BOTTOM` in `src/color/hud.h`).
+The stage viewport is rows 32..272 (240 px). Stages draw at the 24 px cell
+(map size 2, pixel-exact); up to 10 rows fit whole and are centred, taller
+stages follow the player vertically between the stage edges. The HUD mask
+covers only the top strip.
+
+## Localization and popups
+
+The port's own UI text (labels, prompts, congrats, settings/credits/load/save
+popups) comes from `color_strings.json` through `src/common/lang.c`; the
+package's English `CUI3` labels and congrats remain fallbacks, and the logo
+"COLOR" is not translated. The settings popup is 228 x 152: load / save /
+reset are 64-wide buttons centred at dx -70/0/70 (fits German
+`ZURÜCKSETZEN`), then music / sound / fps, credits (90 wide) and language
+(140 wide, showing `lang_name`). Text popups are 220 wide (inner 206 px;
+fits the longest translations) with heights unchanged (credits 108, load 84,
+saved 46). CJK glyphs are half-scaled at size 16 in `gfx_text`, as in TotM.
+The language button cycles the available languages and writes the choice
+with the other settings.
+
 ## BlinkController (TAP TO NEXT, SWIPE TO PLAY)
 
 - _colors yellow 0xf7ff00 and purple 0xd600fa, _frequency 1: the colour runs

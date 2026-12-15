@@ -369,6 +369,9 @@ def make_window():
             self.data_file = CheckBox()
             self.data_file.setChecked(bool(s.get('data_file', False)))
             g.addWidget(self.data_file, 1, 1)
+            self.fan_translations = CheckBox('Include fan translations (Color: Russian, Spanish...; Ukrainian)')
+            self.fan_translations.setChecked(bool(s.get('fan_translations', False)))
+            g.addWidget(self.fan_translations, 2, 1)
 
             col.addStretch(1)
             link = QLabel(f'<a href="{REPO}">{REPO}</a>', objectName='link', openExternalLinks=True)
@@ -620,6 +623,7 @@ def make_window():
             s['game'] = self.game
             s['per_game'] = self.per
             s['data_file'] = self.data_file.isChecked()
+            s['fan_translations'] = self.fan_translations.isChecked()
             s['auto_art'] = self.auto_art.isChecked()
             s['theme'] = 'dark' if self.dark else 'light'
             return s
@@ -642,7 +646,8 @@ def make_window():
             opts = Options(apk=g['apk'].strip(), out=s['out'].strip() or '.',
                            title=g['title'], folder=g['folder'].strip(), icon=g['icon'].strip() or None,
                            background=g['background'].strip() or None, engine=g['engine'].strip() or None,
-                           data_file=s['data_file'], auto_art=s['auto_art'], game=self.game)
+                           data_file=s['data_file'], auto_art=s['auto_art'], game=self.game,
+                           fan_translations=s['fan_translations'])
             self.log.clear()
             self.progress.setValue(0)
             self.open_btn.setVisible(False)
