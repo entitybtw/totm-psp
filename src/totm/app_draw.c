@@ -78,7 +78,7 @@ void rl_vline(float x, float y, float h, uint32_t rgb)
 }
 
 /* the hm_pxl_01 font (the original's): k pixels per font pixel */
-/* a character's glyph: the res.pak sprite hm_<code> (builder/totm_builder/lang_art.py) */
+/* a character's glyph: the res.pak sprite hm_<code> (builder/totm_builder/totm/lang_art.py) */
 static const ResSprite *rl_glyph(unsigned ch) { return res_sprite_at(res_glyph(ch)); }
 
 int rl_text_w(const char *t, float k)
@@ -241,6 +241,17 @@ void rl_text2(const char *t, float x, float y, uint32_t rgb)
         rl_text(a, x, y + (n - 1) * 5.5f - i * 11.0f, 1, rgb);
         t += len + (nl ? 1 : 0);
     }
+}
+
+/* wrapped lines (up to 6) centred on x and vertically on y; each line fitted to maxw.
+ * For long translations in narrow boxes (the chest countdown). */
+void rl_text_box(const char *t, float x, float y, int maxw, uint32_t rgb)
+{
+    char lines[6][96];
+    int n, wide, i;
+    n = rl_wrap(t, maxw, lines, 6, &wide);
+    for (i = 0; i < n; ++i)
+        rl_text_fit(lines[i], x, y + (n - 1) * 5.5f - i * 11.0f, maxw, rgb);
 }
 
 /* a header line with its label on a yellow plate (line_header + label_container) */

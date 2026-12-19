@@ -41,7 +41,7 @@ static float shop_fx, shop_fy, shop_fw, shop_fh;
  * (src/common/mask.h: names, features, unlock rules, art); powerups are the
  * arcade's (shield tm_eco.shield_cost, max shields_max; four upgrades at tm_upgrade_cost,
  * tm_upgrade_count levels). All powerups can be bought from the start (maintainer).
- * Assumed (not recorded from ShopPowerupsController): labels "BUY @n" /
+ * Assumed (not taken from the package shop controller): labels "BUY @n" /
  * "UPGRADE @n" / "MAX", bar fill = level / the APK's level count, both tab labels shown, the
  * tabs widened to half the screen each, no close button
  * (the Home tabs leave the shop), no StarsEffect. */
@@ -404,8 +404,8 @@ static void draw_chest_button(void)
     ui_flush();
 }
 
-/* PopupMissions (webgl_ui_dump.py PopupMissions; MissionsController,
- * MissionNodeController in the WebGL reference): Pop_up 152 x 216, cells from the top:
+/* PopupMissions (package UI layout; MissionsController, MissionNodeController
+ * of the WebGL build): Pop_up 152 x 216, cells from the top:
  * cell_header 21 ("MISSIONS", btn_close at +66), then three node_mission
  * cells 65 high: img_line 140 on the top edge, img_icon 26 x 26 at (-57,
  * -18), lbl_description from x -38 centred 12 down, ImgProgressBg 108 x 9
@@ -482,7 +482,9 @@ void draw_missions(void)
     popup_anim pa;
     char t[128], a[16];
     int i, ok;
-    if (!p || popup_anim_at(A.TIMER - ms_t0, ms_hide >= 0 ? A.TIMER - ms_hide : -1, 152, 216, 4, &pa)) {
+    int big = popup_get_scale() == 2;
+    float bw = big ? 232 : 152, bh = big ? 132 : 216;
+    if (!p || popup_anim_at(A.TIMER - ms_t0, ms_hide >= 0 ? A.TIMER - ms_hide : -1, bw, bh, 4, &pa)) {
         ms_open = 0;                                   /* MissionsController.DestroyPopup */
         return;
     }
@@ -490,8 +492,51 @@ void draw_missions(void)
     ok = pa.live && A.DisplayProgress < 0.5;
     glitch_mask(pa.black, pa.stripes);
     if (!pa.bg) return;
-    popup_view(1, 0);
+    popup_view(popup_fit(bw, bh), 0);
     popup_bg(pa.w, pa.h, 0);
+    if (big) {
+        /* compact x2: three 38-tall rows in 232 x 132 logical units, doubled */
+        float hdx = pa.dx[0];
+        rl_text(tr_or("str.missions", "MISSIONS"), hdx, 57, 1, 0x000000);
+        ui_click_zone((106 + hdx) / RES_SCALE, 58 / RES_SCALE, 20 / RES_SCALE, 20 / RES_SCALE, "MissionsClose", ok);
+        rl_sprite("Close", 106 + hdx, 58, 1, 0x000000);
+        for (i = 0; i < 3; ++i) {
+            float dx = pa.dx[i + 1], rt = 48 - 38.0f * i, rc = rt - 19, fill;
+            uint32_t goal = tm_mission_goal_of(p, i), v = tm_mission_shown(p, i);
+            int type = p->mission_type[i] & 7;
+            rl_line(dx, rt, 216);
+            rl_sprite(icon[type], -95 + dx, rc, 1, 0x000000);
+            mission_text(t, sizeof t, type, goal);
+            rl_text_box(t, -28 + dx, rc, 100, 0x000000);
+            if (tm_mission_ready(p, i)) {
+                char act[16], r[16];
+                snprintf(r, sizeof r, " %u@", (unsigned)tm_mission_reward[type][p->mission_index[i] % 7]);
+                if (lang_current()) tr_str(t, sizeof t, "str.mission.claim", r);
+                else snprintf(t, sizeof t, "CLAIM%s", r);
+                snprintf(act, sizeof act, "MissionClaim%d", i);
+                rl_button(69 + dx, rc - 12, 78, 24, RL_YELLOW, t, act, ok);
+            } else {
+                float bx = 69 + dx, bty = rc + 4.5f, fx, fw, px, pr;
+                int lw;
+                fill = goal ? (float)v / (float)goal : 0;
+                if (fill > 1) fill = 1;
+                snprintf(a, sizeof a, "%u/%u", (unsigned)v, (unsigned)goal);
+                rl_sliced("Progress_bar_back", fm_floorf(RX(bx - 39) + 0.5f), fm_floorf(RY(bty) + 0.5f),
+                          78, 9, 2, 2, 2, 2, 0x000000);
+                lw = rl_text_w(a, 1) + 4;
+                px = fm_floorf(RX(bx) - lw / 2.0f);
+                fx = fm_floorf(RX(bx - 38) + 0.5f);
+                fw = fmaxf(4, fm_floorf(76 * fill + 0.5f));
+                pr = px + lw;
+                if (fx + fw > pr && fx + fw < pr + 4) fw = pr - fx;
+                if (fill > 0)
+                    rl_sliced("Progress_bar", fx, fm_floorf(RY(bty - 1) + 0.5f), fw, 7, 2, 2, 2, 2, RL_YELLOW);
+                dr_rect(px, fm_floorf(RY(bty) + 0.5f), (float)lw, 9, rl_rgb(0x000000));
+                rl_text(a, bx, rc, 1, RL_YELLOW);
+            }
+        }
+        return;
+    }
     /* cell_header: 108 .. 87 */
     rl_text(tr_or("str.missions", "MISSIONS"), pa.dx[0], 97.5f, 1, 0x000000);
     ui_click_zone((66 + pa.dx[0]) / RES_SCALE, 97.5f / RES_SCALE, 20 / RES_SCALE, 20 / RES_SCALE, "MissionsClose", ok);
@@ -543,7 +588,6 @@ void draw_missions(void)
         }
     }
 }
-
 /* ScreenMain BlockHeader (webgl_ui_dump.py ScreenMain): LevelProgress
  * (Exp_bar_back 70 x 12, "LVL" and the level on the left, Exp_bar 55 x 8
  * filled by DataManager.NextLevelProgressOnLevel(allScore, level)) and
@@ -552,7 +596,7 @@ void draw_missions(void)
  * on every Home tab but the shop (it has its own header), at 2x under the
  * coin counter (the WebGL canvas is 160 units wide on a phone).
  *
- * GameOverController.<UpdateScore>d__67 (reference) after a story
+ * GameOverController.<UpdateScore>d__67 after a story
  * stage or an arcade run: Score_count plays looped while the bar counts the
  * new points in (and the arcade SCORE label counts up), over 0.5 s per level
  * crossed plus one (field 56 = 0.5 * (levels + 1): read as such, the exact
@@ -751,10 +795,26 @@ void new_level_close(void)
 void draw_new_level(void)
 {
     popup_anim pa;
-    char t[128];
-    int ok;
+    char t[128], score[128];
+    int ok, big = popup_get_scale() == 2;
+    float bw = 114, bh = big ? 132 : 160;
     double tt = A.TIMER - nl_t0, tb = tt - NL_BODY;
-    if (popup_anim_at(tb < 0 ? 0 : tb, nl_hide >= 0 ? A.TIMER - nl_hide : -1, 114, 160, 5, &pa)) {
+    const char *you = tr_or("str.youHaveReached", "YOU HAVE REACHED");
+    const char *lvl = tr_or("str.level", "LEVEL");
+    const char *rew = tr_or("str.reward", "REWARD");
+    const char *btn = tr_or("str.btn.ok", "OK");
+    if (lang_current()) tr_int(score, sizeof score, "str.scoreMultX", nl_level);
+    else snprintf(score, sizeof score, "SCORE MULTIPLIER X%d", nl_level);
+    if (big) {
+        int need = 100, w;                 /* the Eagle is 100 logical units wide */
+        w = rl_text_w(you, 1); if (w > need) need = w;
+        w = rl_text_w(lvl, 1); if (w > need) need = w;
+        w = rl_text_w(rew, 1); if (w > need) need = w;
+        w = rl_text_w(score, 1); if (w > need) need = w;
+        bw = (float)need + 16.0f;
+        if (bw > 220.0f) bw = 220.0f;
+    }
+    if (popup_anim_at(tb < 0 ? 0 : tb, nl_hide >= 0 ? A.TIMER - nl_hide : -1, bw, bh, 5, &pa)) {
         nl_open = 0;
         stars_effect(NULL, 0);
         return;
@@ -772,7 +832,7 @@ void draw_new_level(void)
     glitch_mask(pa.black, pa.stripes);
     if (tb >= 0) stars_effect(&nl_stars, pa.stripes);
     ui_flush();
-    popup_view(1, 0);
+    popup_view(popup_fit(bw, bh), 0);
     if (nl_hide < 0 && tt >= NL_EAGLE && tb < 0) {
         int f = (int)((tt - NL_EAGLE) * 20);
         snprintf(t, sizeof t, "new_level_%d", (f > 13 ? 13 : f) + 1);
@@ -780,19 +840,29 @@ void draw_new_level(void)
     }
     if (!pa.bg) return;
     popup_bg(pa.w, pa.h, 0);
-    rl_text(tr_or("str.youHaveReached", "YOU HAVE REACHED"), pa.dx[0], 70, 1, 0x000000);
-    rl_text(tr_or("str.level", "LEVEL"), pa.dx[1], 53, 1, 0x000000);
+    if (big) {
+        /* compact x2: the same cells in 132 logical units, doubled; the box grows for long translations */
+        rl_text(you, pa.dx[0], 56, 1, 0x000000);
+        rl_text(lvl, pa.dx[1], 43, 1, 0x000000);
+        rl_line(pa.dx[1], 36, 100);
+        rl_sprite("Eagle", pa.dx[2], 11, 1, 0x000000);
+        snprintf(t, sizeof t, "%d", nl_level);
+        rl_text(t, pa.dx[2], 16, 2, RL_YELLOW);
+        rl_text(rew, pa.dx[3], -16, 1, 0x000000);
+        rl_text2(score, pa.dx[3], -30, 0x000000);
+        rl_button(pa.dx[4], -64, 72, 26, RL_YELLOW, btn, "NewLevelClose", ok);
+        return;
+    }
+    rl_text(you, pa.dx[0], 70, 1, 0x000000);
+    rl_text(lvl, pa.dx[1], 53, 1, 0x000000);
     rl_line(pa.dx[1], 46, 100);
     rl_sprite("Eagle", pa.dx[2], 21, 1, 0x000000);
     snprintf(t, sizeof t, "%d", nl_level);
     rl_text(t, pa.dx[2], 26, 2, RL_YELLOW);
-    rl_text(tr_or("str.reward", "REWARD"), pa.dx[3], -6, 1, 0x000000);
-    if (lang_current()) tr_int(t, sizeof t, "str.scoreMultX", nl_level);
-    else snprintf(t, sizeof t, "SCORE MULTIPLIER X%d", nl_level);
-    rl_text(t, pa.dx[3], -20, 1, 0x000000);
-    rl_button(pa.dx[4], -64, 72, 26, RL_YELLOW, tr_or("str.btn.ok", "OK"), "NewLevelClose", ok);
+    rl_text(rew, pa.dx[3], -6, 1, 0x000000);
+    rl_text(score, pa.dx[3], -20, 1, 0x000000);
+    rl_button(pa.dx[4], -64, 72, 26, RL_YELLOW, btn, "NewLevelClose", ok);
 }
-
 /* ScreenMain/ArcadeNode (WebGL ui tree, research/webgl-arcade-tab.md): the
  * description, the Gates image between two burning torches, SCORE | BEST and
  * PLAY ARCADE, centred on the screen. Purple (0.839, 0, 1) but the yellow
@@ -815,7 +885,7 @@ static void draw_arcade_node(void)
     /* WebGL fits the 160-unit-wide canvas to a phone, where the gates fill
      * 3/8 of the width; the PSP draws the node's texts and art at 2x (crisp,
      * nearest) round the gates at y = 13 so it fits between the header and
-     * the chest bar. The button keeps the PSP's 1x size like the popups'. */
+     * the chest bar. The button keeps its 1x size (the popups use the chosen size). */
     float z = 2 * s, gy = 13 * s;
     {
         char l[48];

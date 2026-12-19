@@ -134,7 +134,8 @@ def parser() -> argparse.ArgumentParser:
     b.add_argument('--engine', metavar='EBOOT', help='engine EBOOT.PBP (default: the bundled one)')
     b.add_argument('--data-file', action='store_true', help='also write TOTM.DAT / COLOR.DAT (emulator tests)')
     b.add_argument('--fan-translations', action='store_true',
-                   help='include the fan translations (Color: every language but English; both games: Ukrainian)')
+                   help='include the fan translations (Tomb of the Mask: Ukrainian; Color: German, Spanish, '
+                        'French, Italian, Portuguese, Russian, Japanese, Korean, Chinese, Ukrainian)')
     b.add_argument('-v', '--verbose', action='store_true', help='show every step of the extraction')
     b.add_argument('-q', '--quiet', action='store_true', help='print only errors and the result path')
     b.add_argument('--no-input', action='store_true', help='never ask; fail when the APK is not found')

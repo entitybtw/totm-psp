@@ -1,22 +1,25 @@
 # Economy and shop investigation
 
-This is evidence for the specific Android builds supplied with this project,
-not a specification for every release. Addresses below are ARM64 ELF virtual
-addresses / RVAs (image base 0). A method name and an address alone do not
-establish its complete behaviour. Runtime behaviour, remotely supplied data,
-and serialized configuration still need independent verification.
+These notes record balance-related values observed in the supplied Android
+builds (Tomb of the Mask 1.15.1 and Tomb of the Mask: Color 1.10.57). They are
+evidence for those builds only, not a specification for every release. Names
+and numeric identifiers identify entries within those builds; they do not by
+themselves establish complete behaviour. Runtime behaviour, remotely supplied
+data and serialized configuration still need independent verification.
 
 ## Artifacts
 
 | Game | Artifact | SHA-256 |
 | --- | --- | --- |
-| TOM | `global-metadata.dat` | `f00102247c2fbcc082d175201910382fa557a23b4763a6783137b817c4032ce3` |
-| TOM | `lib/arm64-v8a/libil2cpp.so` | `82673417d22bbb8ae0735479c743e1bec5f7d5c25cc80eadfd06acf6c799a3ef` |
-| Color | `global-metadata.dat` | `3350f2e64f3f3dc2524870d7c8511d00d02e5083e53b1f9cd87ddeb28279c91e` |
-| Color | `lib/arm64-v8a/libil2cpp.so` | `cee2c108bcc59ad6fd2f75d03cc7ad8ed695724eafb3ec4bab785d8a3b6cd8aa` |
+| TOM | metadata file | `f00102247c2fbcc082d175201910382fa557a23b4763a6783137b817c4032ce3` |
+| TOM | native library | `82673417d22bbb8ae0735479c743e1bec5f7d5c25cc80eadfd06acf6c799a3ef` |
+| Color | metadata file | `3350f2e64f3f3dc2524870d7c8511d00d02e5083e53b1f9cd87ddeb28279c91e` |
+| Color | native library | `cee2c108bcc59ad6fd2f75d03cc7ad8ed695724eafb3ec4bab785d8a3b6cd8aa` |
 
-these associations are structural evidence, not proof of runtime execution.
-objects; their field names must not be guessed from offsets alone.
+Names and addresses below identify entries in those builds; those
+associations are structural evidence, not proof of runtime execution. Offsets
+refer to the compiled objects; their field names must not be guessed from
+offsets alone.
 
 ## Pickups
 
@@ -72,7 +75,7 @@ objects; their field names must not be guessed from offsets alone.
 
 The linked TOM evidence record is
 `ev_2079a14f95cac59f7ec8ba33f9f279aa5661d7300f0df361ad62d609e80561bc`.
-All of these conclusions are from package notes, not observed execution.
+These notes are evidence from the package files, not observed runtime execution.
 
 ## Roulette version difference
 
@@ -94,24 +97,14 @@ the routine's switch and choice indices are consistent with energy and
 skipit occupying those last two weighted entries. Their full effects and how
 to represent these online-dependent features offline are still unresolved.
 The coin branch uses `Random.Range(min, max + 1)`, thus the range includes
-both 8 and 12. This is package notes of this build; do not apply partial
-weights while silently dropping outcomes.
+both 8 and 12. These notes cover this build; do not apply partial weights while silently
+dropping outcomes.
 * Color has `PopupShopController` at separately linked addresses, including
   `UpdatePrices` (`0x1cead1c`), `BtnSmallPressed` (`0x1ceb240`),
   `BtnMediumPressed` (`0x1ceb2f8`), and `BtnLargePressed` (`0x1ceb3b0`).
   Names alone do not establish what can be bought or the pricing source.
 
-## Reproduction
+## Verification
 
-Extract the matching ARM64 library from each supplied APK (for Color, from
-`config.arm64_v8a.apk` inside the XAPK). For each matching metadata/library
-pair, run:
-
-```sh
-  --binary LIBRARY --detail summary --evidence_output evidence.json \
-```
-
-The code range in the example is for TOM only. The evidence and seed
-outputs must be new paths; do not substitute a library from a different build.
-Dynamic verification remains outstanding: no Android device was connected
-when this investigation was performed.
+The notes refer to the supplied builds. Verify any behaviour needed by the
+port against the user's own package data or runtime before relying on it.

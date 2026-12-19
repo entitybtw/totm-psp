@@ -38,10 +38,13 @@ python -m totm_builder gui          # open the window
 - `--fan-translations` packs the project's original GPL-3.0 fan translations:
   for Tomb of the Mask the Ukrainian `fan_translations.json` as an extra
   `uk` language; for Color (English only by default, as its package) every
-  language of TotM 1.15.1 plus `uk` from `color_strings.json`, switchable in
-  the Color settings; the window
-  has the same "Include fan translations" check box next to the EBOOT; the
-  emulator tests read it from there.
+  language of TotM 1.15.1 (`de`, `es`, `fr`, `it`, `pt`, `ru`, `ja`, `ko`,
+  `zh-CHT`) plus `uk` from `color_strings.json`, switchable in the Color
+  settings. The window has the same check box next to the EBOOT, labelled per
+  tab: "Include fan translations (Ukrainian)" for Tomb of the Mask and
+  "Include fan translations (German, Spanish, French, Italian, Portuguese,
+  Russian, Japanese, Korean, Chinese, Ukrainian)" for Color; the emulator
+  tests read it from there.
 - Developer tools are subcommands too (`devtools.TOOLS`): `extract`, `economy`,
   `color-data`, `levels`, `manifest`, `il2cpp-enums`, `il2cpp-methods`,
   `il2cpp-consts`, `il2cpp-serial`. Each parses its own arguments; run one
@@ -57,7 +60,8 @@ defaults to the first `com.playgendary.tom_*.apk`, then any `*.apk`, in
 
 ## GUI
 
-`gui.py` (PySide6): the same options in one window. "Find files" scans a
+`gui.py` / `gui_window.py` (PySide6): the same options in one window; the
+Qt widgets are imported only when the window opens, so the CLI needs no display. "Find files" scans a
 folder, the fields map to the CLI options, BUILD runs the same `build()` in a
 worker and shows its steps; "Open folder" opens the output. The window title
 follows the detected game.
@@ -70,9 +74,8 @@ follows the detected game.
    fmod_toolkit), resampled and packed for the engine's mixer.
 3. **Art and strings** — Unity assets through UnityPy:
    - `totm/economy.py` reads the balance data (prices, power-ups, XP, missions,
-     masks) from the IL2CPP metadata and serialized objects
-     (`il2cpp_*.py`); `data/economy/*.json` holds the same numbers for the
-     host tests.
+     masks) from the package's metadata tables and serialized settings;
+     `data/economy/*.json` holds the same numbers for the host tests.
    - `features.py` decides which features this package has (for example wall
      switches, absent in 1.2.28); art of a missing feature is left out and
      its tables are packed neutral.

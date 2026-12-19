@@ -328,7 +328,9 @@
         "str.you": "ТИ",
         "str.youHaveReached": "ТИ ДОСЯГНУВ",
         "str.youWon": "ТИ ВИГРАВ",
-        "str.yourReward": "ТВОЯ НАГОРОДА"
+        "str.yourReward": "ТВОЯ НАГОРОДА",
+        "port.mapSize": "КАРТА x{0}",
+        "port.popupSize": "ПОПАП x{0}"
       }
     }
   }

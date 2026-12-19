@@ -20,7 +20,8 @@ static int ieq(const char *a, const char *b) { return sv_eq(S(a), S(b)); }
 /* ------------------------------------------------------------ popups */
 /* the PSP's list popups (A.popup rows: width, height, title, "-", then rows;
  * buttons are name/kind/label/action). Settings: no benchmark, no hd
- * graphics, no map size (fixed x2); credits name the PSP port's author (full
+ * graphics; the bottom row shares credits, the map size x1..x3, the popup
+ * size x1/x2 and the language; credits name the PSP port's author (full
  * credits are in README.md); the progress save is a PSP save file. */
 static const char *const pp_settings[] = {
     "420", "294", "settings", "-", "Ingame progress",
@@ -28,7 +29,8 @@ static const char *const pp_settings[] = {
     "Button33", "Text", "Reset", "ResetGame", "-", "Game",
     "SetButton13", "Picture", "Music", "ToogleMusic", "SetButton23", "Picture", "Effects", "ToogleEffects",
     "SetButton33", "Text", "60 fps", "Toogle60fps",
-    "-", "button12", "text", "credits", "ViewCredits", "button22", "text", "%language", "NextLanguage"};
+    "-", "button14", "text", "credits", "ViewCredits", "button24", "text", "%mapSize", "NextMapZoom",
+    "button34", "text", "%popupSize", "NextPopupScale", "button44", "text", "%language", "NextLanguage"};
 static const char *const pp_credits[] = {
     "480", "250", "credits", "-", "original game & sounds", "playgendary limited", "-",
     "psp version", "this project is made by entitybtw", "-", "full credits in README.md"};
@@ -70,9 +72,17 @@ static const char *popup_label(const char *t)
         {"original game & sounds", "port.credits.original"}, {"psp version", "port.credits.psp"},
         {"full credits in README.md", "port.credits.full"}};
     static const char by[] = "this project is made by ";
-    static char made[96];
+    static char made[96], map_label[48], num[8];
     unsigned i;
     if (!strcmp(t, "%language")) return lang_name(lang_current());
+    if (!strcmp(t, "%mapSize")) {
+        snprintf(num, sizeof num, "%d", (int)(Stage.MapZoom + 0.5));
+        return tr_str_or(map_label, sizeof map_label, "port.mapSize", "MAP x{0}", num);
+    }
+    if (!strcmp(t, "%popupSize")) {
+        snprintf(num, sizeof num, "%d", popup_get_scale());
+        return tr_str_or(map_label, sizeof map_label, "port.popupSize", "POPUP x{0}", num);
+    }
     if (!lang_current()) return t;
     if (!strncmp(t, by, sizeof by - 1)) return tr_str(made, sizeof made, "port.credits.madeBy", t + sizeof by - 1);
     for (i = 0; i < sizeof keys / sizeof *keys; ++i)
@@ -162,11 +172,22 @@ void PopUp_Dimensions(double X, double Y, double dp)
     PopUp_Content(4, Y / 2 - 45);
 }
 
-/* PSP: popups are drawn at the 1x canvas scale (maintainer: every popup the
- * size of the stage info window, not zoomed); popup_view only moves the box
- * centre (canvas units, y up) to the middle of the screen, the click zones
- * follow. popup_view(1, 0) turns it off. */
+/* popup_view draws the next popup round the screen centre: k its zoom, cy its
+ * centre in canvas units (y up); the box centre goes to the screen centre and
+ * the click zones follow. popup_view(1, 0) turns it off. The canvas popups
+ * draw at the size chosen in Settings: x1 is the original release layout and
+ * x2 is its compact pixel-exact 2x reflow for the 480 x 272 screen. */
 float popup_k = 1, popup_cy;
+static int popup_scale_mode = 1;
+
+void popup_set_scale(int mode) { popup_scale_mode = mode == 2 ? 2 : 1; }
+int popup_get_scale(void) { return popup_scale_mode; }
+
+float popup_fit(float bw, float bh)
+{
+    (void)bw; (void)bh;
+    return popup_scale_mode == 2 ? 2.0f : 1.0f;
+}
 
 void popup_view(float k, float cy)
 {
@@ -217,7 +238,7 @@ float tw(double t, double t0, double d, float a, float b)
     return a + (b - a) * (float)(1 - (1 - p) * (1 - p));
 }
 
-/* PopupController (WebGL reference, research notes; notes in next.md):
+/* PopupController (WebGL reference notes):
  * PrepareToShow: the mask at 0, img_background inactive at (screen + 10) x 2
  * and the cells_container children moved out to x -490, +490, -490, ...
  * ShowContentAnimated: ScreenMaskController.FadeIn(0.6, 0.2) (black DOFade

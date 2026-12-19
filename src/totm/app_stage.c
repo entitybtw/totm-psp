@@ -77,8 +77,8 @@ static double pz_end;
  * PlayPopupSound of the show already played. */
 static double si_t0, si_hide = -1;
 static int si_play, si_snd;
-/* PopupSaveGame (SaveGameController, read from the APK's libil2cpp.so, see
- * research/revive-popup.md): rv_type = ScreenType 0 (revive for coins) or 3
+/* PopupSaveGame (SaveGameController, see research/revive-popup.md):
+ * rv_type = ScreenType 0 (revive for coins) or 3
  * (no revives left: GAME OVER skull); rv_end = what ends it (RV_*), rv_t0 its
  * start; rv_hide = the hide animation's start; rv_time = the timer (runs only
  * while waiting, stops under PopupNoCoins); rv_hudsnd = the HUD hide sound
@@ -192,8 +192,8 @@ void ns_update(void)
     stage_info_open();
 }
 
-/* PopupStageResults (StageResultsController of the WebGL build, reference
- * 55297..55319, 17695, 29962..29966; GameController.StageCompleted 54593).
+/* PopupStageResults (StageResultsController of the WebGL build;
+ * GameController.StageCompleted).
  * StageCompleted, before the popup: unless the stage's prize was taken
  * (DataManager.StageSpinGained) the dots cell is shown (DataManager field 45),
  * and if every dot was collected the prize is granted at once:
@@ -360,8 +360,8 @@ static int rv_clip_key(double t, int keys)
     return k < 2 ? 1 : k < keys ? k : 0;
 }
 
-/* PopupSaveGame as SaveGameController runs it (APK libil2cpp.so, notes in
- * research/revive-popup.md; prefab from webgl_ui_dump.py):
+/* PopupSaveGame as SaveGameController runs it (notes in
+ * research/revive-popup.md; prefab from the package UI data):
  * - Start: ScreenType 0 (revives left) or 3 (none: GAME OVER); img_background
  *   sizes[type] = 114 x 124 / 114 x 76, its top at y 68, first 300 x 2;
  *   content moved out sideways by 200 (the man block and the buttons from
@@ -403,7 +403,7 @@ void draw_revive(void)
     /* every give-up (timeout, X, no revives) also runs GiveUp ->
      * GameStateController.PrepareToExit -> GameHudController.FadeOutContent-
      * AndEnableGates: the HUD pulses (0.05 s), waits 0.05 s and hides with
-     * PlayPopupSound(1.4) (WebGL reference <HideContentCoroutine>d__66) */
+     * PlayPopupSound(1.4) (WebGL reference) */
     if (!rv_hudsnd && (rv_end == RV_SAD || rv_end == RV_SKULL) && A.TIMER - rv_t0 >= 0.05) {
         rv_hudsnd = 1; play_apk_pitch("PopUp", 1.4);
     }
@@ -435,7 +435,7 @@ void draw_revive(void)
     glitch_mask(0.784f * (float)dim, (float)dim);
     if (k < 0.2) return;                               /* the background still off */
     bcy = 68 - bh / 2;
-    popup_view(1, bcy);                          /* PSP: the box centred on the screen */
+    popup_view(popup_fit(bw, bh), bcy);          /* PSP: the box centred on the screen */
     if (k < 0.3) { w = 300; h = 2; }
     else if (k < 0.36) { float p = (float)((k - 0.3) / 0.06); w = 300 + (bw - 6 - 300) * p; h = 2 + (bh + 8 - 2) * p; }
     else if (k < 0.42) { float p = (float)((k - 0.36) / 0.06); w = bw - 6 + 6 * p; h = bh + 8 - 8 * p; }
@@ -545,7 +545,7 @@ void draw_pause(void)
 {
     int ok = !rl_nocoins;
     glitch_mask(0.784f, 1);
-    popup_view(1, 0);
+    popup_view(popup_fit(114, 94), 0);
     rl_sliced("Pop_up", RX(-57), RY(47), 114, 94, 2, 2, 2, 2, RL_YELLOW);
     rl_text(tr_or("str.pause", "PAUSE"), 0, 37, 1, 0x000000);
     ui_click_zone(47 / RES_SCALE, 37 / RES_SCALE, 20 / RES_SCALE, 20 / RES_SCALE, "PauseResume", ok);
@@ -580,7 +580,9 @@ void draw_stage_info(void)
     SV stat = sl_item(&A.level_stats, A.CurrentLevel);
     popup_anim pa;
     float x;
-    if (popup_anim_at(A.TIMER - si_t0, si_hide >= 0 ? A.TIMER - si_hide : -1, 144, 164, 5, &pa)) {
+    int big = popup_get_scale() == 2;
+    float bw = big ? 180 : 144, bh = big ? 132 : 164;
+    if (popup_anim_at(A.TIMER - si_t0, si_hide >= 0 ? A.TIMER - si_hide : -1, bw, bh, 5, &pa)) {
         si_open = 0;                                   /* StageInfoController.DestroyPopup */
         if (si_play) task_start(t_start_game, 0);
         return;
@@ -589,8 +591,49 @@ void draw_stage_info(void)
     ok = pa.live && !rl_nocoins && A.DisplayProgress < 0.5;
     glitch_mask(pa.black, pa.stripes);
     if (!pa.bg) return;
-    popup_view(1, 0);
+    popup_view(popup_fit(bw, bh), 0);
     popup_bg(pa.w, pa.h, 0);
+    if (big) {
+        /* compact x2: the same five cells in 180 x 132 logical units, doubled */
+        /* cell_header: 66 .. 50 */
+        x = pa.dx[0];
+        if (lang_current()) tr_int(t, sizeof t, "str.stageValue", (long)A.CurrentLevel);
+        else snprintf(t, sizeof t, "STAGE %g", A.CurrentLevel);
+        rl_text(t, x, 58, 1, 0x000000);
+        ui_click_zone((80 + x) / RES_SCALE, 58 / RES_SCALE, 20 / RES_SCALE, 20 / RES_SCALE, "StageInfoClose", ok);
+        rl_sprite("Close", 80 + x, 58, 1, 0x000000);
+        rl_line(x, 50, 164);
+        /* cell_stars: 50 .. 20 */
+        x = pa.dx[1];
+        st = (int)sv_num(sv_letter(stat, 1));
+        for (i = 0; i < 3; ++i) rl_sprite(i < st ? "Star_big_2" : "Star_big_1", -22 + 22 * i + x, 33, 1, RL_YELLOW);
+        /* cell_description: 20 .. -6 */
+        x = pa.dx[2];
+        rl_line(x, 17, 164);
+        dr_rect(RX(-3.5f + x), RY(17), 7, 1, rl_rgb(RL_YELLOW));
+        rl_sprite("AllDotsIndicator", x, 16.5f, 1, 0x000000);
+        rl_text2(!strcmp(sv_letter(stat, 2).s, "1") ? tr_or("str.dotsCollected", "DOTS COLLECTED")
+                 : stage_prize(A.CurrentLevel) == 2 ? tr_or("str.bonusDescription.2", "COLLECT ALL DOTS AT STAGE\nTO GET FREE SHIELD")
+                 : tr_or("str.bonusDescription.1", "COLLECT ALL DOTS AT STAGE\nTO GET FREE COINS"),
+                 x, 2, 0x000000);
+        /* cell_shield: -9 .. -33 */
+        x = pa.dx[3];
+        rl_line(x, -9, 164);
+        rl_sprite("Shield_medium", -68 + x, -23, 1, RL_YELLOW);
+        snprintf(t, sizeof t, "%d", sh);
+        w = rl_text_w(t, 1) + 3;
+        dr_rect(RX(-58 + x) - w, RY(-24), (float)w, 9, rl_rgb(0x000000));
+        rl_text(t, -58 + x - w / 2.0f + 0.5f, -28.5f, 1, RL_YELLOW);
+        if (lang_current()) snprintf(t, sizeof t, "%s\n%d %s", tr("str.shield"), tm_eco.shield_secs, tr("str.seconds"));
+        else snprintf(t, sizeof t, "PROTECTS\nFROM CRASH\nFOR %d SEC.", tm_eco.shield_secs);
+        rl_text_left(t, -56 + x, -23, 8, 0x000000);
+        rl_button(58 + x, -33, 48, 20, RL_YELLOW, sh >= tm_eco.shields_max ? tr_or("str.btn.upgrade.max", "MAX") : coins_label("@", tm_eco.shield_cost),
+                  "StageInfoBuy", ok && sh < tm_eco.shields_max);
+        /* cell_btnPlay: bottom margin 3 */
+        rl_button(pa.dx[4], -63, 80, 26, RL_YELLOW, tr_or("str.play", "PLAY"), "StageInfoPlay", ok);
+        if (rl_nocoins) draw_nocoins();
+        return;
+    }
     /* cell_header: 82 .. 62 */
     x = pa.dx[0];
     if (lang_current()) tr_int(t, sizeof t, "str.stageValue", (long)A.CurrentLevel);
@@ -633,7 +676,6 @@ void draw_stage_info(void)
     rl_button(pa.dx[4], -59 - 13, 80, 26, RL_YELLOW, tr_or("str.play", "PLAY"), "StageInfoPlay", ok);
     if (rl_nocoins) draw_nocoins();
 }
-
 /* PopupStageResults (prefab from webgl_ui_dump.py; state and rules at
  * results_open): Pop_up 114 wide, as high as its active cells (header 20,
  * clear 20, stars 30, dots 30, nextStage 40), centred. Timeline from sr_t0:
@@ -671,7 +713,8 @@ void draw_results(void)
 {
     popup_anim pa;
     double tt = A.TIMER - sr_t0;
-    float bh = sr_dots ? 140 : 110, top = bh / 2, x, y;
+    int big = popup_get_scale() == 2, compact_dots = big && sr_dots;
+    float bh = compact_dots ? 132 : (sr_dots ? 140 : 110), top = bh / 2, x, y;
     int cells = sr_dots ? 5 : 4, i, ok;
     if (popup_anim_at(tt, sr_hide >= 0 ? A.TIMER - sr_hide : -1, 114, bh, cells, &pa)) {
         sr_open = 0;                                   /* DestroyPopup */
@@ -686,7 +729,7 @@ void draw_results(void)
     stars_effect(&se_results, pa.stripes);
     ui_flush();
     if (!pa.bg) return;
-    popup_view(1, 0);
+    popup_view(popup_fit(114, bh), 0);
     popup_bg(pa.w, pa.h, 0);
     /* cell_header */
     {
@@ -716,7 +759,7 @@ void draw_results(void)
     /* cell_dots: header_dots line at +6, DotsProgress 80 x 8 bottom at -13,
      * lbl_prize at -9 */
     if (sr_dots) {
-        float c = top - 85, bx = 0, px = 0, fill;
+        float c = compact_dots ? top - 84 : top - 85, bx = 0, px = 0, fill;
         int bar = 1, prize = 0;
         double td = tt - results_dots_start(), ts = td - 1.5;
         x = pa.dx[3];
@@ -741,7 +784,8 @@ void draw_results(void)
         if (prize) rl_text(sr_prize == 2 ? "+1 ^" : "+25 @", px + x, c - 9, 1, 0x000000);
     }
     /* cell_nextStage: btn_nextStage 88 x 26 centred */
-    rl_button(pa.dx[cells - 1], -top + 20 - 13, 88, 26, RL_YELLOW, tr_or("str.nextStage", "NEXT STAGE"), "ResultsNext", ok);
+    rl_button(pa.dx[cells - 1], compact_dots ? -top + 2 : -top + 20 - 13, 88, 26, RL_YELLOW,
+              tr_or("str.nextStage", "NEXT STAGE"), "ResultsNext", ok);
 }
 
 /* ------------------------------------------------------------ Game */

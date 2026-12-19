@@ -4,7 +4,7 @@
  * to the height, so on the 480 x 272 screen a canvas unit is U = 272/284 px and the
  * canvas is ~501 units wide. An element's anchor and position go through U (snapped
  * to whole pixels); sizes and the offsets inside a block are a texel a pixel, as the
- * UI art is a texel a unit. The font is baked a texel a unit at size 8 (color.py
+ * UI art is a texel a unit. The font is baked a texel a unit at size 8 (color/extract.py
  * _font), so size 8 is gfx_text scale 1 and size 16 scale 2. */
 #include "color/hud.h"
 #include "platform/gfx.h"
@@ -55,7 +55,7 @@ int hud_load(const void *font, unsigned font_size, const void *ui, unsigned ui_s
     const uint8_t *f = font, *u = ui;
     uint32_t n, w, h, ascent, cap, line, og, oa, p;
     int i;
-    /* "CFNT" n w h ascent cap line glyphs-offset atlas-offset (color.py _font) */
+    /* "CFNT" n w h ascent cap line glyphs-offset atlas-offset (color/extract.py _font) */
     if (!f || font_size < 36 || memcmp(f, "CFNT", 4)) return 0;
     n = rd32(f + 4); w = rd32(f + 8); h = rd32(f + 12);
     ascent = rd32(f + 16); cap = rd32(f + 20); line = rd32(f + 24);
@@ -63,7 +63,7 @@ int hud_load(const void *font, unsigned font_size, const void *ui, unsigned ui_s
     if (!n || n > 4096 || w > 512 || h > 512 || og > font_size || n * 16u > font_size - og
         || oa > font_size || w * h * 4u > font_size - oa || (oa & 15))
         return 0;
-    /* "CUI3", UI_N labels, u32 n and n congratulations (color.py _ui) */
+    /* "CUI3", UI_N labels, u32 n and n congratulations (color/extract.py _ui) */
     if (!u || ui_size < 4 || memcmp(u, "CUI3", 4)) return 0;
     for (p = 4, i = 0; i < UI_N; ++i)
         if (!(labels[i] = ui_str(u, ui_size, &p))) return 0;
@@ -148,6 +148,33 @@ static void sliced_line(const char *name, float x, float y, float w, int edge, f
 static int text_scale(int size) { return size >= 16 ? size / 8 : 1; }
 static int text_width(const char *s, int size) { return s ? gfx_text_width(s, text_scale(size)) : 0; }
 
+/* the popup being drawn is scaled about (240, popup_cy), which goes to the
+ * screen centre (as dr_scene_zoom); hit zones and the font follow it */
+static float popup_k = 1, popup_cy = 136;
+static int popup_scale_mode = 1;   /* 1 = original release x1, 2 = compact x2 */
+
+void hud_set_popup_scale(int scale) { popup_scale_mode = scale == 2 ? 2 : 1; }
+int hud_popup_scale(void) { return popup_scale_mode; }
+
+/* integer popup zoom: x1 is the original layout, x2 the compact 2x layout */
+static float popup_fit_px(float w, float h)
+{
+    (void)w; (void)h;
+    return popup_scale_mode == 2 ? 2.0f : 1.0f;
+}
+
+static void popup_zoom_set(float k, float cy)
+{
+    popup_k = k; popup_cy = cy;
+    dr_scene_zoom(k, 240, cy);
+}
+
+static void popup_zoom_reset(void)
+{
+    popup_k = 1; popup_cy = 136;
+    dr_scene_zoom(1, 240, 136);
+}
+
 /* a size-8 (or 16, 24) label, its left edge at x, its capitals centred on y (Unity's
  * middle alignment centres the ascent-descent box, 64 + 24, which centres the caps) */
 static void text_left(const char *s, float x, float y, int size, uint32_t rgb, float a)
@@ -155,7 +182,8 @@ static void text_left(const char *s, float x, float y, int size, uint32_t rgb, f
     int sc = text_scale(size);
     if (!s || a <= 0) return;
     dr_flush();
-    gfx_text(snap(x), snap(y - glyph_cap * sc / 2.0f) - (gfx_font_ascent() - glyph_cap) * sc, s, abgr(rgb, a), sc);
+    gfx_text_zoom(snap(x), snap(y - glyph_cap * sc / 2.0f) - (gfx_font_ascent() - glyph_cap) * sc,
+                  s, abgr(rgb, a), sc, popup_k, 240, popup_cy);
     dr_invalidate();
 }
 
@@ -225,7 +253,7 @@ void hud_draw_splash(double t)
 
 /* OverlayMaskController: a black Image tiled with ScreenMask (2-unit rows, every other one
  * opaque), swapped with ScreenMaskInvert every 0.1 s; a unit is about a pixel at 272 rows.
- * As the TotM port's glitch_mask (src/totm/app.c): that whole-screen flip blinks on the PSP LCD,
+ * As the TotM port's glitch_mask (src/totm/app_popup.c): that whole-screen flip blinks on the PSP LCD,
  * so the rows scroll a pixel every 3 frames at 60 Hz instead, the same 4 px / 0.2 s cycle */
 static void stripes(float alpha, double clock)
 {
@@ -347,13 +375,15 @@ static void top_mask(void)
 /* the frame's clock for the popups' mask rows (hud_draw runs first every frame) */
 static double hud_clock;
 
-#define HITS_MAX 16
-static HudHit hits[HITS_MAX];
+static HudHit hits[HUD_HITS_MAX];
 static int n_hits;
 int hud_hits(const HudHit **list) { *list = hits; return n_hits; }
 static void add_hit(float cx, float cy, float w, float h, int id)
 {
-    if (n_hits < HITS_MAX) hits[n_hits].x = cx, hits[n_hits].y = cy, hits[n_hits].w = w, hits[n_hits].h = h,
+    cx = 240 + (cx - 240) * popup_k;
+    cy = 136 + (cy - popup_cy) * popup_k;
+    w *= popup_k; h *= popup_k;
+    if (n_hits < HUD_HITS_MAX) hits[n_hits].x = cx, hits[n_hits].y = cy, hits[n_hits].w = w, hits[n_hits].h = h,
                            hits[n_hits++].id = id;
 }
 
@@ -371,8 +401,7 @@ void hud_draw(const HudState *s)
         stars(s->won_t);
     }
     /* lblLevel and stageIndicators (top centre): hidden under the game logo; ActivateStage
-     * drops them from 100 units up (MoveBy, 0.2 s). The label keeps the package's size 16;
-     * the dots are packed at x1 (12 px) under it so the stage viewport starts at row 32 */
+     * drops them from 100 units up (MoveBy, 0.2 s). Twice the canvas size on the PSP's screen */
     if (s->logo_t < 0 || s->start_t >= 0) {
         float dy = s->logo_t < 0 ? 0 : -snap(100 * U * (1 - lin(s->start_t, 0, 0.2)));
         snprintf(b, sizeof b, "%s %d", tr_or("color.label.level", labels[UI_LEVEL] ? labels[UI_LEVEL] : ""),
@@ -385,7 +414,7 @@ void hud_draw(const HudState *s)
             float sc = 1;
             if (i == s->lit - 1 && s->lit_t >= 0)
                 sc = s->lit_t < 0.01 ? 1 + 0.2f * lin(s->lit_t, 0, 0.01) : 1.2f - 0.2f * lin(s->lit_t, 0.01, 0.2);
-            sprite(i < s->lit ? "Notif_on" : "Notif_off", 240 + (i - 1) * 15, HUD_DOTS_Y + dy, sc, sc, s->rgb, 1);
+            sprite(i < s->lit ? "Notif_on" : "Notif_off", 240 + (i - 1) * 30, HUD_DOTS_Y + dy, 2 * sc, 2 * sc, s->rgb, 1);
         }
     }
     if (s->logo_t >= 0) {
@@ -424,7 +453,7 @@ static void sliced(const char *name, float l, float t, float w, float h, int e, 
             dr_sprite(su[i], sv[j], sw[i], sh[j], x, y, dw[i], dh[j], col);
 }
 
-/* The port's popups take the TotM port's in-game popup (src/totm/app.c draw_pause, PopupPause of
+/* The port's popups take the TotM port's in-game popup (src/totm/app_stage.c draw_pause, PopupPause of
  * the WebGL build): a small Pop_up box a unit a pixel, a 20-tall header (the title, Close 10 in
  * from the top right corner, a line under it), cells split by Line_for_settings, 20-tall
  * Button / Button_tap buttons, size-8 text. Its DisplayProgress `dp` (0..1) opens them: the
@@ -432,23 +461,123 @@ static void sliced(const char *name, float l, float t, float w, float h, int e, 
  * (W / k by H x k, k = 2 dp - 1) and its content fades in. Drawn with Color's own art. */
 typedef struct { float l, t, w, a, y; } Popup;   /* y: the next row's top, pixels down from the box's top */
 
-/* the boxes, pixels: settings as PopupPause plus the credits and language rows (228 x 152),
- * the text popups wide enough for their longest translated line (220) */
-static void pop_size(int which, float *w, float *h)
+/* the compact settings rows: load / save / reset (each as wide as its label needs, at least
+ * the original 34 px, 4 apart) and credits + language sharing the last row */
+static const char *const prog_keys[3] = {"color.btn.load", "color.btn.save", "color.btn.reset"};
+static const char *const prog[3] = {"LOAD", "SAVE", "RESET"};
+
+static float settings_row1(float *bw)
 {
-    *w = which == HUD_POP_SETTINGS ? 228 : 220;
-    *h = which == HUD_POP_SETTINGS ? 152 : which == HUD_POP_CREDITS ? 108 : which == HUD_POP_LOAD ? 84 : 46;
+    float total = 0;
+    int i;
+    for (i = 0; i < 3; ++i) {
+        float w = text_width(tr_or(prog_keys[i], prog[i]), 8) + 6;
+        if (w < 34) w = 34;
+        bw[i] = w;
+        total += w + (i ? 4 : 0);
+    }
+    return total;
 }
 
-/* the mask and the growing box (PopUp_Dimensions: X / dp by Y x dp); returns 0 while the box is not up yet */
-static int popup(int which, float dp, Popup *p)
+static void settings_row3(float *cw, float *lw)
 {
-    float f = dp * 2 > 1 ? 1 : dp * 2, k = dp * 2 - 1, pw, ph, w, bh;
+    *cw = text_width(tr_or("color.btn.credits", "CREDITS"), 8) + 6;
+    if (*cw < 54) *cw = 54;
+    *lw = text_width(lang_name(lang_current()), 8) + 6;
+    if (*lw < 54) *lw = 54;
+}
+
+/* "MAP 2" / "MAP 3" and "POPUP 1" / "POPUP 2"; older COLOR.DAT without a key
+ * falls back to English */
+static const char *scale_label(char *buf, size_t n, const char *key, const char *english, const char *v)
+{
+    return tr_str_or(buf, (int)n, key, english, v);
+}
+
+/* the map and popup scale buttons of the settings: labels, widths and the row total */
+static float settings_scale_row(const HudSettings *s, float *mw, float *pw, char *m, char *q)
+{
+    char map_num[8];
+    snprintf(map_num, sizeof map_num, "%d", s->map_scale);
+    const char *ml = scale_label(m, 32, "color.label.map", "MAP {0}", map_num);
+    const char *pl = scale_label(q, 32, "color.label.popup", "POPUP {0}",
+                                 popup_scale_mode == 1 ? "1" : "2");
+    *mw = text_width(ml, 8) + 6;
+    if (*mw < 44) *mw = 44;
+    *pw = text_width(pl, 8) + 6;
+    if (*pw < 44) *pw = 44;
+    return *mw + 4 + *pw;
+}
+
+/* the boxes, pixels: settings as PopupPause with four compact rows (load / save / reset,
+ * music / sound / fps, map scale / popup size, credits / language; 124 x 129 in English,
+ * wider only when a translated label needs it); the text popups keep the original 190
+ * width unless their longest translated line needs more. At x2 the whole layout is
+ * integer-doubled (up to 404 x 258, fitting the 480 x 272 screen) */
+static void popup_size(int which, const HudSettings *s, float *w, float *h)
+{
+    float need = 0, t;
+    if (which == HUD_POP_SETTINGS) {
+        char m[32], q[32];
+        float bw[3], cw, lw, mw, pw, r1 = settings_row1(bw), r2 = settings_scale_row(s, &mw, &pw, m, q);
+        settings_row3(&cw, &lw);
+        *w = 124;
+        if (r1 + 14 > *w) *w = r1 + 14;
+        if (r2 + 14 > *w) *w = r2 + 14;
+        if (cw + 2 + lw + 14 > *w) *w = cw + 2 + lw + 14;
+        t = text_width(tr_or("color.label.settings", labels[UI_SETTINGS]), 8) + 36;
+        if (t > *w) *w = t;
+        *h = 129;
+        return;
+    }
+    *w = 190;
+    if (which == HUD_POP_CREDITS) {
+        char made_by[128];
+        const char *rows[] = {tr_or("color.credits.title", "CREDITS"),
+                              tr_or("color.credits.original", "ORIGINAL GAME & SOUNDS"),
+                              tr_or("color.credits.company", "PLAYGENDARY LIMITED"),
+                              tr_or("color.credits.psp", "PSP VERSION"),
+                              tr_str(made_by, sizeof made_by, "color.credits.madeBy", "ENTITYBTW"),
+                              tr_or("color.credits.full", "FULL CREDITS IN README.MD")};
+        int i;
+        for (i = 0; i < (int)(sizeof rows / sizeof *rows); ++i) {
+            t = text_width(rows[i], 8);
+            if (t > need) need = t;
+        }
+    } else if (which == HUD_POP_LOAD) {
+        const char *rows[] = {tr_or("color.load.title", "LOAD GAME PROGRESS?"),
+                              tr_or("color.load.line1", "PROGRESS MADE SINCE THE LAST SAVE"),
+                              tr_or("color.load.line2", "WILL BE LOST.")};
+        int i;
+        for (i = 0; i < (int)(sizeof rows / sizeof *rows); ++i) {
+            t = text_width(rows[i], 8);
+            if (t > need) need = t;
+        }
+    } else {
+        const char *rows[] = {tr_or("color.save.title", "SAVE YOUR GAME PROGRESS"),
+                              tr_or("color.save.saved", "YOUR GAME PROGRESS HAS BEEN SAVED!")};
+        int i;
+        for (i = 0; i < (int)(sizeof rows / sizeof *rows); ++i) {
+            t = text_width(rows[i], 8);
+            if (t > need) need = t;
+        }
+    }
+    if (need + 14 > *w) *w = need + 14;
+    *h = which == HUD_POP_CREDITS ? 108 : which == HUD_POP_LOAD ? 84 : 46;
+}
+
+/* the mask and the growing box (PopUp_Dimensions: X / dp by Y x dp); returns 0 while the box
+ * is not up yet. The box and content draw at the chosen popup zoom: x1 exact or compact x2. */
+static int popup(int which, float dp, const HudSettings *s, Popup *p)
+{
+    float f = dp * 2 > 1 ? 1 : dp * 2, k = dp * 2 - 1, pw, ph, w, bh, z;
     if (dp <= 0) return 0;
     dr_rect(0, 0, 480, 272, abgr(0x000000, 0.784f * f));
     stripes(f, hud_clock);
     if (k <= 0) return 0;
-    pop_size(which, &pw, &ph);
+    popup_size(which, s, &pw, &ph);
+    z = popup_fit_px(pw, ph);
+    popup_zoom_set(z, 136);
     w = pw / k > 480 ? 480 : snap(pw / k);
     bh = snap(ph * k) < 2 ? 2 : snap(ph * k);
     button(240, 136, w, bh, YELLOW);   /* Pop_up: 4 x 4, its corner texels cut */
@@ -457,7 +586,8 @@ static int popup(int which, float dp, Popup *p)
     p->t = snap(136 - ph / 2);
     p->a = k;
     p->y = 0;
-    dr_clip((int)snap(240 - w / 2), (int)snap(136 - bh / 2), (int)snap(240 + w / 2), (int)snap(136 + bh / 2));
+    dr_clip((int)fm_floorf(240 - w * z / 2), (int)fm_floorf(136 - bh * z / 2),
+            (int)fm_ceilf(240 + w * z / 2), (int)fm_ceilf(136 + bh * z / 2));
     return 1;
 }
 
@@ -528,27 +658,33 @@ void hud_draw_popup(int which, float dp, int pressed, const HudSettings *s)
 {
     Popup p;
     int i;
-    if (!popup(which, dp, &p)) return;
+    popup_zoom_reset();
+    if (!popup(which, dp, s, &p)) return;
     switch (which) {
     case HUD_POP_SETTINGS: {
-        /* PopupPause's cells: load / save / reset (64 wide, 6 apart), music / sound / the frame
-         * rate (20 x 20, 10 apart, "60" or "30" as the TotM port's pause), credits, language */
-        static const char *const prog_keys[3] = {"color.btn.load", "color.btn.save", "color.btn.reset"};
-        static const char *const prog[3] = {"LOAD", "SAVE", "RESET"};
+        /* PopupPause's cells: load / save / reset, music / sound / the frame rate
+         * (20 x 20, 10 apart, "60" or "30" as the TotM port's pause), map scale,
+         * credits + language; four compact rows */
+        char m[32], q[32];
+        float bw[3], r1 = settings_row1(bw), x = -r1 / 2, cw, lw, r3, mw, pw, r2;
         popup_title(&p, tr_or("color.label.settings", labels[UI_SETTINGS]), 1);
-        for (i = 0; i < 3; ++i)
-            popup_text_button(&p, (i - 1) * 70.0f, 64, HUD_SET_LOAD + i, pressed, tr_or(prog_keys[i], prog[i]));
+        for (i = 0; i < 3; ++i) {
+            popup_text_button(&p, x + bw[i] / 2, bw[i], HUD_SET_LOAD + i, pressed, tr_or(prog_keys[i], prog[i]));
+            x += bw[i] + 4;
+        }
         p.y += 25;
-        popup_line(&p);
         popup_icon_button(&p, -30, HUD_SET_MUSIC, pressed, s->music ? "Icon_music_on" : "Icon_music_off");
         popup_icon_button(&p, 0, HUD_SET_SOUND, pressed, s->sound ? "Icon_sound_on" : "Icon_sound_off");
         popup_text_button(&p, 30, 20, HUD_SET_FPS, pressed, s->fps60 ? "60" : "30");
         p.y += 25;
-        popup_line(&p);
-        popup_text_button(&p, 0, 90, HUD_SET_CREDITS, pressed, tr_or("color.btn.credits", "CREDITS"));
+        r2 = settings_scale_row(s, &mw, &pw, m, q);
+        popup_text_button(&p, -r2 / 2 + mw / 2, mw, HUD_SET_MAP, pressed, m);
+        popup_text_button(&p, -r2 / 2 + mw + 4 + pw / 2, pw, HUD_SET_POPUP, pressed, q);
         p.y += 25;
-        popup_line(&p);
-        popup_text_button(&p, 0, 140, HUD_SET_LANG, pressed, lang_name(lang_current()));
+        settings_row3(&cw, &lw);
+        r3 = cw + 2 + lw;
+        popup_text_button(&p, -r3 / 2 + cw / 2, cw, HUD_SET_CREDITS, pressed, tr_or("color.btn.credits", "CREDITS"));
+        popup_text_button(&p, -r3 / 2 + cw + 2 + lw / 2, lw, HUD_SET_LANG, pressed, lang_name(lang_current()));
         break;
     }
     case HUD_POP_CREDITS: {
@@ -578,6 +714,7 @@ void hud_draw_popup(int which, float dp, int pressed, const HudSettings *s)
         break;
     }
     dr_clip(0, 0, 480, 272);
+    popup_zoom_reset();
 }
 
 /* timeBar: Radial_bar (12 x 12, Sliced, border 5) round the content (half sizes hw, hh), a
@@ -662,7 +799,46 @@ void hud_draw_revive(double t, int end, double end_t, float left, uint32_t coins
     int waiting = t >= HUD_RV_OPEN && !end;
     char b[24];
     if (end && end_t >= (end == 1 ? HUD_RV_HAPPY : HUD_RV_SAD)) return;
+    popup_zoom_reset();
     stripes(1, hud_clock);
+    if (popup_scale_mode == 2) {
+        /* compact x2: the same column in logical 240 x 136 units, every art and
+         * font pixel doubled, with the gaps tightened so it fits 480 x 272 */
+        float sl = slide * 0.5f;
+        popup_zoom_set(2, 136);
+        if (waiting) time_frame(left, 76, 46);    /* timeBar: 152 x 92 logical, 304 x 184 px */
+        /* btnClose: 38 units up becomes logical y 189 (28 px doubled at 242) */
+        sprite("Close", 240 - sl, 189, 1, 1, YELLOW, 1);
+        if (waiting) add_hit(240, 189, 30, 30, HUD_HIT_CLOSE);   /* 60 x 60 px on screen */
+        /* coinsBlock above the bar */
+        text(tr_or("color.label.youHave", labels[UI_YOU_HAVE]), 240 - sl, 74, 8, YELLOW, 1);
+        snprintf(b, sizeof b, "%u", (unsigned)coins);
+        coin_row(b, 240 - sl, 83, YELLOW);
+        /* the man, then the header and coin button */
+        if (end == 1) snprintf(b, sizeof b, "Revive_%d", 1 + (int)(end_t * 12 > 7 ? 7 : end_t * 12));
+        else if (end == 2) snprintf(b, sizeof b, "Give_up_%d", 1 + (int)(end_t * 12 > 11 ? 11 : end_t * 12));
+        else snprintf(b, sizeof b, "Revive_pop_%d", t < HUD_RV_OPEN ? 1 : 1 + (int)((t - HUD_RV_OPEN) * 12) % 5);
+        if (!end && t < 0.2) {
+            float u = 1 - lin(t, 0, 0.2);
+            sx = 100 + (0.9f - 100) * (1 - u * u); sy = 0.1f;
+        } else if (!end && t < HUD_RV_OPEN) {
+            float u = lin(t, 0.2, 0.1);
+            sx = 0.9f + 0.1f * u; sy = 0.1f + 0.9f * u;
+        }
+        sprite(b, 240, 115, sx, sy, YELLOW, 1);
+        text(tr_or("color.label.revive", labels[UI_REVIVE]), 240 + sl, 145, 16, YELLOW, 1);
+        snprintf(b, sizeof b, "%d", cost);
+        if (can_buy && waiting) {
+            tap_button(240 + sl, 165, 70, 22, HUD_HIT_REVIVE, pressed, 1, &cx, &cy);
+            coin_row(b, cx, cy, 0x000000);
+        } else {
+            button(240 + sl, 165, 70, 22, can_buy ? YELLOW : 0x7b7f00u);
+            coin_row(b, 240 + sl, 165, 0x000000);
+        }
+        popup_zoom_reset();
+        return;
+    }
+    /* x1: the original release layout, full height on the 480 x 272 screen */
     if (waiting) time_frame(left, snap(132 * U / 2), snap(146 * U / 2));   /* timeBar: 132 x 146 units */
     /* btnClose: bottom centre, 38 units up, 32 x 32 units; Close 14 x 14 in #f7ff00 */
     sprite("Close", 240 - slide, ay(0, 38), 1, 1, YELLOW, 1);
@@ -695,8 +871,8 @@ void hud_draw_revive(double t, int end, double end_t, float left, uint32_t coins
         button(240 + slide, top + 5 + 80 + 17, 70, 22, can_buy ? YELLOW : 0x7b7f00u);
         coin_row(b, 240 + slide, top + 5 + 80 + 17, 0x000000);
     }
+    popup_zoom_reset();
 }
-
 /* the TotM port's draw_cursor: a 2-pixel cyan (0, 255, 255, 200) frame 2 out round the focused
  * button, else a white 12-pixel cross with a black middle */
 void hud_draw_cursor(float x, float y, int focus)

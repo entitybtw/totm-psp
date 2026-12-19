@@ -1,6 +1,6 @@
 """The original game's chest wheel (PopupRoulette) art for the PSP game data.
 
-Read from the Android APK (Unity 2020.3, IL2CPP) by builder/totm_builder/assets.py
+Read from the Android APK (Unity 2020.3) by builder/totm_builder/assets.py
 --apk=. Layout facts come from the PopupRoulette prefab (see
 research/roulette.md): canvas units are drawn at one PSP pixel each.
 
@@ -9,8 +9,6 @@ build(env) -> (items, hm_adv), env from lang_art.load(apk):
          image's corner from its anchor in units (y down)
   hm_adv advance of each ASCII glyph of the hm_pxl_01 font, font pixels
 """
-from PIL import Image
-
 from . import lang_art
 
 # Sprites drawn as they are (1 texel = 1 canvas unit), anchored at their centre

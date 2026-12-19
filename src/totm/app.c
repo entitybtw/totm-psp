@@ -147,6 +147,13 @@ static void app_broadcast(const char *b)
     } else if (ieq(b, "Toogle60fps")) {
         app_set_setting("60 fps", !app_setting("60 fps"));
         save_progress();
+    } else if (ieq(b, "NextMapZoom")) {
+        int m = (int)(Stage.MapZoom + 0.5) + 1;
+        Stage.MapZoom = m > 3 ? 1 : m;
+        save_progress();
+    } else if (ieq(b, "NextPopupScale")) {
+        popup_set_scale(popup_get_scale() == 1 ? 2 : 1);
+        save_progress();
     } else if (ieq(b, "HomeLevel")) {
         stage_info_open();
     } else if (ieq(b, "HomeStartGame")) {
@@ -258,8 +265,7 @@ int menu_clickable(void) { return A.DisplayProgress < 0.5 && !strcmp(A.Transitio
  * shop, stage stars), plus the chest and wheel state kept here. */
 static void reset_game(void)
 {
-    progress_defaults();
-    chest_free = 1; chest_stamp = 0; A.wheel_plays = 0;
+    progress_defaults();           /* chest and wheel state go back to a fresh game too */
     if (host.powerups) {
         tm_new_progress((tm_progress *)host.powerups());
         if (host.powerups_save) host.powerups_save();

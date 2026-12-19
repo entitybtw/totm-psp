@@ -27,7 +27,7 @@ extracted separately; the update extraction used the base Program NCA. No
 key material is recorded here. The extracted resources are temporary and are
 not included in the PSP build.
 
-This is a Unity IL2CPP build. The update's `scene_1` bundle contains 892
+This is a Unity build. The update's `scene_1` bundle contains 892
 GameObjects and 788 RectTransforms, including `ScreenMain`, `ScreenStory`,
 `ScreenShop`, `PopupSettings`, `PopupMissions`, `PopupRoulette`, and
 `PopupPause`. UnityPy extracted 31 candidate UI hierarchies to

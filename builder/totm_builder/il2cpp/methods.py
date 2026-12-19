@@ -1,22 +1,22 @@
-"""Map IL2CPP method names to entry addresses in an ARM64 libil2cpp.so.
+"""Read method table entries from a package's metadata and native library.
 
     PYTHONPATH=builder python3 -m totm_builder il2cpp-methods <game.apk | dir> [Class[.method] ...]
 
 Prints `0xADDR Class.method` lines (all of Assembly-CSharp when no filter).
 The APK may also be an XAPK (nested split APKs are searched).  A directory
-must hold global-metadata.dat and libil2cpp.so.
+must hold global-metadata.dat and the native library.
 
 How:
 * global-metadata.dat (v24.1..v29, v31): images -> type definitions -> methods.
   Record sizes per version are in _LAYOUTS (type 100/92/88 bytes for
   v24.1 / v24.2-26 / v27+, method 52 or 32); the v24 sub-version is told
   apart by those sizes, checked against the images' type counts.
-* libil2cpp.so: the Il2CppCodeGenModule of an image is the relocated record
+* Native library: the code-gen module of an image is the relocated record
   whose first pointer is the image's name string ("Assembly-CSharp.dll");
   the method pointer table follows (count at +8, table at +16).  Pointers in
-  an Android .so are R_AARCH64_RELATIVE relocations: their values are the
+  an Android library are R_AARCH64_RELATIVE relocations: their values are the
   relocation addends, not the file bytes.
-* A method's address is methodPointers[(token & 0xFFFFFF) - 1] of its
+* An entry address is methodPointers[(token & 0xFFFFFF) - 1] of its
   image's module (0 = no code, e.g. abstract or generic-only).  Before
   v24.2 there are no modules: CodeRegistration.methodPointers[methodIndex].
 
@@ -36,7 +36,7 @@ R_AARCH64_RELATIVE = 1027
 
 
 def load_pair(path: str):
-    """(metadata bytes, libil2cpp.so bytes) from an APK/XAPK or a directory."""
+    """(metadata bytes, native library bytes) from an APK/XAPK or a directory."""
     if os.path.isdir(path):
         with open(os.path.join(path, "global-metadata.dat"), "rb") as f:
             meta = f.read()
@@ -54,7 +54,7 @@ class Elf:
 
     def __init__(self, b: bytes):
         if b[:4] != b"\x7fELF" or b[4] != 2 or struct.unpack_from("<H", b, 18)[0] != 183:
-            raise SystemExit("libil2cpp.so is not an ARM64 ELF64")
+            raise SystemExit("native library is not an ARM64 ELF64")
         self.b = b
         phoff = struct.unpack_from("<Q", b, 32)[0]
         phnum = struct.unpack_from("<H", b, 56)[0]

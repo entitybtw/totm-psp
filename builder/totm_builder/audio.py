@@ -41,6 +41,13 @@ def to_s16(data: np.ndarray) -> bytes:
     return (np.clip(data, -1.0, 1.0) * 32767.0).round().astype('<i2').tobytes()
 
 
+def trim_silence(pcm: bytes) -> bytes:
+    """drop trailing zero sample frames (e.g. a clip's authored start silence)"""
+    while len(pcm) >= 2 and pcm[-2:] == b'\0\0':
+        pcm = pcm[:-2]
+    return pcm
+
+
 # frames per write: libvorbis allocates a stack buffer as large as the first
 # write (_preextrapolate_helper), so a whole music track in one call overflows
 # an 8 MiB thread stack (the GUI builds on a QThread) and crashes the process

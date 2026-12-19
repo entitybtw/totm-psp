@@ -10,8 +10,7 @@ Writes build/<Game>/game.pak (what the PSP runtime loads) plus previews.
 
 Method
 ------
-The titles are Unity/IL2CPP: the *code* is not extractable, the *data* is.  This
-tool pulls out
+The titles are Unity builds: this tool reads the *data* files.  It pulls out
 
   * the level grids  - TextAsset "stages" (TOM, 550 records) / "levels" (Color)
   * the wall art     - SpriteAtlas "_tiles" / "game_tiles": the 6x6 autotile

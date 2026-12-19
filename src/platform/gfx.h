@@ -73,6 +73,9 @@ void gfx_font_set(const GfxGlyph *glyphs, int n, int ascent, int cap, int line);
 int  gfx_font_ascent(void);
 
 void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale);
+/* gfx_text scaled by zoom about (cx, cy), which lands at the screen centre (240, 136) */
+void gfx_text_zoom(float x, float y, const char *utf8, uint32_t color, int scale,
+                   float zoom, float cx, float cy);
 int  gfx_text_width(const char *utf8, int scale);
 
 #endif

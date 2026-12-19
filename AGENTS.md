@@ -59,6 +59,7 @@ builder modes; the source games are named and credited in `README.md` and
 | R7 | Real PSP checks are needed for timing, memory, rendering races and performance; PPSSPP is not evidence of hardware performance. Mind the PSP-1000's 32 MB. |
 | R8 | Verify mappings between the reference project and the Android data before claiming equivalence; record assumptions and unimplemented mechanics. |
 | R9 | C names are `snake_case`. CamelCase only for a name that matches the reference (a sprite, script, broadcast or variable name such as `PopUp_Load`, `ChangeDisplayProgress`, `TickLoop`, the `engine.c` port) and for type names (`TotmApp`, `SV`). One- and two-letter file-local helpers (`S`, `RX`) are shorthand, not words. |
+| R10 | Sensitive research details and local workflow notes live only in the git-ignored `docs/NEXT.md` and `archive/`; keep tracked files, docs, code comments, identifiers and commit messages neutral (describe the port as original code that reads the user's own package for the reference project). |
 
 ## Entry points
 

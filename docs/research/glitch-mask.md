@@ -1,6 +1,8 @@
 # The "glitch" mask (AnimatedMask / ScreenMaskController)
 
-Sources: WebGL `build/webgl-ref/data.unity3d` (prefabs, sprites, CanvasScaler)
+Sources: the WebGL reference `build/webgl-ref/data.unity3d` (prefabs, sprites,
+CanvasScaler) and the Android Tomb of the Mask 1.15.1 package data. The same
+classes are used in both builds.
 
 ## Look
 - `AnimatedMask` = Image black, alpha 0.784 (popups) + child `image_mask` =

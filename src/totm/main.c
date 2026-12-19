@@ -27,7 +27,11 @@
 #include "platform/sfx.h"
 #ifdef TOTM_BOOT_TEST
 #include <pspdisplay.h>
+#include <time.h>
 #include "arcade/inner.h"
+#include "app_popup.h"
+#include "app_roulette.h"
+#include "app_save.h"
 #endif
 
 PSP_MODULE_INFO("TombOfTheMask", 0, 1, 0);
@@ -240,6 +244,7 @@ int main(int argc, char **argv)
     int post_reset = 0;          /* boot test: frames since the Reset (RS1), 0 before it */
 #endif
     int arc_f0 = 2052;             /* boot test: the frame the arcade run began */
+    double chest_coins0 = 0;
 #define AF(n) (arc_f0 + (n) - 2052)
 #endif
     /* the top of the official clock range (the PSP boots homebrew at 222 MHz):
@@ -330,7 +335,7 @@ int main(int argc, char **argv)
         if (frames == 440 && !strcmp(app_backdrop_name(), "Home") && app_popup_open()) app_action("HomeStartGame");
         if (frames == 448) app_action("StageInfoPlay");
         if (frames >= 700 && frames < 710) held = PSP_CTRL_RIGHT;
-        if (frames >= 763 && frames < 767) held = PSP_CTRL_CROSS;                /* pause: Play (2x) */
+        if (frames >= 763 && frames < 767) held = PSP_CTRL_CROSS;                /* pause: Play (scaled) */
         if (in_arcade && frames == AF(2293)) held = PSP_CTRL_DOWN;     /* revive: focus @200 */
         if (in_arcade && frames >= AF(2295) && frames < AF(2298)) held = PSP_CTRL_CROSS;   /* revive @200 */
         if (post_reset) {
@@ -514,7 +519,7 @@ int main(int argc, char **argv)
                     for (f = 0; f < 180; ++f) story_step(1 / 60.0, -1);
                     gfx_begin_frame();
                     gfx_sprite_texture(0);
-                    host_draw_story(2);   /* the fixed map size */
+                    host_draw_story(app_map_size());
                     gfx_end_frame();
                     ui_invalidate_texture();
                     snprintf(nm, sizeof nm, "shot_stage%d", st[k] + 1);
@@ -533,7 +538,7 @@ int main(int argc, char **argv)
                     }
                     gfx_begin_frame();
                     gfx_sprite_texture(0);
-                    host_draw_story(2);
+                    host_draw_story(app_map_size());
                     gfx_end_frame();
                     ui_invalidate_texture();
                     gfx_shot("shot_rotor_turn");
@@ -694,7 +699,8 @@ int main(int argc, char **argv)
         if (frames == 140) gfx_shot("shot_welcome");
         if (frames == 290) gfx_shot("shot_home");
         if (frames == 390) gfx_shot("shot_popup");
-        if (frames == 446) gfx_shot("shot_stageinfo");
+        if (frames == 446) { gfx_shot("shot_stageinfo"); popup_set_scale(2); }
+        if (frames == 447) { gfx_shot("shot_stageinfo2x"); popup_set_scale(1); }
         if (frames == 340) gfx_shot("shot_stageinfo_in");    /* ShowContent: cells sliding in (~0.55 s) */
         if (frames == 456) gfx_shot("shot_stageinfo_out");   /* HideContentAnimated (~0.13 s) */
         if (frames == 560) app_action("TestReviveShow3"); /* no revives left: GAME OVER */
@@ -702,7 +708,8 @@ int main(int argc, char **argv)
         if (frames == 599) app_action("TestReviveHide");
         if (frames == 600) app_action("TestReviveShow");   /* the overlay only (no death) */
         if (frames == 618) gfx_shot("shot_revive_in");        /* the box growing (0.3 s) */
-        if (frames == 652) gfx_shot("shot_revive");
+        if (frames == 652) { gfx_shot("shot_revive"); popup_set_scale(2); }
+        if (frames == 653) { gfx_shot("shot_revive2x"); popup_set_scale(1); }
         if (frames == 654) app_action("TestReviveHide");
         if (frames == 660) gfx_shot("shot_game");
         if (frames == 662) app_action("TestShake");        /* the death shake alone */
@@ -726,15 +733,20 @@ int main(int argc, char **argv)
         if (frames == 290 && strcmp(app_backdrop_name(), "Home")) ok = 0;
         if (frames == 690 && strcmp(app_backdrop_name(), "Game")) ok = 0;
         if (frames == 720) app_action("GamePause");
-        if (frames == 760) gfx_shot("shot_pause");
-        /* the pause popup (popup_view, 1x): a real cursor click on its Play
+        if (frames == 760) { gfx_shot("shot_pause"); popup_set_scale(2); }
+        if (frames == 761) gfx_shot("shot_pause2x");
+        /* the pause popup (popup_view, scaled by popup_fit): a real cursor click on its Play
          * button at (35, -40) must resume */
-        if (frames == 762) { cur_x = 35 / RES_SCALE; cur_y = -40 / RES_SCALE; focus_valid = 0; }
+        if (frames == 762) {   /* pause Play button, scaled with the popup (button centre 35, -27) */
+            float pk = popup_fit(114, 94);
+            cur_x = 35 * pk / RES_SCALE; cur_y = -27 * pk / RES_SCALE; focus_valid = 0;
+        }
         if (frames == 768 || frames == 775) {
             char b[48];
             int n = snprintf(b, sizeof b, "ZOOM_CLICK frame %d popup %d\n", frames, app_popup_open());
             sceIoDevctl("emulator:", 2, b, n, 0, 0);
             if (frames == 775 && app_popup_open()) ok = 0;
+            if (frames == 775) popup_set_scale(1);   /* the close click ran in compact x2 */
         }
         if (frames == 785) gfx_shot("shot_resume");   /* the 3-2-1 countdown */
         if (frames == 789) app_action("TestStars3");
@@ -750,9 +762,9 @@ int main(int argc, char **argv)
               sceIoDevctl("emulator:", 2, b, k, 0, 0); }
             gfx_shot(n);
         }
-        if (frames == 960) gfx_shot("shot_win");
+        if (frames == 960) { gfx_shot("shot_win"); popup_set_scale(2); }
         /* ShowNodePrize: dots bar out right, the prize row in from the left */
-        if (frames == 961) app_action("TestNodePrize");
+        if (frames == 961) { gfx_shot("shot_win2x"); popup_set_scale(1); app_action("TestNodePrize"); }
         if (frames == 962) gfx_shot("shot_nodeprize_a");
         if (frames == 964) gfx_shot("shot_nodeprize_b");
         /* the win popup's Next (BtnNextStagePressed): back to the map, the
@@ -813,16 +825,77 @@ int main(int argc, char **argv)
         if (frames == 1298) gfx_shot("shot_powerups");
         if (frames == 1300) app_action("GoArcadeTab");
         if (frames == 1302) app_action("SettingsPopUp");
+        if (frames == 1303) {
+            /* the map and popup scale actions cycle and persist (defaults: map x2, popup x1) */
+            int i, bad = (int)(app_map_size() + 0.5) != 2, badp = popup_get_scale() != 1;
+            static const int maps_after[3] = {3, 1, 2};
+            char b[80];
+            for (i = 0; i < 3; ++i) { app_action("NextMapZoom"); bad |= (int)(app_map_size() + 0.5) != maps_after[i]; }
+            app_action("NextMapZoom");
+            app_action("NextPopupScale");
+            badp |= popup_get_scale() != 2;
+            Stage.MapZoom = 1;
+            popup_set_scale(1);
+            app_load_progress();
+            bad |= (int)(app_map_size() + 0.5) != 3;
+            badp |= popup_get_scale() != 2;
+            app_action("NextMapZoom");
+            app_action("NextMapZoom");
+            app_action("NextPopupScale");
+            snprintf(b, sizeof b, "SCALE zoom=%d popup=%d\n", (int)(app_map_size() + 0.5), popup_get_scale());
+            sceIoDevctl("emulator:", 2, b, strlen(b), 0, 0);
+            if (bad || badp) ok = 0;
+        }
         if (frames == 1330) gfx_shot("shot_settings");
         if (frames == 1331) app_action("TestCredits");   /* swaps the open popup's rows */
         if (frames == 1333) gfx_shot("shot_credits");
         if (frames == 1334) app_action("ClosePopUp");
         if (frames == 1340) app_action("RouletteOpen");
-        if (frames == 1365) gfx_shot("shot_chest");
+        if (frames == 1365) {
+            char b[96];
+            int n = snprintf(b, sizeof b, "CHEST_OPEN free=%d coins=%.0f\n", chest_is_free(), app_coins());
+            sceIoDevctl("emulator:", 2, b, n, 0, 0);
+            if (!chest_is_free()) ok = 0;
+            chest_coins0 = app_coins();
+            gfx_shot("shot_chest");
+        }
         if (frames == 1366) app_action("RouletteSpin");
+        if (frames == 1372) {
+            /* the free chest spin must not cost coins and must save chestfree=0 */
+            char b[128], save[512];
+            int n = snprintf(b, sizeof b, "CHEST_SPIN free=%d coins=%.0f stamp=%lld\n", chest_is_free(), app_coins(), chest_stamp);
+            int ns = host_save_read(save, sizeof save - 1), got;
+            sceIoDevctl("emulator:", 2, b, n, 0, 0);
+            save[ns > 0 ? ns : 0] = 0;
+            got = ns > 0 && strstr(save, "chestfree=0") && strstr(save, "cheststamp=");
+            if (chest_is_free() || app_coins() != chest_coins0 || chest_stamp <= 0 || !got) ok = 0;
+        }
+        if (frames == 1373) {
+            /* the chest state survives a reload; 10 s before the cooldown ends it is
+             * still locked, after the cooldown it becomes free again and saves that */
+            long long stamp = chest_stamp, now = (long long)time(NULL);
+            char b[160];
+            int bad = 0;
+            chest_free = 1; chest_stamp = 0;
+            if (!app_load_progress() || chest_is_free() || chest_stamp != stamp) bad |= 1;
+            chest_stamp = now - (TM_CHEST_WAIT - 10);
+            save_progress();
+            chest_free = 1; chest_stamp = 0;
+            if (!app_load_progress() || chest_is_free() || chest_stamp != now - (TM_CHEST_WAIT - 10)) bad |= 2;
+            chest_stamp = now - TM_CHEST_WAIT - 5;
+            save_progress();
+            chest_free = 1; chest_stamp = 0;
+            if (!app_load_progress() || !chest_is_free()) bad |= 4;
+            /* leave the cooldown from the spin in place for the rest of the walk */
+            chest_free = 0; chest_stamp = stamp; save_progress();
+            snprintf(b, sizeof b, "CHEST_PERSIST bad=%d free=%d\n", bad, chest_is_free());
+            sceIoDevctl("emulator:", 2, b, strlen(b), 0, 0);
+            if (bad) ok = 0;
+        }
         if (frames == 1410) gfx_shot("shot_roulette");
         if (frames == 1740) gfx_shot("shot_roulette2");
-        if (frames == 1940) gfx_shot("shot_reward");
+        if (frames == 1940) { gfx_shot("shot_reward"); popup_set_scale(2); }
+        if (frames == 1941) { gfx_shot("shot_reward2x"); popup_set_scale(1); }
         if (frames == 1945) app_action("RouletteClose");   /* on the prize panel: claims it */
         /* the chest again: no free one now, OPEN @200; with too few coins
          * PopupNoCoins comes up (shot_nocoins), O closes it, then the chest */
@@ -844,6 +917,8 @@ int main(int argc, char **argv)
             tm_progress *mp = arcade_mode_progress();
             if (!tm_mission_ready(mp, 0)) mp->mission_progress[0] = tm_mission_goal_of(mp, 0);
         }
+        if (frames == 2093) popup_set_scale(2);
+        if (frames == 2094) { gfx_shot("shot_missions2x"); popup_set_scale(1); }
         if (frames == 2095) {
             tm_progress *mp = arcade_mode_progress();
             int r = 0, k;
@@ -877,8 +952,9 @@ int main(int argc, char **argv)
             int n = snprintf(b, sizeof b, "NEWLEVEL popup=%d\n", app_popup_open());
             sceIoDevctl("emulator:", 2, (void *)b, n, 0, 0);
             gfx_shot("shot_newlevel");
-            app_action("NewLevelClose");
+            popup_set_scale(2);
         }
+        if (frames == 2346) { gfx_shot("shot_newlevel2x"); popup_set_scale(1); app_action("NewLevelClose"); }
         /* NAV1: a level reached while the arcade starts: the count runs out
          * under the transition, so PopupNewLevel must wait for Home, not
          * block the arcade's input (checked at AF(2060)) */
@@ -944,10 +1020,12 @@ int main(int argc, char **argv)
                 sceIoDevctl("emulator:", 2, (void *)b, strlen(b), 0, 0);
                 if (bad) ok = 0;
                 /* the Reset keeps the defaults: 60 fps, music, effects */
-                snprintf(b, sizeof b, "RESET_SETTINGS fps60=%d music=%d effects=%d\n", app_setting("60 fps"),
-                         app_setting("music"), app_setting("effects"));
+                snprintf(b, sizeof b, "RESET_SETTINGS fps60=%d music=%d effects=%d zoom=%d popup=%d\n",
+                         app_setting("60 fps"), app_setting("music"), app_setting("effects"),
+                         (int)(app_map_size() + 0.5), popup_get_scale());
                 sceIoDevctl("emulator:", 2, (void *)b, strlen(b), 0, 0);
-                if (!app_setting("60 fps") || !app_setting("effects")) ok = 0;
+                if (!app_setting("60 fps") || !app_setting("effects") || (int)(app_map_size() + 0.5) != 2
+                    || popup_get_scale() != 1) ok = 0;
 #ifdef TOTM_USAGE
                 { extern void res_usage_dump(void); res_usage_dump(); }
 #endif

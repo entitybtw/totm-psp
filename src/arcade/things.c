@@ -454,7 +454,7 @@ void tm_snake_lines_here(tm_game *g) {
 }
 
 /* ------------------------------------------------------------------ light balls (LightBallController, Android
- * 1.15.1 IL2CPP): ActivateWithFirstCheckPoint (its trigger gone) plays startAudio (Stone_start) and starts the path
+ * 1.15.1): ActivateWithFirstCheckPoint (its trigger gone) plays startAudio (Stone_start) and starts the path
  * at the trigger; 0.3 s later (OnUpdate) _spritesActive lightning_1..3 loop at 10 fps and the speed is half of 1
  * unit a second, +1 a second each second (OnFixedUpdate). */
 void tm_wake_ball(tm_game *g, int x, int y) {

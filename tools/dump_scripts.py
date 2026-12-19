@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""read the reference project.json scripts into readable pseudocode."""
+"""Print the reference project.json scripts as readable pseudocode."""
 import json
 import sys
 import zipfile

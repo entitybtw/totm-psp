@@ -24,8 +24,8 @@ void su_queue(int stage) { su_stage = stage; su_t0 = -1; }
 void su_reset(void) { su_stage = 0; su_t0 = -1; }
 int su_pending(void) { return su_stage; }
 
-/* ScrollLevelsController.AnimateLastStage (WebGL reference <AnimateLastStage>d__25,
- * research notes), played when the map opens after a win unlocked a
+/* ScrollLevelsController.AnimateLastStage (WebGL reference), played when the
+ * map opens after a win unlocked a
  * stage: the won stage's stars set one by one (0.06 s each, 0..stars), the
  * border ScaleTo 0.5 (0.2 s easeIn), the content MoveTo the new stage (0.3 s
  * easeOut), then ShowUnlockAnimation + the Stage_unlock clip, 0.3 s later
@@ -72,7 +72,7 @@ void su_update(void)
 int su_active(void) { return su_stage && su_t0 >= 0; }
 
 /* ------------------------------------------------------------ the story map
- * WebGL ScrollLevels (research/webgl-story-map-tree.txt; reference
+ * WebGL ScrollLevels (research/webgl-story-map-tree.txt;
  * ScrollLevelsController.Initialize / ContentOffsetWithStagePosition,
  * ButtonArcadeLevelController.set_disabled / set_starsCount /
  * ShowUnlockAnimation / OnPointerDown). Stage i (0-based) sits at content x

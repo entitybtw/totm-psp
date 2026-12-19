@@ -93,31 +93,46 @@ def extract_font(env, scale=FONT_SCALE):
         uy_top = th - int(round(u.y * th))
         # 64px glyph -> scale it down; find the ink box so glyphs sit tight
         g = tex.crop((ux, max(0, uy_top), ux + uw, max(0, uy_top) + uh))
-        g = g.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        gw = max(1, (uw + scale // 2) // scale)
-        gh = max(1, (uh + scale // 2) // scale)
-        small = g.resize((gw, gh), Image.LANCZOS)
-        # threshold: the source is pure 0/255, resampling blurs it
-        small = small.point(lambda v: 255 if v > 110 else 0)
-        box = small.getbbox()
+        # stored upside down; "flipped" glyphs are turned a quarter clockwise
+        g = g.transpose(Image.Transpose.ROTATE_90 if r.flipped else Image.Transpose.FLIP_TOP_BOTTOM)
         adv = max(1, int(round((r.advance or r.width) / scale)))
-
+        if r.flipped:
+            # The quarter-turned rect can put a glyph off the 8-texel grid;
+            # crop to its ink box first, then average whole font pixels.
+            box = g.point(lambda v: 255 if v >= 128 else 0).getbbox()
+            if box is None:
+                glyphs.append((r.index, 0, 0, 0, 0, 0, 0, adv))
+                continue
+            gw = max(1, round((box[2] - box[0]) / scale))
+            gh = max(1, round((box[3] - box[1]) / scale))
+            small = g.crop(box).resize((gw, gh), Image.BOX)
+            small = small.point(lambda v: 255 if v >= 110 else 0)
+            ox = int(round(((r.vert.x or 0) + box[0]) / scale))
+            top_above_base = int(round(((r.vert.y or 0) - box[1]) / scale))
+        else:
+            gw = max(1, (uw + scale // 2) // scale)
+            gh = max(1, (uh + scale // 2) // scale)
+            small = g.resize((gw, gh), Image.LANCZOS)
+            # threshold: the source is pure 0/255, resampling blurs it
+            small = small.point(lambda v: 255 if v > 110 else 0)
+            ox = int(round((r.vert.x or 0) / scale))
+            top_above_base = int(round((r.vert.y or 0) / scale))
+        box = small.getbbox()
         if box is None:                       # a blank glyph (space)
             glyphs.append((r.index, 0, 0, 0, 0, 0, 0, adv))
             continue
         bx0, by0, bx1, by1 = box
         gw, gh = bx1 - bx0, by1 - by0
-        # `vert.y` is the glyph top above the baseline (Unity units = texels)
-        top_above_base = int(round((r.vert.y or 0) / scale))
+        small = small.crop(box)
+        ox += bx0
         oy = max(0, min(255, top_above_base - by0))
         sl = alloc(gw, gh)
         if sl is None:
             continue
         # white ink + alpha: GU_TFX_MODULATE then tints it with the vertex colour
         white = Image.new("RGBA", (gw, gh), (255, 255, 255, 255))
-        white.putalpha(small.crop(box))
+        white.putalpha(small)
         atlas.alpha_composite(white, sl)
-        ox = int(round((r.vert.x or 0) / scale)) + bx0
         glyphs.append((r.index, sl[0], sl[1], gw, gh, ox, oy, adv))
 
     if not glyphs:

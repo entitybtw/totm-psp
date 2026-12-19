@@ -538,7 +538,8 @@ static float text_scale_k(uint32_t cp, int scale)
     return cp >= 0x1100u && scale >= 2 ? 0.5f : 1.0f;
 }
 
-void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale)
+void gfx_text_zoom(float x, float y, const char *utf8, uint32_t color, int scale,
+                   float zoom, float cx, float cy)
 {
     const char *s = utf8;
 
@@ -574,6 +575,15 @@ void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale)
                 float gy = y + (float)(font_ascent * scale) - (float)g->oy * sx;
                 float gw = (float)g->w * sx;
                 float gh = (float)g->h * sx;
+                if (zoom != 1.0f) {
+                    float x0 = floorf(240.0f + (gx - cx) * zoom + 0.5f);
+                    float y0 = floorf(136.0f + (gy - cy) * zoom + 0.5f);
+                    float x1 = floorf(240.0f + (gx + gw - cx) * zoom + 0.5f);
+                    float y1 = floorf(136.0f + (gy + gh - cy) * zoom + 0.5f);
+                    if (x1 <= x0) x1 = x0 + 1;
+                    if (y1 <= y0) y1 = y0 + 1;
+                    gx = x0; gy = y0; gw = x1 - x0; gh = y1 - y0;
+                }
                 v[0].u = (float)g->x;             v[0].v = (float)g->y;
                 v[1].u = (float)(g->x + g->w);     v[1].v = (float)g->y;
                 v[2].u = (float)g->x;             v[2].v = (float)(g->y + g->h);
@@ -591,6 +601,11 @@ void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale)
         }
         x += (float)g->adv * sx;
     }
+}
+
+void gfx_text(float x, float y, const char *utf8, uint32_t color, int scale)
+{
+    gfx_text_zoom(x, y, utf8, color, scale, 1.0f, 240.0f, 136.0f);
 }
 
 int gfx_text_width(const char *utf8, int scale)

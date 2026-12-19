@@ -229,37 +229,48 @@ int color_begin(int level, int stage, uint32_t coins, uint32_t seed)
     return 1;
 }
 
-/* The stage is always drawn at the 24 px cell (map size 2): the largest whole multiple of
- * the art's 12 px cell that fits a 13-column stage across the 480 px screen, and pixel-exact
- * (nearest sampling at whole texels; 18 px would draw the art's texels 1.5 px). Horizontally
- * the whole stage is centred. Vertically the stage is centred in the viewport left under the
- * HUD (screen rows top .. bottom) when it fits; a taller stage scrolls with the player,
- * clamped so the view never leaves the stage. tm_step's Lerp after the player is undone: the
- * camera is computed from the player's position, snapped to whole pixels by arcade_view. */
-static int view_top = 32, view_bottom = 272;
+/* The camera: only pixel-perfect integer map sizes are used: 2 (24 px cell) or 3 (36 px
+ * cell); fractional sizes would make art texels uneven. A stage larger than the viewport
+ * follows the player, clamped so no stage edge comes in (the stage spans
+ * [-TT/2, (w-1)*TT + TT/2] on both axes); a stage that fits is centred. tm_step's Lerp after
+ * the player is undone: the camera is set here. */
+static int view_top = 0, view_bottom = 272;
 static int view_cell = 24;
 static double view_size = 2;
+static int level_scale = 2;   /* 2 or 3: 24 or 36 px a cell */
+
+void color_set_scale(int scale)
+{
+    level_scale = scale == 3 ? 3 : 2;
+}
+
+int color_get_scale(void) { return level_scale; }
+
+static int64_t clamp64(int64_t v, int64_t lo, int64_t hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
 static void camera_on_player(void)
 {
-    int cell = 24;
-    int view_h = view_bottom - view_top;
-    int32_t shift, center;
-    if (g.w * cell > 480) cell = 12;   /* outside the package's 13 columns: keep the old fit fallback */
-    view_cell = cell;
-    view_size = cell / 12.0;
-    g.cam_x = g.cam_target_x = (int32_t)((g.w - 1) * (TT / 2));
-    /* the screen's centre is row 136: the viewport's centre is (top + bottom) / 2 */
-    shift = (int32_t)((int64_t)(((view_top + view_bottom) / 2 - 136)) * TT / cell);
-    center = (int32_t)((g.h - 1) * (TT / 2) + shift);
-    if (g.h * cell <= view_h) {
-        g.cam_y = center;
+    int map = level_scale, view_h = view_bottom - view_top, vc = (view_top + view_bottom) / 2;
+    view_cell = map * 12;
+    view_size = map;
+    /* the stage spans [-TT/2, (w-1)*TT + TT/2] on both axes */
+    if ((int64_t)g.w * view_cell <= 480) {
+        g.cam_x = g.cam_target_x = (int32_t)((int64_t)(g.w - 1) * (TT / 2));
     } else {
-        /* the stage's centre can move this far up or down with the viewport still full of stage */
-        int32_t half = (int32_t)((int64_t)(g.h * cell - view_h) * TT / (2 * cell));
-        int32_t y = g.y + shift;
-        if (y < center - half) y = center - half;
-        else if (y > center + half) y = center + half;
-        g.cam_y = y;
+        int64_t half_w = (int64_t)240 * TT / view_cell;
+        g.cam_x = g.cam_target_x = (int32_t)clamp64(g.x, -TT / 2 + half_w,
+                                                    (int64_t)(g.w - 1) * TT + TT / 2 - half_w);
+    }
+    if ((int64_t)g.h * view_cell <= view_h) {
+        g.cam_y = (int32_t)((int64_t)(g.h - 1) * (TT / 2) + (int64_t)(vc - 136) * TT / view_cell);
+    } else {
+        int64_t shift = (int64_t)(vc - 136) * TT / view_cell;
+        g.cam_y = (int32_t)clamp64((int64_t)g.y + shift,
+                                   -TT / 2 + (int64_t)(view_bottom - 136) * TT / view_cell,
+                                   (int64_t)(g.h - 1) * TT + TT / 2 - (int64_t)(136 - view_top) * TT / view_cell);
     }
 }
 

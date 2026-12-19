@@ -1,12 +1,11 @@
 # Color UI — screens, layout and animation timings
 
 Sources: the user's Color XAPK 1.10.57 (`com.playgendary.tombpaint`): scene
-canvases dumped with `tools/color_ui_dump.py` (RectTransforms and serialized
-MonoBehaviour fields through the IL2CPP metadata), controller timings read
-statically from the arm64 `libil2cpp.so`. The WebGL build was a layout
-reference only. method entries were not recorded when this was read; the
-values below are the ones `src/color/hud.c` and `src/color/main.c` use, with
-the controller each comes from. Nothing here was checked on hardware.
+canvases from `tools/color_ui_dump.py` (RectTransforms and serialized
+MonoBehaviour fields), and the layout and timing notes recorded for the port.
+The WebGL build was a layout reference only. The values below are the ones
+`src/color/hud.c` and `src/color/main.c` use, with the controller each comes
+from. Nothing here was checked on hardware.
 
 Reference canvas: 160 x 284 units, portrait. The PSP screen is landscape, so
 the canvas's columns are placed left and right of the stage, anchors and
@@ -21,7 +20,7 @@ sizes copied 1:1 at about 0.96 px a unit (`src/color/hud.c`).
   TotM's SplashScreen has a third element Color lacks: LogoShelzy (anchor
   bottom centre, top 420 units up, 300 x 196, a gradient `Shelzy` sprite).
   The Color 1.10.57 XAPK has no Shelzy sprite, texture or string at all
-  (checked 2026-12-11: every split, bundle and global-metadata).
+  (checked 2026-12-11: every split and bundle).
 - FadeOutAndStartGame: alpha -0.03 a step over 0.3 s.
 - The port holds the splash 1.5 s (`HUD_SPLASH_HOLD`) in place of the scene
   load. Nothing answers input while it shows.
@@ -51,28 +50,43 @@ sizes copied 1:1 at about 0.96 px a unit (`src/color/hud.c`).
 
 ## Port layout (scaling)
 
-The reference canvas is portrait, so the port uses the landscape screen:
-the level label keeps the package's size 16 at row 10, the three dots are
-drawn at x1 (12 px) at row 24 with 15 px spacing, and the HUD strip ends at
-row 32 (`HUD_LABEL_Y`, `HUD_DOTS_Y`, `HUD_BOTTOM` in `src/color/hud.h`).
-The stage viewport is rows 32..272 (240 px). Stages draw at the 24 px cell
-(map size 2, pixel-exact); up to 10 rows fit whole and are centred, taller
-stages follow the player vertically between the stage edges. The HUD mask
-covers only the top strip.
+The reference canvas is portrait, so the port uses the landscape screen at
+twice the canvas size: the size-16 level label is centred at row 16, the
+three dots are drawn at 2x (24 px) at row 44 with 30 px spacing, and the
+HUD ends at row 60 (`HUD_LABEL_Y`, `HUD_DOTS_Y`, `HUD_BOTTOM` in
+`src/color/hud.h`). The stage viewport is rows 60..272 (212 px). The level
+scale setting offers x2 (default, 24 px cell) and x3 (36 px cell); pixel
+sizes are always integer. A stage larger than the viewport follows the
+player with the camera clamped to the stage edges, and a stage that fits is
+centred. The HUD mask covers the strip above the viewport.
 
 ## Localization and popups
 
 The port's own UI text (labels, prompts, congrats, settings/credits/load/save
 popups) comes from `color_strings.json` through `src/common/lang.c`; the
 package's English `CUI3` labels and congrats remain fallbacks, and the logo
-"COLOR" is not translated. The settings popup is 228 x 152: load / save /
-reset are 64-wide buttons centred at dx -70/0/70 (fits German
-`ZURÜCKSETZEN`), then music / sound / fps, credits (90 wide) and language
-(140 wide, showing `lang_name`). Text popups are 220 wide (inner 206 px;
-fits the longest translations) with heights unchanged (credits 108, load 84,
-saved 46). CJK glyphs are half-scaled at size 16 in `gfx_text`, as in TotM.
-The language button cycles the available languages and writes the choice
-with the other settings.
+"COLOR" is not translated. The settings popup is the compact
+124 x 129 box: load / save / reset are on the first row (each at least the
+original 34 px wide, 4 apart, widened to fit its label), then music / sound
+/ fps, map scale + popup size, and credits + language share the last row
+(each at least 54 px, 2 apart, widened to fit the translated label / `lang_name`). The
+popup grows only when those rows need it. Credits, load and save popups keep
+the original 190 px width and grow only for a translated line that needs more;
+heights stay credits 108, load 84, saved 46. CJK glyphs are half-scaled at
+size 16 in `gfx_text`, as in TotM. The language button cycles the available
+languages and writes the choice with the other settings.
+
+Popups are pixel-exact and have a Settings size switch: **x1** is the
+original release layout (the default), **x2** is integer 2x scaling with a
+compact reflow for the 480 x 272 screen. At x2 the settings, credits, load and
+save boxes keep their original layouts doubled (settings 124 x 129 -> 248 x
+258 in English, up to 342 x 258 for wider labels; credits 190 x 108 -> 380 x
+216; load up to 202 x 84 -> 404 x 168; saved up to 193 x 46 -> 386 x 92); the
+full-height revive workspace reflows from a
+132 x 146-unit time bar around a vertical column to a compact 304 x 184 pixel
+time bar with the wallet above, 2x man/header/button inside, and Close below.
+Drawing, text and hit zones share the integer zoom transform. The choice is
+saved as `popupscale` (`1` or `2`, default `1`).
 
 ## BlinkController (TAP TO NEXT, SWIPE TO PLAY)
 

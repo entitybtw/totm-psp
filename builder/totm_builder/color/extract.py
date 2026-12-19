@@ -31,14 +31,12 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import re
 import struct
 
-import totm_builder
-
 from .. import assets
 from .. import audio
+from .. import data_path
 from ..totm import economy
 from ..totm import lang_art
 
@@ -46,7 +44,7 @@ N_PALETTES = 13
 # the package's ten UI languages, in TotM 1.15.1's settings order; uk is the
 # project's own fan translation (color_strings.json), added only when asked
 LANGS = ['en', 'de', 'es', 'fr', 'it', 'pt', 'ru', 'ja', 'ko', 'zh-CHT']
-COLOR_STRINGS = os.path.join(os.path.dirname(os.path.abspath(totm_builder.__file__)), 'color_strings.json')
+COLOR_STRINGS = data_path('color_strings.json')
 # the ad / purchase / subscription art the game's UI uses (ReviveCanvas
 # btnContinueVideo, GameCanvas btnSkipLevel and btnShop, ShopCanvas,
 # OfferCanvas, the subscription popups, CanvasAdsController); never packed
@@ -380,9 +378,7 @@ def _sounds(fsb: dict, masks, log) -> dict:
             out[SFX_MUSIC[name]] = audio.to_ogg(data)
             continue
         pcm = audio.to_s16(data)
-        while len(pcm) >= 2 and pcm[-2:] == b'\0\0':
-            pcm = pcm[:-2]
-        clips.append((name, pcm))
+        clips.append((name, audio.trim_silence(pcm)))
     lacking = sorted(set(SFX_MUSIC) - set(fsb))
     if lacking:
         raise ValueError('music missing: ' + ', '.join(lacking))

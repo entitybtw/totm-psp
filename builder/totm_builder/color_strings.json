@@ -40,7 +40,9 @@
         "color.load.line1": "PROGRESS MADE SINCE THE LAST SAVE",
         "color.load.line2": "WILL BE LOST.",
         "color.load.cancel": "CANCEL",
-        "color.load.load": "LOAD"
+        "color.load.load": "LOAD",
+        "color.label.map": "MAP {0}",
+        "color.label.popup": "POPUP {0}"
       }
     },
     "de": {
@@ -82,7 +84,9 @@
         "color.load.line1": "FORTSCHRITT SEIT DEM LETZTEN SPEICHERN",
         "color.load.line2": "GEHT VERLOREN.",
         "color.load.cancel": "ABBRECHEN",
-        "color.load.load": "LADEN"
+        "color.load.load": "LADEN",
+        "color.label.map": "KARTE {0}",
+        "color.label.popup": "POPUP {0}"
       }
     },
     "es": {
@@ -124,7 +128,9 @@
         "color.load.line1": "PROGRESO DESDE EL ÚLTIMO GUARDADO",
         "color.load.line2": "SE PERDERÁ.",
         "color.load.cancel": "CANCELAR",
-        "color.load.load": "CARGAR"
+        "color.load.load": "CARGAR",
+        "color.label.map": "MAPA {0}",
+        "color.label.popup": "POPUP {0}"
       }
     },
     "fr": {
@@ -166,7 +172,9 @@
         "color.load.line1": "PROGRESSION DEPUIS LA DERNIÈRE SAUVEGARDE",
         "color.load.line2": "SERA PERDUE.",
         "color.load.cancel": "ANNULER",
-        "color.load.load": "CHARGER"
+        "color.load.load": "CHARGER",
+        "color.label.map": "CARTE {0}",
+        "color.label.popup": "POPUP {0}"
       }
     },
     "it": {
@@ -208,7 +216,9 @@
         "color.load.line1": "PROGRESSI DOPO L'ULTIMO SALVATAGGIO",
         "color.load.line2": "ANDRANNO PERSI.",
         "color.load.cancel": "ANNULLA",
-        "color.load.load": "CARICA"
+        "color.load.load": "CARICA",
+        "color.label.map": "MAPPA {0}",
+        "color.label.popup": "POPUP {0}"
       }
     },
     "pt": {
@@ -250,7 +260,9 @@
         "color.load.line1": "PROGRESSO DESDE O ÚLTIMO SALVAMENTO",
         "color.load.line2": "SERÁ PERDIDO.",
         "color.load.cancel": "CANCELAR",
-        "color.load.load": "CARREGAR"
+        "color.load.load": "CARREGAR",
+        "color.label.map": "MAPA {0}",
+        "color.label.popup": "POPUP {0}"
       }
     },
     "ru": {
@@ -292,7 +304,9 @@
         "color.load.line1": "ПРОГРЕСС ПОСЛЕ ПОСЛЕДНЕГО СОХРАНЕНИЯ",
         "color.load.line2": "БУДЕТ ПОТЕРЯН.",
         "color.load.cancel": "ОТМЕНА",
-        "color.load.load": "ЗАГРУЗИТЬ"
+        "color.load.load": "ЗАГРУЗИТЬ",
+        "color.label.map": "КАРТА {0}",
+        "color.label.popup": "ПОПАП {0}"
       }
     },
     "ja": {
@@ -334,7 +348,9 @@
         "color.load.line1": "さいごのセーブからのデータ",
         "color.load.line2": "なくなります。",
         "color.load.cancel": "キャンセル",
-        "color.load.load": "ロード"
+        "color.load.load": "ロード",
+        "color.label.map": "マップ {0}",
+        "color.label.popup": "ポップ {0}"
       }
     },
     "ko": {
@@ -376,7 +392,9 @@
         "color.load.line1": "최근 저장 이후의 진행",
         "color.load.line2": "사라집니다.",
         "color.load.cancel": "취소",
-        "color.load.load": "불러오기"
+        "color.load.load": "불러오기",
+        "color.label.map": "맵 {0}",
+        "color.label.popup": "팝업 {0}"
       }
     },
     "zh-CHT": {
@@ -418,7 +436,9 @@
         "color.load.line1": "上次储后的新成果",
         "color.load.line2": "将会消失。",
         "color.load.cancel": "取消",
-        "color.load.load": "恢复"
+        "color.load.load": "恢复",
+        "color.label.map": "地图 {0}",
+        "color.label.popup": "POPUP {0}"
       }
     },
     "uk": {
@@ -460,7 +480,9 @@
         "color.load.line1": "ПРОГРЕС ПІСЛЯ ОСТАННЬОГО ЗБЕРЕЖЕННЯ",
         "color.load.line2": "БУДЕ ВТРАЧЕНО.",
         "color.load.cancel": "СКАСУВАТИ",
-        "color.load.load": "ЗАВАНТАЖИТИ"
+        "color.load.load": "ЗАВАНТАЖИТИ",
+        "color.label.map": "КАРТА {0}",
+        "color.label.popup": "ПОПАП {0}"
       }
     }
   }

@@ -1,5 +1,5 @@
 /* Arcade section data for the NumPlay arcade port, loaded at run time from the
- * Android game's own "sections" TextAsset (builder/totm_builder/totm_extract.py --sections ->
+ * Android game's own "sections" TextAsset (builder/totm_builder/totm/extract.py --sections ->
  * build/TombOfTheMask/sections.bin). Replaces NumPlay's generated data.c: the
  * blob is identical to the one NumPlay packs, so section indices match. */
 #ifndef TM_DATA_H

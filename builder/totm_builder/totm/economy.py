@@ -10,17 +10,17 @@ data and loading it at start-up (host tests); anything else: the packed
 it).  Extraction needs UnityPy for the serialized settings.
 
 Sources, all read from the APK (no hand tables):
-* DataManager getters in libil2cpp.so (il2cpp/consts.py): constants
-  (`mov w0, #n; ret`), arrays built by RuntimeHelpers.InitializeArray, the
-  level XP table (DataManager..ctor) and the powerup upgrade costs
-  (DataManager.InitializeData);
+* DataManager constants in the package's native library (il2cpp/consts.py):
+  constants (`mov w0, #n; ret`), arrays built by
+  RuntimeHelpers.InitializeArray, the level XP table (DataManager..ctor) and
+  the powerup upgrade costs (DataManager.InitializeData);
 * GameSettings._masksDataList (every MaskData: id, name, type, unlock
   level/cost, features) and MissionsSettings._missionsDataList (targets,
   rewards) from data.unity3d (il2cpp/serial.py);
 * MaskFeatureType names from the metadata (il2cpp/enums.py).
 
-Every value is written with the method or object it came from.  A getter
-whose code is not a plain constant is recorded as such (`choice` = a
+Every value is written with the entry or object it came from.  A getter
+that is not a plain constant is recorded as such (`choice` = a
 conditional between two constants; `uncertain` = the value on the
 fall-through path after a conditional branch, not proven, not packed)
 instead of being guessed.  Extraction fails if an expected getter is missing

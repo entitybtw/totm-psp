@@ -78,7 +78,7 @@ uint32_t tm_mission_shown(const tm_progress *p, int slot) {
   return v > goal ? goal : v;
 }
 
-/* IncrementMissionProgress (libil2cpp 0xbfe154): a matchValue mission (kind 2) counts only an amount equal to its
+/* IncrementMissionProgress (1.15.1 package notes): a matchValue mission (kind 2) counts only an amount equal to its
  * target - "complete stage 5" takes stage 5 itself, not a later stage number - so its progress is 0 or the target */
 void tm_mission_add(tm_progress *p, int type, uint32_t amount) {
   for (int i = 0; i < 3; i++) {

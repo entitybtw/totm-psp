@@ -1,5 +1,5 @@
 /* The original game's UI strings in every language its APK ships, and the
- * glyphs to draw them (builder/totm_builder/lang_art.py -> the "tables" data entry). Index 0 is English,
+ * glyphs to draw them (builder/totm_builder/totm/lang_art.py -> the "tables" data entry). Index 0 is English,
  * the fallback for any string a language lacks or a font cannot draw. */
 #ifndef TOTM_LANG_H
 #define TOTM_LANG_H
@@ -18,9 +18,9 @@ const char *tr_or(const char *key, const char *english);
 const char *tr_line(char *out, int n, const char *key, const char *english, int i);
 /* tr(key) with "{0}" replaced by a0 (or the number v) into out */
 const char *tr_str(char *out, int n, const char *key, const char *a0);
+/* tr_or(key, english) with "{0}" replaced by a0 into out */
+const char *tr_str_or(char *out, int n, const char *key, const char *english, const char *a0);
 const char *tr_int(char *out, int n, const char *key, long v);
-/* the translation of the key under prefix whose English text is english
- * (case ignored), e.g. ("str.char.name.", "KITTY"); NULL if none */
 /* a language's name in itself (the Settings button) */
 const char *lang_name(int lang);
 

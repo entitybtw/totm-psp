@@ -1,4 +1,4 @@
-# LevelTileType (Android TOM 1.15.1 global-metadata.dat)
+# LevelTileType (Android TOM 1.15.1 metadata)
 
 Read from the field default values of enum `LevelTileType` (metadata v27; the
 low byte of each stored value is the enum value; parser: see next.md session
@@ -15,7 +15,7 @@ Trigger1..6, Powerup*, RotationCW/CCW, TimerWall, Player.
 102 and 23..27/35/47 were checked against stage data.)
 
 Classes: WallSwitcherController, WallSwitchController,
-LevelLoader.AddWallsSwitchers - behaviour not recorded (ARM64 lib needed).
+LevelLoader.AddWallsSwitchers - behaviour not recorded (native library needed).
 
 Stage data (test/totm_stage_tiles_test.c over 550 Android stages): tiles
 25/26/27 from stage 351 on (111/1133/1683 cells); 59 and 71 once on stage 530

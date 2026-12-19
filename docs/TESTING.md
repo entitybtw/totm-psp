@@ -51,7 +51,7 @@ prove anything about rendering, timing or memory on a PSP.
 
 | Target | What it does |
 |---|---|
-| `test-psp` | Builds the engine with `TOTM_BOOT_TEST` and boots it with `build/test/TOTM.DAT` next to the ELF. A scripted walk goes through the screens (menus, story, arcade, pause, shop, popups), prints probe lines and screenshots, and must end with `TOTM_BOOT_PASS` and no `TIMEOUT`. Log: `build/test/boot-test.log`. |
+| `test-psp` | Builds the engine with `TOTM_BOOT_TEST` and boots it with `build/test/TOTM.DAT` next to the ELF. A scripted walk goes through the screens (menus, story, arcade, pause, shop, popups, the map scale and popup size actions, x1 and compact x2 popup screenshots with a real click on the x2 pause button, the free-chest save/load/cooldown probes), prints probe lines and screenshots, and must end with `TOTM_BOOT_PASS` and no `TIMEOUT`. Log: `build/test/boot-test.log`. |
 | `test-lang TEST_LANG=ru` | The same walk with the UI in another language (`ru`, `ja`, `ko`, ...). |
 | `test-eboot` | The engine EBOOT with the data in `DATA.PSAR`, booted the way the PSP loads it; fails on "game data is missing". |
 
@@ -67,7 +67,10 @@ on the device.
 ## Color
 
 `make color-data COLOR_APK=<xapk>`, then `test-color` (host, every stage
-loads and plays under ASan), `test-psp-color` (`COLOR_BOOT_PASS`),
+loads and plays under ASan, including the x2/x3 cameras and clamps),
+`test-psp-color` (`COLOR_BOOT_PASS`; also checks the x1/x2 popup hit
+zones, the x2 compact revive/settings/load screenshots and the scale
+save-token round-trip),
 `test-psp-color-lang TEST_LANG=ja` (boots with the UI forced to a language
 and checks the logged `COLOR_LANG <code>`) and `test-eboot-color`. The fan
 translation needs `make color-data-fan COLOR_APK=<xapk>` and

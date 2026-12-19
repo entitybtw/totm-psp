@@ -1,16 +1,19 @@
 # The original's chest wheel (PopupRoulette)
 
-Source: the Android APK (`com.playgendary.tom_1.15.1-118`, Unity 2020.3.26f1,
-IL2CPP, no type trees). MonoBehaviours were recorded by hand from their raw
-data (Image: material, colour, raycast, padding, maskable, cull event, sprite,
-type). `builder/totm_builder/totm/roulette_art.py` builds the art; `src/totm/app.c` (section
-"the roulette") draws and runs it.
+Source: the Android APK (`com.playgendary.tom_1.15.1-118`, Unity 2020.3.26f1).
+Layout and strings come from the `PopupRoulette` prefab and the package's text
+data; `builder/totm_builder/totm/roulette_art.py` builds the art;
+`src/totm/app_roulette.c` draws and runs it.
 
 ## Canvas
 
 `CanvasScaler`: scale with screen size, reference 160 x 284, match height.
 All art is one texel per canvas unit (Fortune_piece: 8). The PSP draws the
-popup at one pixel per unit (284 units ~ 272 rows), centred.
+popup in canvas units at the chosen integer size: x1 (original release layout,
+the default) or compact x2 (pixel-exact 2x layouts fitting the 480 x 272
+screen: chest 160 x 132 logical units doubled with the buttons in one row,
+wheel radius 56 logical units with the arrow above at y 56, reward banner
+114 x 92 logical units doubled) and centres it.
 
 ## Prefab (positions in units, y up, from the popup's centre)
 
@@ -55,7 +58,7 @@ quarter; '@' coin, '^' shield, '#' skipit, '|' a 1 px space.
 - Spin: NumPlay's SpinWheel/FixedUpdate port (arcade/progress.c).
 - Wheel contents: NumPlay's RouletteContent order (25, 200, 25, box, 25,
   250, 25, shield) - the APK's own table was not recorded.
-- Box: APK weights (il2cpp-economy.md): masks still locked / coins 25 x
+- Box: APK weights (economy-notes.md): masks still locked / coins 25 x
   8..12 (7) / shield (4); energy (2) and skipit (1) are online features with
   no PSP counterpart and are left out.
 - Sounds: the controller names Wheel_start, Wheel_stop, Wheel (pip), Unlock
@@ -72,14 +75,18 @@ quarter; '@' coin, '^' shield, '#' skipit, '|' a 1 px space.
   decode fails (FORMAT) and no FSB5 decoder is installed, so the PSP uses
   reference sounds (Teleporter, DotPick per peg, StarPick, Star3, Buy).
 
-## WebGL build (build/webgl-ref, WebGL, 2026-11-29)
+## WebGL build (build/webgl-ref, 2026-11-29)
 
-index = table index, `elem` segment maps it to the referencetion):
+From the WebGL reference's table and state values recorded during research:
 - PopupRoulette RectTransforms are the same as the APK prefab above.
 - `DataManager`: spinMax 1, spinCost 200, spinCooldown 14400 s. get_freeSpins:
   freeSpins <= 0 and now - freeSpinTimestamp >= 14400 -> freeSpins =
   clamp(freeSpins + el / 14400, 0, 1), timestamp += whole cooldowns;
-  set_freeSpins(0) from 1 stamps now. Real time (unix timestamp).
+  set_freeSpins(0) from 1 stamps now. Real time (unix timestamp). The PSP
+  keeps `chestfree`/`cheststamp` in its progress save (older `chestwait` saves
+  are converted), writes the save when the free chest is used and when the
+  cooldown ends, and wraps the countdown text in the narrow chest box for the
+  longer translations.
 - `RouletteContent(epic=false)`: (Coins 1)(Coins 8)(Coins 1)(Prize box)
   (Coins 1)(Coins 10)(Coins 1)(Shield 1), coins x rouletteMoneyBaseValue 25
   = NumPlay's order (now verified). Epic: Coins 150, Skipit 3, Energy 5,

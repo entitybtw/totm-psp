@@ -13,7 +13,7 @@
 #define COLOR_REVIVE_TIMEOUT 5.0   /* DataManager.get_reviveTimeout: a constant, seconds */
 #define COLOR_REVIVES 255      /* no limit in 1.10.57 (BtnContinueCoinsPressed only pays); the uint8 cap */
 
-/* the "levels", "palettes" and "masks" data entries (builder/totm_builder/color.py); 0 if any is bad */
+/* the "levels", "palettes" and "masks" data entries (builder/totm_builder/color/extract.py); 0 if any is bad */
 int color_load(const void *levels, unsigned levels_size, const void *palettes, unsigned palettes_size,
                const void *masks, unsigned masks_size);
 int color_level_count(void);                 /* levels of three stages */
@@ -33,9 +33,12 @@ int color_painted(void);                     /* painted / paintable cells */
 int color_paintable(void);
 const uint8_t *color_paint_map(void);        /* w x h, y * w + x: 1 painted */
 uint32_t color_paint_rgb(void);              /* traceColor = mainColors[level % 13] (0xRRGGBB) */
-/* the stage in screen rows top .. bottom at the 24 px cell (map size 2): fixes the
- * camera (whole stage when it fits, otherwise following the player vertically), returns
- * the map size (cell px / 12) */
+/* the level scale: 2 or 3 (24 or 36 px a cell); a stage larger than the viewport follows the
+ * player, clamped to its edges, and a stage that fits is centred. */
+void color_set_scale(int scale);
+int color_get_scale(void);
+/* the stage in screen rows top .. bottom at the level scale; returns the pixel-perfect map
+ * size used (2 or 3) */
 double color_view(int top, int bottom);
 int32_t color_view_half(void);               /* half the shown viewport height, game units */
 int32_t color_entry_x(void);

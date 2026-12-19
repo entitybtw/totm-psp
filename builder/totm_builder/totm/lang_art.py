@@ -27,7 +27,6 @@ build(env, fan=False) -> (items, adv, langs, keys, table)
          (missing key, or a character no font has - checked here, at build)
 """
 import json
-import os
 import xml.etree.ElementTree as ET
 
 from PIL import Image
@@ -49,10 +48,10 @@ DROP = ('str.iap', 'str.notification', 'str.share', 'str.subscription', 'str.ski
 KEY_ALIASES = {'str.btn.claim': 'str.mission.claim', 'str.winNewMask': 'str.btn.gainFromRoulette'}
 
 # the port's own texts (port.* keys), translated by hand, merged with the APK's
-import totm_builder  # noqa: E402  (its folder holds the data files, also when frozen)
-PORT_STRINGS = os.path.join(os.path.dirname(os.path.abspath(totm_builder.__file__)), 'port_strings.json')
+from .. import data_path
+PORT_STRINGS = data_path('port_strings.json')
 # the project's own fan translations (GPL-3.0 strings), merged only when asked
-FAN_STRINGS = os.path.join(os.path.dirname(os.path.abspath(totm_builder.__file__)), 'fan_translations.json')
+FAN_STRINGS = data_path('fan_translations.json')
 
 LATIN = 'hm_pxl_01-Regular'
 CJK_TEXELS = 2      # texels a font pixel for the CJK fonts (see above)

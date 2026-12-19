@@ -63,48 +63,75 @@ folder, bundled engine, data file name, disc id per game):
 
 ## Stage view and HUD
 
-Color stages are drawn at a 24 px cell (map size 2): twice the 12 px art
-cell, the largest whole multiple that fits a 13-column stage across the
-480 px screen and the only size that stays pixel-exact with nearest
-sampling (18 px would draw the art's texels 1.5 px). The whole stage is
-centred horizontally. The HUD is packed into the top 32 rows (size-16 level
-label, 12 px stage dots), leaving a 240 px viewport (`VIEW_TOP HUD_BOTTOM`,
-`VIEW_BOTTOM 272`). A stage of up to 10 rows is centred whole in the
-viewport; a taller stage scrolls vertically with the player, clamped to the
-stage's bottom and top edges (`camera_on_player()` in `src/color/game.c`),
-with the camera snapped to whole pixels by `src/common/arcade_view.c`.
+The HUD keeps its full size at twice the canvas: the size-16 level label's
+centre is row 16 and the 24 px stage dots' centre is row 44 with 30 px
+spacing (`HUD_LABEL_Y`, `HUD_DOTS_Y` in `src/color/hud.h`), leaving the
+viewport rows 60..272 (`HUD_BOTTOM`, `VIEW_TOP HUD_BOTTOM`, `VIEW_BOTTOM
+272`).
+
+Settings has a level scale: **x2** (the default) or **x3** (24 or 36 px
+a cell). Only pixel-perfect integer map sizes are used; fractional sizes
+would make art texels uneven. When a stage is larger than the 480 x 212 px
+viewport at the chosen scale, the camera follows the player and is clamped
+to the stage edges (`[-TT/2, (w-1)*TT + TT/2]` on both axes); when it fits
+it is centred (`camera_on_player()` in `src/color/game.c`). The width of
+every stage fits the 480 px screen at x2; taller stages scroll vertically.
 `color_view_half()` reports the actual viewport half-height in game units
-so off-screen traps and effects use the same view as the renderer. All
-348 stages fit horizontally; 241 fit whole vertically, 107 scroll.
+so off-screen traps and effects use the same view as the renderer. The scale
+is saved as `levelscale` (`2` or `3`); older saves with Auto/x1 load as x2.
+
+Color popups — the settings, credits, load and save windows and the revive
+screen — are pixel-exact. The Settings popup's size button switches them
+between **x1** (the original release layout, the default, 1:1 pixels) and
+**x2** (integer 2x pixel-exact scaling). At x2 the settings, credits, load and
+save boxes keep their original layouts doubled (settings 124 x 129 -> 248 x
+258 in English, up to 342 x 258 for wider translated labels; credits
+190 x 108 -> 380 x 216; load up to 202 x 84 -> 404 x 168; saved up to
+193 x 46 -> 386 x 92); the full-height revive screen uses a compact 2x
+reflow with a 304 x 184 time bar, wallet above, close below and 2x art/text.
+Graphics use `dr_scene_zoom`, text uses `gfx_text_zoom` and hit zones follow
+the same integer transform; the dim layer, mask rows and cursor stay
+unscaled. The choice is saved as `popupscale` (`1` or `2`, default `1`; old
+saves without it load as `1`).
 
 ## Localization
 
 Color ships no language TextAssets; its `CUI3` entry carries only English
 labels and congrats. The builder's
 `builder/totm_builder/color_strings.json` holds the port's own GPL-3.0
-translations of all Color UI text (36 keys: labels, congrats, prompts, popup
-buttons, credits, save/load). A default build packs English only, as the
-package ships. With `--fan-translations` (the GUI's "Include fan
-translations" check box) every language of TotM 1.15.1 (`de`, `es`, `fr`,
-`it`, `pt`, `ru`, `ja`, `ko`, `zh-CHT`) and Ukrainian (`uk`) are added as fan
-translations and can be switched in the settings popup. They are packed in the shared
+translations of all Color UI text (38 keys: labels, congrats, prompts, popup
+buttons, credits, save/load, and the map / popup scale labels). A default build packs English only, as the
+package ships. With `--fan-translations` (the GUI's Color check box
+"Include fan translations (German, Spanish, French, Italian, Portuguese,
+Russian, Japanese, Korean, Chinese, Ukrainian)") every language of TotM 1.15.1
+(`de`, `es`, `fr`, `it`, `pt`, `ru`, `ja`, `ko`, `zh-CHT`) and Ukrainian
+(`uk`) are added as fan translations and can be switched in the settings popup.
+They are packed in the shared
 `tables` (`TBL2`) entry and read with `src/common/lang.c`; the package's
 English `CUI3` text stays as the fallback. The baked `CFNT` font keeps the
-package's Latin/Cyrillic glyphs and adds CJK glyphs from the package's
+package's Latin/Cyrillic glyphs (including the source's quarter-turned
+`flipped` glyphs such as `Ы`, which are rotated upright before resampling)
+and adds CJK glyphs from the package's
 `hm_pxl_01_ch-Regular`/`hm_pxl_01_kr-Regular` fonts and the eight Ukrainian
 glyphs drawn by `lang_art._uk_glyphs()`. CJK glyphs are halved at scale 2+
 in `src/platform/gfx.c`, as in TotM. Color's `ch` font carries simplified
 glyphs only, so `zh-CHT` uses the Chinese glyphs the font actually has.
 
-The settings popup has a language row that cycles the available languages
-and saves `lang <code>` as the seventh token of `PROGRESS.TXT`; an old save
-without the token or a first run without a save follows the PSP system
-language (unsupported system languages map to English). The settings popup
-was widened to 228 x 152 and the text popups to 220 px for the translated
-strings. With English only the row just shows `ENGLISH`. `make
-color-data-fan` builds the fan data; `make test-psp-color-lang TEST_LANG=...`
-boots the Color test on it in a chosen language and `make
-test-psp-color-fan` in `uk`.
+The settings popup has four compact rows: load / save / reset; music /
+sound / 60 fps; map scale / popup size; credits and the language button
+sharing the last row. It is 124 x 129 pixels at 1x in English, growing only
+wider when a translated label or the language name needs it (German and
+Ukrainian settings are the widest). Credits, load and save popups keep the
+190 px width and grow only for a longer translated line. The language button
+cycles the available languages and saves `lang <code>` as the seventh token
+of `PROGRESS.TXT`; an old save without the token or a first run without a
+save follows the PSP system language (unsupported system languages map to
+English). The eighth token is `levelscale` (`2` or `3`); old saves without
+it, or with Auto/x1, load as x2. The ninth token is `popupscale` (`1` or
+`2`, default `1`). With English only the language button just shows
+`ENGLISH`. `make color-data-fan` builds the fan data; `make
+test-psp-color-lang TEST_LANG=...` boots the Color test on it in a chosen
+language and `make test-psp-color-fan` in `uk`.
 
 ## Gameplay scope
 

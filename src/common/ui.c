@@ -216,10 +216,10 @@ void ui_rect(float x, float y, float w, float h, int fill, uint32_t fill_rgb, in
 
 /* ------------------------------------------------------------ text */
 /* Text is drawn in the original game's hm_pxl_01 font: the "Android"
- * sprites hm_<code> (ASCII: builder/totm_builder/roulette_art.py, the rest:
+ * sprites hm_<code> (ASCII: builder/totm_builder/totm/roulette_art.py, the rest:
  * lang_art.py). csp(): a character's spacing (advance - 1). */
 static int font_px(float size);
-/* CJK glyphs are kept at twice the Latin scale (builder/totm_builder/lang_art.py) to be
+/* CJK glyphs are kept at twice the Latin scale (builder/totm_builder/totm/lang_art.py) to be
  * readable at 1 px a font pixel; in text drawn 2+ px a font pixel they go
  * back to half, so a line keeps its height */
 static float cjk_k(unsigned ch, float size) { return ch >= 0x1100 && font_px(size) >= 2 ? 0.5f : 1.0f; }

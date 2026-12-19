@@ -20,7 +20,10 @@ from totm_builder.totm import economy  # noqa: E402
 from totm_builder.totm import font as font_mod  # noqa: E402
 from totm_builder.totm import lang_art  # noqa: E402
 from totm_builder import features  # noqa: E402
+from totm_builder import gui  # noqa: E402
 from totm_builder import pbp  # noqa: E402
+
+ECONOMY_JSON = os.path.join(os.path.dirname(__file__), '..', 'data', 'economy', 'com.playgendary.tom-1.15.1.json')
 
 
 class Formats(unittest.TestCase):
@@ -86,6 +89,12 @@ class Audio(unittest.TestCase):
             threading.stack_size(old)
         back, rate = soundfile.read(io.BytesIO(out[0]), dtype='float32')
         self.assertEqual((len(back), rate), (len(data), audio.RATE))
+
+    def test_trim_silence(self):
+        self.assertEqual(audio.trim_silence(b'\x01\x00\x02\x00\0\0\0\0'), b'\x01\x00\x02\x00')
+        self.assertEqual(audio.trim_silence(b'\0\0'), b'')
+        self.assertEqual(audio.trim_silence(b''), b'')
+        self.assertEqual(audio.trim_silence(b'\x01\x00'), b'\x01\x00')
 
     def test_ogg_is_deterministic(self):
         """libsndfile chooses a random Ogg stream serial; the packed bytes must
@@ -244,11 +253,7 @@ class ResPak(unittest.TestCase):
         self.assertEqual(list(assets._with_aliases({'b': 1, 'a': 2}, {'b', 'a'}, {})), ['a', 'b'])
 
 
-if __name__ == '__main__':
-    unittest.main()
 
-
-ECONOMY_JSON = os.path.join(os.path.dirname(__file__), '..', 'data', 'economy', 'com.playgendary.tom-1.15.1.json')
 
 
 class FanTranslation(unittest.TestCase):
@@ -275,6 +280,23 @@ class FanTranslation(unittest.TestCase):
             self.assertEqual(img.getchannel('A').getextrema()[1], 255)
 
 
+class PortStrings(unittest.TestCase):
+    def test_scale_labels(self):
+        import json
+        from totm_builder import data_path
+        with open(data_path('port_strings.json'), encoding='utf-8') as f:
+            data = json.load(f)
+        for key in ('port.mapSize', 'port.popupSize'):
+            row = data[key]
+            self.assertEqual(set(row), set(lang_art.LANGS))
+            for code, value in row.items():
+                self.assertIn('{0}', value, (key, code))
+
+    def test_data_path(self):
+        from totm_builder import data_path
+        self.assertTrue(os.path.isfile(data_path('port_strings.json')))
+
+
 class ColorStrings(unittest.TestCase):
     def test_file_is_complete(self):
         default = color.load_strings()
@@ -282,7 +304,9 @@ class ColorStrings(unittest.TestCase):
         fan = color.load_strings(fan=True)
         self.assertEqual(list(fan), color.LANGS + ['uk'])
         keys = set(default['en']['strings'])
-        self.assertEqual(len(keys), 36)
+        self.assertEqual(len(keys), 38)
+        self.assertEqual(default['en']['strings']['color.label.map'], 'MAP {0}')
+        self.assertEqual(default['en']['strings']['color.label.popup'], 'POPUP {0}')
         names = set()
         for code, entry in fan.items():
             self.assertEqual(set(entry['strings']), keys, code)
@@ -296,7 +320,7 @@ class ColorStrings(unittest.TestCase):
         codes, keys, table = color._string_table(strings)
         self.assertEqual(codes, color.LANGS + ['uk'])
         self.assertEqual(keys, sorted(keys))
-        self.assertEqual(len(keys), 36 + len(codes))
+        self.assertEqual(len(keys), 38 + len(codes))
         names = {e['name_key']: e['name'] for e in strings.values()}
         self.assertTrue(set(names) <= set(keys))
         for code in codes:
@@ -312,6 +336,18 @@ class ColorStrings(unittest.TestCase):
         self.assertEqual(codes[-1], 'uk')
         self.assertIn('str.language.ukrainian', keys)
         self.assertTrue(all(v for v in table['uk']))
+
+
+class GuiLabels(unittest.TestCase):
+    def test_fan_translation_check_box_per_tab(self):
+        self.assertEqual(gui.FAN_LABELS['totm'], 'Include fan translations (Ukrainian)')
+        self.assertEqual(len(gui.COLOR_FAN_LANGS), len(color.LANGS))
+        self.assertEqual(gui.COLOR_FAN_LANGS[-1], 'Ukrainian')
+        self.assertEqual(gui.FAN_LABELS['color'],
+                         'Include fan translations (' + ', '.join(gui.COLOR_FAN_LANGS) + ')')
+        for name in ('German', 'Spanish', 'French', 'Italian', 'Portuguese', 'Russian',
+                     'Japanese', 'Korean', 'Chinese', 'Ukrainian'):
+            self.assertIn(name, gui.FAN_LABELS['color'])
 
 
 class ColorFont(unittest.TestCase):
@@ -337,6 +373,42 @@ class ColorFont(unittest.TestCase):
             font_mod.add_glyphs(Image.new('RGBA', (4, 4)), base, {0x3042: (img, 0, -4, 4)})
         with self.assertRaisesRegex(ValueError, 'out of range'):
             font_mod.add_glyphs(Image.new('RGBA', (16, 16)), [], {0x3042: (img, 0, -300, 4)})
+
+    def test_extract_font_rotates_flipped_glyphs(self):
+        from PIL import Image
+        from types import SimpleNamespace
+        rows = ['###', '#..', '##.', '#..', '#..']
+        upright = Image.new('L', (3, 5), 0)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch == '#':
+                    upright.putpixel((x, y), 255)
+        stored = upright.transpose(Image.Transpose.ROTATE_270)
+        tex = Image.new('RGBA', (16, 16), (255, 255, 255, 0))
+        mask = Image.new('L', (7, 5), 0)
+        mask.paste(stored, (1, 1))
+        glyph = Image.new('RGBA', (7, 5), (255, 255, 255, 255))
+        glyph.putalpha(mask)
+        tex.paste(glyph, (0, 0))
+        rect = SimpleNamespace(
+            index=ord('F'), advance=4.0, width=4.0, flipped=True,
+            uv=SimpleNamespace(x=0.0, y=1.0, width=7 / 16, height=-5 / 16),
+            vert=SimpleNamespace(x=-1.0, y=6.0))
+        font = SimpleNamespace(
+            m_Name='hm_pxl_01-Regular', m_Ascent=8.0, m_LineSpacing=11.0,
+            m_Texture=SimpleNamespace(read=lambda: SimpleNamespace(image=tex)),
+            m_CharacterRects=[rect])
+        env = SimpleNamespace(objects=[SimpleNamespace(
+            type=SimpleNamespace(name='Font'), read=lambda: font)])
+        atlas, glyphs, (ascent, cap, line) = font_mod.extract_font(env, scale=1)
+        self.assertEqual((ascent, cap, line), (8, 5, 11))
+        g = glyphs[0]
+        self.assertEqual(g[0], ord('F'))
+        self.assertEqual(g[3:8], (3, 5, 0, 5, 4))
+        im = atlas.crop((g[1], g[2], g[1] + g[3], g[2] + g[4])).getchannel('A')
+        got = [''.join('#' if im.getpixel((x, y)) >= 128 else '.' for x in range(im.width))
+               for y in range(im.height)]
+        self.assertEqual(got, rows)
 
 
 class Features(unittest.TestCase):
@@ -378,3 +450,7 @@ class Features(unittest.TestCase):
         off = economy.pack(bare, log=lambda *_: None)
         self.assertEqual(len(off), len(full))
         self.assertEqual(struct.unpack_from('<I', off, 8)[0], features.FEATURES['wall_switches'].bit)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -25,19 +25,9 @@ unchanged and the runtime multiplies by the zone colour.
 
 from __future__ import annotations
 
-from PIL import Image
-
 # --------------------------------------------------------------------------
 # sprite extraction
 # --------------------------------------------------------------------------
-def _box(tex: Image.Image, rect):
-    """Unity textureRect (origin bottom-left) -> PIL box (origin top-left)."""
-    w, h = int(round(rect.width)), int(round(rect.height))
-    x = int(round(rect.x))
-    top = tex.height - int(round(rect.y)) - h
-    return x, top, x + w, top + h
-
-
 def all_sprites(env) -> dict:
     """{sprite_name: RGBA}, read from the Sprite objects themselves.
 

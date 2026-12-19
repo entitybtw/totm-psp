@@ -1,19 +1,18 @@
 /* Tomb of the Mask: Color -- the HUD and the screens drawn over the stage,
  * laid out from the game's own GameCanvas / ReviveCanvas / SplashScreen (reference
  * 160 x 284, portrait) and animated as their controllers do (HM.Animator2D threads,
- * BlinkController, OverlayMaskController, StarsEffectController; timings read from
- * the arm64 code, docs/research/color-ui.md): the splash, the game logo, the level
+ * BlinkController, OverlayMaskController, StarsEffectController; timings from
+ * the package notes, docs/research/color-ui.md): the splash, the game logo, the level
  * label, the three stage dots, the level-completed block, TAP TO NEXT, the screen
  * overlay, the revive popup, the settings screen and the port's credits. Font and
- * labels: the "font" and "ui" data entries (builder/totm_builder/color.py). */
+ * labels: the "font" and "ui" data entries (builder/totm_builder/color/extract.py). */
 #ifndef COLOR_HUD_H
 #define COLOR_HUD_H
-/* the in-game HUD: the level label (size 16, as the package's lblLevel at twice the
- * canvas size) and the three 12-unit stage dots at x1, packed into the top 32 rows so a
- * 10-row stage fits whole at the 24 px cell; the stage is drawn under HUD_BOTTOM */
-#define HUD_LABEL_Y 10
-#define HUD_DOTS_Y 24
-#define HUD_BOTTOM 32
+/* the in-game HUD at twice the canvas size: the level label's and the stage dots' centre rows;
+ * the stage is drawn under HUD_BOTTOM */
+#define HUD_LABEL_Y 16
+#define HUD_DOTS_Y 44
+#define HUD_BOTTOM 60
 #include <stdint.h>
 
 int hud_load(const void *font, unsigned font_size, const void *ui, unsigned ui_size);   /* 0 if bad */
@@ -65,11 +64,15 @@ void hud_draw_revive(double t, int end, double end_t, float left, uint32_t coins
 /* the port's popups (the TotM port's small popups): settings, credits, the save dialogs */
 enum { HUD_POP_SETTINGS = 1, HUD_POP_CREDITS, HUD_POP_SAVED, HUD_POP_LOAD };
 /* the buttons the popups offer (HudHit.id): the settings popup's row 0 load / save / reset,
- * row 1 music / sound / fps, row 2 credits, row 3 language; HUD_POP_LOAD's cancel / load;
- * any popup's Close; the revive popup's coin button */
-enum { HUD_SET_LOAD, HUD_SET_SAVE, HUD_SET_RESET, HUD_SET_MUSIC, HUD_SET_SOUND, HUD_SET_FPS, HUD_SET_CREDITS,
-       HUD_SET_LANG, HUD_HIT_CANCEL, HUD_HIT_OK, HUD_HIT_CLOSE, HUD_HIT_REVIVE };
-typedef struct { int music, sound, fps60; } HudSettings;
+ * row 1 music / sound / fps, row 2 map scale / popup size, row 3 credits / language;
+ * HUD_POP_LOAD's cancel / load; any popup's Close; the revive popup's coin button */
+enum { HUD_SET_LOAD, HUD_SET_SAVE, HUD_SET_RESET, HUD_SET_MUSIC, HUD_SET_SOUND, HUD_SET_FPS, HUD_SET_MAP,
+       HUD_SET_POPUP, HUD_SET_CREDITS, HUD_SET_LANG, HUD_HIT_CANCEL, HUD_HIT_OK, HUD_HIT_CLOSE, HUD_HIT_REVIVE };
+/* map_scale: the level/map size, 2 or 3 (24 or 36 px a cell) */
+typedef struct { int music, sound, fps60; int map_scale; } HudSettings;
+/* popup size setting: 1 = original release x1 layout (default), 2 = compact x2 */
+void hud_set_popup_scale(int scale);
+int hud_popup_scale(void);
 /* dp: the popup's DisplayProgress, 0 (gone) .. 0.5 (the mask only) .. 1 (open);
  * pressed: the HUD_HIT_* held down (Button_tap), -1 none */
 void hud_draw_popup(int which, float dp, int pressed, const HudSettings *s);
@@ -78,6 +81,7 @@ void hud_draw_popup(int which, float dp, int pressed, const HudSettings *s);
  * draw_cursor): the buttons drawn this frame (screen pixels, centre and size; hud_draw clears
  * the list), and the cyan frame round the focused one or the free cursor's cross at (x, y). */
 typedef struct { float x, y, w, h; int id; } HudHit;
+#define HUD_HITS_MAX 16
 int hud_hits(const HudHit **list);
 void hud_draw_cursor(float x, float y, int focus);   /* focus: a HUD_HIT_* id, -1 the cross */
 #endif

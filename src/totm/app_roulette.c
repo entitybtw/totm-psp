@@ -76,14 +76,17 @@ void mask_icon(int i, int frame, float x, float y, int dim)
 static void chest_update(void)
 {
     long long now = (long long)time(NULL), el;
-    if (now < chest_stamp) chest_stamp = now;          /* the clock was turned back */
+    int changed = 0;
+    if (now < chest_stamp) { chest_stamp = now; changed = 1; }   /* the clock was turned back */
     el = now - chest_stamp;
     if (!chest_free && el >= TM_CHEST_WAIT) {
         chest_free = 1;
         chest_stamp += el / TM_CHEST_WAIT * TM_CHEST_WAIT;
         el = now - chest_stamp;
+        changed = 1;
     }
     chest_wait = chest_free ? 0 : (double)(TM_CHEST_WAIT - el);
+    if (changed) save_progress();          /* keep the cooldown/clock correction in the save */
 }
 
 int chest_is_free(void) { chest_update(); return chest_free; }
@@ -153,7 +156,7 @@ void roulette_spin(void)
     play_apk("Wheel_start");                 /* RouletteController: Wheel_start */
 }
 
-/* ProcessPrize for the box, with the APK's weights (tm_eco, research/il2cpp-economy.md):
+/* ProcessPrize for the box, with the APK's weights (tm_eco, research/economy-notes.md):
  * a mask (weight: the chest masks still locked, mask.h), coins base x min..max, a shield.
  * Energy and skipit (online features) have no PSP counterpart and are left out. */
 static void rl_box(void)
@@ -188,7 +191,7 @@ void roulette_step(double dt)
             }
         }
     }
-    /* RouletteController.FixedUpdate (WebGL reference func 55462): within 8 degrees past
+    /* RouletteController.FixedUpdate (WebGL reference): within 8 degrees past
      * a peg the arrow rides it (5 x the overlap), else it falls back at 600
      * degrees/s; when a forward-turning wheel lets the arrow go, the Wheel pip
      * plays at pitch Random.Range(1, 1.04). A peg left by the roll-back is silent. */
@@ -263,7 +266,7 @@ void draw_nocoins(void)
 {
     float k = popup_k, cy = popup_cy;
     glitch_mask(0.784f, 1);
-    popup_view(1, 0);
+    popup_view(popup_fit(114, 130), 0);
     rl_sliced("Pop_up", RX(-57), RY(65), 114, 130, 2, 2, 2, 2, RL_YELLOW);
     rl_text(tr_or("str.oops", "OOPS!"), 0, 55.5f, 1, 0x000000);
     rl_sprite("Line_for_settings", 0, 44.5f, 1, 0x000000);
@@ -292,16 +295,18 @@ static uint32_t blink_sector_rgb(double t)
 static void rl_wheel(float ox)
 {
     const ResSprite *m = rl_art("Middle");
-    float cx = fm_floorf(RX(ox) + 0.5f), cy = RY(0), wz = (float)(wheel.angle / 1024.0);
+    int big = popup_get_scale() == 2, i;
+    float wy = big ? -4.0f : 0.0f;                 /* compact x2: wheel centre and radius */
+    float wr = big ? 56.0f : 68.0f;
+    float cx = fm_floorf(RX(ox) + 0.5f), cy = RY(wy), wz = (float)(wheel.angle / 1024.0);
     char b[16];
-    int i;
     static float rim_c[65], rim_s[65];                  /* the unit circle in 64 steps, made once */
     if (!m || !m->w) return;
     if (!rim_s[16])
         for (i = 0; i <= 64; ++i) { rim_c[i] = cosf(i * 6.2831853f / 64); rim_s[i] = sinf(i * 6.2831853f / 64); }
     dr_page(m->page);                                   /* any page: its white block draws the pen shapes */
     for (i = 0; i < 2; ++i) {                           /* the black rim, then the yellow inside it */
-        float r = i ? 67.0f : 68.0f;
+        float r = i ? wr - 1 : wr;
         uint32_t col = rl_rgb(i ? RL_YELLOW : 0x000000);
         int k;
         for (k = 0; k < 64; ++k) {
@@ -316,31 +321,31 @@ static void rl_wheel(float ox)
         for (k = 0; k < 8; ++k) {
             float a0 = (45.0f * wheel.sector + 5.625f * k + wz) * 3.14159265f / 180.0f;
             float a1 = a0 + 5.625f * 3.14159265f / 180.0f;
-            float xs[4] = {cx, cx, cx - 67 * sinf(a0), cx - 67 * sinf(a1)};
-            float ys[4] = {cy, cy, cy - 67 * cosf(a0), cy - 67 * cosf(a1)};
+            float xs[4] = {cx, cx, cx - (wr - 1) * sinf(a0), cx - (wr - 1) * sinf(a1)};
+            float ys[4] = {cy, cy, cy - (wr - 1) * cosf(a0), cy - (wr - 1) * cosf(a1)};
             dr_quad(xs, ys, col);
         }
     }
     for (i = 0; i < 8; ++i) {                           /* the sectors' edges: 1 pixel wide */
         float a = (45.0f * i + wz) * 3.14159265f / 180.0f, dx = -sinf(a), dy = -cosf(a);
-        float nx = -dy * 0.55f, ny = dx * 0.55f;
-        float xs[4] = {cx + nx, cx - nx, cx + nx + dx * 67.5f, cx - nx + dx * 67.5f};
-        float ys[4] = {cy + ny, cy - ny, cy + ny + dy * 67.5f, cy - ny + dy * 67.5f};
+        float nx = -dy * 0.55f, ny = dx * 0.55f, el = wr - 0.5f;
+        float xs[4] = {cx + nx, cx - nx, cx + nx + dx * el, cx - nx + dx * el};
+        float ys[4] = {cy + ny, cy - ny, cy + ny + dy * el, cy - ny + dy * el};
         dr_quad(xs, ys, rl_rgb(0x000000));
     }
     for (i = 0; i < 8; ++i) {                           /* SectorContent_i at 22.5 + 45 i degrees */
         int kind = tm_wheel_content[i][0], v = tm_wheel_content[i][1];
         float a = (22.5f + 45.0f * i + wz) * 3.14159265f / 180.0f;
-        float r = kind == 1 ? 51.0f : 52.0f;            /* the box hangs from radius 60; upright text sits in a little so "@250" clears the rim */
-        float ux = fm_floorf(cx - r * sinf(a) + 0.5f) - 240.0f, uy = fm_floorf(r * cosf(a) + 0.5f);
+        /* the box hangs from radius 60; upright text sits in a little so "@250" clears the rim */
+        float r = big ? (kind == 1 ? 41.0f : 42.0f) : (kind == 1 ? 51.0f : 52.0f);
+        float ux = fm_floorf(cx - r * sinf(a) + 0.5f) - 240.0f, uy = wy + fm_floorf(r * cosf(a) + 0.5f);
         if (kind == 1) { rl_sprite("Wheel_prize", ux, uy, 1, RL_YELLOW); continue; }
         if (kind == 3) snprintf(b, sizeof b, "^|%d", v);
         else snprintf(b, sizeof b, "@%d", tm_eco.roulette_coin_base * v);
         rl_text(b, ux, uy, 1, 0x000000);
     }
-    rl_sprite("Middle", ox, 0, 1, RL_YELLOW);           /* Center */
+    rl_sprite("Middle", ox, wy, 1, RL_YELLOW);          /* Center */
 }
-
 static const SeRect rl_stars = {0, 0, 2 * RES_HALF_W, 360, 20, 6};
 
 void draw_roulette(void)
@@ -349,10 +354,12 @@ void draw_roulette(void)
     int clickable = rl_slide >= 1 && !rl_leaving && !rl_nocoins;
     float ox;
     popup_anim pa = {0};
+    int big = popup_get_scale() == 2;
+    float chest_w = big ? 160 : 114, chest_h = big ? 132 : 178;
     int chest_pop = rl_panel == RL_CHEST && rl_pop_t0 >= 0;
     ui_flush();
     if (chest_pop) {
-        if (popup_anim_at(A.TIMER - rl_pop_t0, rl_pop_hide >= 0 ? A.TIMER - rl_pop_hide : -1, 114, 178, 4, &pa)) {
+        if (popup_anim_at(A.TIMER - rl_pop_t0, rl_pop_hide >= 0 ? A.TIMER - rl_pop_hide : -1, chest_w, chest_h, 4, &pa)) {
             roulette_open = 0; A.PopUp = 0; rl_pop_t0 = rl_pop_hide = -1;
             memset(&wheel, 0, sizeof wheel);
             return;
@@ -367,28 +374,45 @@ void draw_roulette(void)
     /* PopupRoulette/StarsEffect (full screen, autoStart off, rate 20, prefabs
      * Star_1, Star_2, Star_3 x4), between the ScreenMask and the content */
     if (rl_stars_t0 >= 0 && A.TIMER >= rl_stars_t0) stars_effect(&rl_stars, 1);
-    popup_view(1, 0);                    /* the chest / reward panels: 87 .. -95 */
+    /* the chest / wheel / reward panels keep their release centres; x2 uses
+     * compact pixel-exact layouts that fit the screen */
+    if (rl_panel == RL_CHEST) popup_view(popup_fit(chest_w, chest_h), 0);
+    else if (rl_panel == RL_REWARD) popup_view(popup_fit(114, 174), 0);
+    else popup_view(popup_fit(136, 172), 0);
     if ((ox = rl_offset(RL_CHEST)) < 999 && pa.bg) {              /* contentChest */
         float d0 = ox, d1 = ox, d2 = ox, d3 = ox;
-        if (chest_pop) { popup_bg(pa.w, pa.h, -2); d0 = pa.dx[0]; d1 = pa.dx[1]; d2 = pa.dx[2]; d3 = pa.dx[3]; }
-        else rl_sliced("Pop_up", RX(ox - 57), RY(-2 + 89), 114, 178, 2, 2, 2, 2, RL_YELLOW);
-        rl_header(tr_or("str.chest", "CHEST"), d0, 70);
-        rl_sprite("Chest_big", d1, 32, 1, RL_YELLOW);
-        if (chest_is_free()) rl_text2(lang_current() ? tr_int(b, sizeof b, "str.chest.youHave.1", 1) : "YOU HAVE\n1 FREE CHEST",
-                                      d2, -10, 0x000000);
-        else {
+        if (chest_pop) {
+            if (big) popup_bg(pa.w, pa.h, 0); else popup_bg(pa.w, pa.h, -2);
+            d0 = pa.dx[0]; d1 = pa.dx[1]; d2 = pa.dx[2]; d3 = pa.dx[3];
+        } else if (big)
+            rl_sliced("Pop_up", RX(ox - chest_w / 2), RY(chest_h / 2), chest_w, chest_h, 2, 2, 2, 2, RL_YELLOW);
+        else
+            rl_sliced("Pop_up", RX(ox - 57), RY(-2 + 89), 114, 178, 2, 2, 2, 2, RL_YELLOW);
+        rl_header(tr_or("str.chest", "CHEST"), d0, big ? 57 : 70);
+        rl_sprite("Chest_big", d1, big ? 23 : 32, 1, RL_YELLOW);
+        if (chest_is_free()) {
+            rl_text_box(lang_current() ? tr_int(b, sizeof b, "str.chest.youHave.1", 1) : "YOU HAVE\n1 FREE CHEST",
+                        d2, big ? -20 : -10, big ? 140 : 102, 0x000000);
+        } else {
             int s = (int)chest_wait;
             char hms[16];
+            if (s < 0) s = 0;
             snprintf(hms, sizeof hms, "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
             if (lang_current()) tr_str(b, sizeof b, "str.chest.next", hms);
             else snprintf(b, sizeof b, "NEXT FREE CHEST IN\n%s", hms);
-            rl_text2(b, d2, -10, 0x000000);
+            rl_text_box(b, d2, big ? -20 : -10, big ? 140 : 102, 0x000000);
         }
         if (chest_is_free()) snprintf(b, sizeof b, "%s", tr_or("str.btn.open", "OPEN"));
         else if (lang_current()) tr_int(b, sizeof b, "str.btn.openCoins", TM_CHEST_COST);
         else snprintf(b, sizeof b, "OPEN @%d", TM_CHEST_COST);
-        rl_button(d3, -54, 92, 26, RL_YELLOW, b, "RouletteSpin", clickable);
-        rl_button(d3, -83, 60, 23, RL_YELLOW, tr_or("str.btn.cancel", "CANCEL"), "RouletteClose", clickable);
+        if (big) {
+            /* compact x2: the two buttons share a row under the text */
+            rl_button(d3 - 43, -59.5f, 60, 23, RL_YELLOW, tr_or("str.btn.cancel", "CANCEL"), "RouletteClose", clickable);
+            rl_button(d3 + 33, -61, 80, 26, RL_YELLOW, b, "RouletteSpin", clickable);
+        } else {
+            rl_button(d3, -54, 92, 26, RL_YELLOW, b, "RouletteSpin", clickable);
+            rl_button(d3, -83, 60, 23, RL_YELLOW, tr_or("str.btn.cancel", "CANCEL"), "RouletteClose", clickable);
+        }
     }
     if ((ox = rl_offset(RL_WHEEL)) < 999) {                       /* contentWheel */
         rl_wheel(ox);
@@ -396,20 +420,26 @@ void draw_roulette(void)
             const ResSprite *a = rl_art("Arrow");
             if (a && a->w) {
                 dr_page(a->page);
-                dr_sprite_rot(a->x, a->y, a->w, a->h, RX(ox) - 3.5f, RY(72) - 8, 7, 16, RX(ox), RY(78),
-                              -(float)rl_arrow * 3.14159265f / 180.0f, rl_rgb(RL_YELLOW));
+                if (big)     /* compact x2: scaled arrow above the 56-radius wheel */
+                    dr_sprite_rot(a->x, a->y, a->w, a->h, RX(ox) - 3.5f, 72.0f, 7, 16, RX(ox), 74.0f,
+                                  -(float)rl_arrow * 3.14159265f / 180.0f, rl_rgb(RL_YELLOW));
+                else
+                    dr_sprite_rot(a->x, a->y, a->w, a->h, RX(ox) - 3.5f, RY(72) - 8, 7, 16, RX(ox), RY(78),
+                                  -(float)rl_arrow * 3.14159265f / 180.0f, rl_rgb(RL_YELLOW));
             }
         }
     }
     if ((ox = rl_offset(RL_REWARD)) < 999) {                      /* contentReward */
-        rl_sliced("Pop_up_new_level", RX(ox - 57), RY(35 + 52), 114, 104, 0, 2, 0, 30, RL_YELLOW);   /* Unity border (L, B, R, T) = (0, 30, 0, 2) */
-        rl_header(tr_or("str.youWon", "YOU WON"), ox, 70);
-        if (rl_prize_kind == 0) { snprintf(b, sizeof b, "@%d", rl_prize_amount); rl_text(b, ox, 36, 2, 0x000000); }
-        else if (rl_prize_kind == 3) rl_text("^|1", ox, 36, 2, 0x000000);
+        float top = big ? 62.0f : 87.0f, h = big ? 92.0f : 104.0f;
+        float hdr = big ? 45.0f : 70.0f, prize_y = big ? 23.0f : 36.0f;
+        rl_sliced("Pop_up_new_level", RX(ox - 57), RY(top), 114, h, 0, 2, 0, 30, RL_YELLOW);   /* Unity border (L, B, R, T) = (0, 30, 0, 2) */
+        rl_header(tr_or("str.youWon", "YOU WON"), ox, hdr);
+        if (rl_prize_kind == 0) { snprintf(b, sizeof b, "@%d", rl_prize_amount); rl_text(b, ox, prize_y, 2, 0x000000); }
+        else if (rl_prize_kind == 3) rl_text("^|1", ox, prize_y, 2, 0x000000);
         else if (rl_prize_kind == 1) {
-            mask_icon(rl_prize_mask, 0, ox, 36, 0);
+            mask_icon(rl_prize_mask, 0, ox, prize_y, 0);
         }
-        rl_button(ox, -83, 60, 23, RL_YELLOW, tr_or("str.btn.claim", "CLAIM"), "RouletteClaim", clickable);
+        rl_button(ox, big ? -62.0f : -83.0f, 60, 23, RL_YELLOW, tr_or("str.btn.claim", "CLAIM"), "RouletteClaim", clickable);
     }
     if (rl_nocoins) draw_nocoins();
 }

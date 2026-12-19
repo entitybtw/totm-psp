@@ -50,7 +50,7 @@ class Options:
     engine: str | None = None         # the engine EBOOT.PBP, None = the bundled one
     data_file: bool = False           # also write TOTM.DAT / COLOR.DAT (for emulator tests)
     game: str | None = None           # 'totm' / 'color' (GAMES), None = the package's game
-    fan_translations: bool = False    # include the project's fan translations (uk)
+    fan_translations: bool = False    # include the fan translations (TotM: uk; Color: every language + uk)
 
 
 class BuildError(Exception):

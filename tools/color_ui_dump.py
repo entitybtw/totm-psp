@@ -4,10 +4,10 @@
     PYTHONPATH=builder .venv/bin/python tools/color_ui_dump.py <Color XAPK> [Canvas ...] > tree.txt
 
 Per GameObject: its RectTransform (anchors, position, size, pivot, scale) and
-every MonoBehaviour, with its serialized fields read through the IL2CPP
+every MonoBehaviour, with its serialized fields read through the package
 metadata (builder/totm_builder/il2cpp/serial.py). PPtrs to sprites, fonts and
 audio clips are shown by name. Without Canvas names, every root that has a
-Canvas is dumped. Developer tool for docs/research/color-ui.md; it prints
+Canvas is printed. Developer tool for docs/research/color-ui.md; it prints
 layout numbers and label strings to the terminal and writes nothing.
 """
 import json

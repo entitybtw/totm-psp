@@ -1,6 +1,6 @@
 # the reference project: architecture notes for the C rewrite
 
-Source: `python3 tools/dump_scripts.py <project.sb3>` (pseudocode).
+Source: the reference project's scripts, printed by `python3 tools/dump_scripts.py <project.sb3>`.
 Author credit (from the project's Credits popup): reference project 100% made by
 jloau in 2024; original game & sounds: Playgendary Limited.
 
@@ -59,10 +59,9 @@ jloau in 2024; original game & sounds: Playgendary Limited.
 
 ## WebGL reference for the 16:9 layout (2026-11-29)
 
-From `/tmp/opencode/totm-web/data.unity3d` (Funox WebGL build; copy kept in
-build/webgl-ref/, RectTransform dump in build/webgl-ref/ui_tree.txt) and the
-Reference data:
-- CameraViewController.UpdateCameraSize (reference): orthographic size =
+From the Funox WebGL build's data (`build/webgl-ref/data.unity3d`, RectTransform
+notes in `build/webgl-ref/ui_tree.txt`):
+- CameraViewController.UpdateCameraSize: orthographic size =
   base while width/height >= 0.5625 (9:16); below that it is
   0.5625 * base / aspect. So the vertical view is fixed and wider screens show
   more horizontally. The PSP port keeps the reference's 360-unit stage height on

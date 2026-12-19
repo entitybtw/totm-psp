@@ -1,4 +1,4 @@
-/* pak.h -- format of game.pak, produced by builder/totm_builder/totm_extract.py.
+/* pak.h -- format of game.pak, produced by builder/totm_builder/totm/extract.py.
  *
  * Keep this in sync with the packer: the header is a flat array of uint32
  * after an 8-byte magic, and both sides index it by position.

@@ -25,6 +25,8 @@ void rl_text_fit(const char *t, float x, float y, int maxw, uint32_t rgb);
 int rl_wrap(const char *t, int maxw, char (*out)[96], int max, int *wide);
 void rl_text_ink(const char *t, float x, float y, float k, uint32_t rgb);
 void rl_text2(const char *t, float x, float y, uint32_t rgb);
+/* wrapped and fitted lines centred on x and vertically on y; maxw in pixels */
+void rl_text_box(const char *t, float x, float y, int maxw, uint32_t rgb);
 void rl_header(const char *label, float ox, float y);
 void rl_button_k(float x, float y, float w, float h, uint32_t rgb, const char *label, float k,
                  const char *action, int clickable);

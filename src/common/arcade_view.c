@@ -1058,7 +1058,7 @@ static int blink_dead;
 static uint32_t blink_rgb(void)
 {
     /* Color (paint set) never calls BlinkGameWithColor: its stage exit does not
-     * blink (libil2cpp 1.10.57: BlinkGame's only callers are ProcessPlayerDeath
+     * blink (1.10.57: BlinkGame's only callers are ProcessPlayerDeath
      * and the unused BlinkGameWithColor) */
     int dead = (!G->alive && G->ev_dead) || (G->ev_won && !paint), n;
     const double r0 = G->ev_won ? 1 : 0, g0 = G->ev_won ? 0.9647 : 1, b0 = G->ev_won ? 0 : 0.8235;

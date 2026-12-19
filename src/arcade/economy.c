@@ -1,5 +1,5 @@
 /* The original's balance data (prices, powerups, XP, missions, masks), read at start-up from the "economy" data
- * entry the builder extracts from the user's APK (builder/totm_builder/economy.py, pack()).
+ * entry the builder extracts from the user's APK (builder/totm_builder/totm/economy.py, pack()).
  *
  * Layout (little endian): "TMECON3\0", u32 tm_features (TM_FEAT_*, builder/totm_builder/features.py), the tm_economy fields in declaration order (no padding), wall colours
  * 26 x u32, freeze colour u32, level XP 20 x u32, u8 n upgrades, upgrade costs n x u16, powerup seconds

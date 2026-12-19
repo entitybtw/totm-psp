@@ -74,14 +74,14 @@ const char *tr_line(char *out, int n, const char *key, const char *english, int 
     return out;
 }
 
-const char *tr_str(char *out, int n, const char *key, const char *a0)
+static const char *format_arg(char *out, int n, const char *s, const char *a0)
 {
-    const char *s = tr(key);
     int o = 0;
+    if (n <= 0) return out;
     while (*s && o < n - 1) {
         if (s[0] == '{' && s[1] == '0' && s[2] == '}') {
-            o += snprintf(out + o, (size_t)(n - o), "%s", a0);
-            if (o > n - 1) o = n - 1;
+            int w = snprintf(out + o, (size_t)(n - o), "%s", a0);
+            o += w > n - 1 - o ? n - 1 - o : w;
             s += 3;
         } else {
             out[o++] = *s++;
@@ -89,6 +89,16 @@ const char *tr_str(char *out, int n, const char *key, const char *a0)
     }
     out[o] = 0;
     return out;
+}
+
+const char *tr_str(char *out, int n, const char *key, const char *a0)
+{
+    return format_arg(out, n, tr(key), a0);
+}
+
+const char *tr_str_or(char *out, int n, const char *key, const char *english, const char *a0)
+{
+    return format_arg(out, n, tr_or(key, english), a0);
 }
 
 const char *tr_int(char *out, int n, const char *key, long v)

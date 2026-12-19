@@ -1,19 +1,21 @@
 # Economy and balance data read from the APK (TOM 1.15.1)
 
-package notes of `com.playgendary.tom` 1.15.1 (metadata v27; artifact hashes
-in `il2cpp-economy.md`). Extracted by `builder/totm_builder/totm/economy.py` into
+Notes on `com.playgendary.tom` 1.15.1 (metadata v27; artifact hashes in
+`economy-notes.md`). Extracted by `builder/totm_builder/totm/economy.py` into
 `data/economy/com.playgendary.tom-1.15.1.json`; every value there carries the
-method entry or Unity object it came from. Nothing below was observed at
+entry or Unity object it came from. Nothing below was observed at
 runtime (no Android device).
 
 ## How the values were found
 
-* method entries: `builder/totm_builder/il2cpp/methods.py` (metadata types/methods ->
-  Assembly-CSharp's Il2CppCodeGenModule in the .so; pointers are
-  (e.g. `get_pwShieldCost` 0xaae434, `get_reviveCost` 0xab0d68).
-* Getters: `builder/totm_builder/il2cpp/consts.py` follows straight-line code. Arrays:
+* Method entries: `builder/totm_builder/il2cpp/methods.py` (metadata
+  types/methods -> Assembly-CSharp's code-gen module in the native library;
+  pointers are R_AARCH64_RELATIVE addends). Addresses match the entries in
+  `economy-notes.md` (e.g. `get_pwShieldCost` 0xaae434, `get_reviveCost`
+  0xab0d68).
+* Getters: `builder/totm_builder/il2cpp/consts.py` evaluates straight-line routines. Arrays:
   `il2cpp_array_new_specific(TypeInfo usage, n)` then
-  `RuntimeHelpers.InitializeArray(arr, FieldInfo usage)`; usages are recorded
+  `RuntimeHelpers.InitializeArray(arr, FieldInfo usage)`; usages are interpreted
   as (type << 29 | index << 1 | 1), FieldInfo -> fieldRefs -> Il2CppType
   (MetadataRegistration.types) -> `<PrivateImplementationDetails>` field ->
   its RVA data in fieldAndParameterDefaultValueData.
@@ -39,7 +41,7 @@ Different (NumPlay's tables are from another, older version):
   8, 9). Koala, Piggy, Robot, Froggy, Knight, Agent are type 2/3 with level
   -1 and cost 0 (not sold for coins; NumPlay: 5000 each). Types 4 (cost 0,
   level 0) and 5 (cost 1..20, probably another currency) are event/season
-  masks - their unlock path is not recorded. Some features differ (Koala +10 %
+  masks - their unlock path is NOT resolved. Some features differ (Koala +10 %
   coins, Piggy +10 % addicts, Froggy +10 % magnets added). One feature type
   NumPlay lacks: FanClub (mask "nikandr"), no PSP effect.
 * Missions: type 3 has a 7th tier (55) and type 5 has 7 tiers (… 20, 30);

@@ -1,1 +1,1 @@
-"""IL2CPP metadata and code readers: enums, method entries, constants, serialized fields."""
+"""Package metadata readers: enums, method entries, constants and serialized fields."""

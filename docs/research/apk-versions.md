@@ -7,8 +7,8 @@ data/level-versions/ and data/economy/ JSON.
 | | com.playgendary.tom 1.15.1 | com.happymagenta.fromcore 1.2.28 |
 |---|---|---|
 | Unity data | packed `assets/bin/Data/data.unity3d` | loose `assets/bin/Data/*` (level0, sharedassets*.assets.splitN, globalgamemanagers, *.resource) |
-| IL2CPP metadata | v27 | v24 (sub-version 24.1: type record 100 B, method 52 B, global `CodeRegistration.methodPointers[methodIndex]`) |
-| Code (arm64) | per-image Il2CppCodeGenModule | CodeRegistration (methodPointersCount = max methodIndex + 1, unique) |
+| Metadata | v27 | v24 (sub-version 24.1: type record 100 B, method 52 B, global `CodeRegistration.methodPointers[methodIndex]`) |
+| Code tables (arm64) | per-image code-gen module | CodeRegistration (methodPointersCount = max methodIndex + 1, unique) |
 | Metadata usages | slot -> word `(usage<<29)\|(idx<<1)\|1` | `MetadataRegistration.metadataUsages[dest]` + `metadataUsagePairs` |
 | Il2CppGenericClass | `const Il2CppType*` | `TypeDefinitionIndex` |
 | Levels | 550 (`stages`) | 300 (`stages`), same tile values, remap 0 |
@@ -44,9 +44,9 @@ Note: next.md called 1.2.28 "the latest", but it is the original
 Happymagenta build and OLDER than 1.15.1 (package com.happymagenta.fromcore,
 versionCode 29 vs 118, metadata v24 vs v27, 300 vs 550 levels).
 
-Not covered: armeabi-v7a-only APKs (the IL2CPP readers parse ARM64 ELF),
-metadata v29+/v31, Mono (non-IL2CPP) builds, AssetBundle-split (OBB/PAD)
-releases.
+Not covered: armeabi-v7a-only APKs (the metadata readers parse the ARM64
+libraries), metadata v29+/v31, non-metadata builds and AssetBundle-split
+(OBB/PAD) releases.
 
 ## 1.2.28 data in the reference-port runtime (checked 2026-12-05)
 

@@ -1,10 +1,10 @@
-"""Read an enum's names and values from an IL2CPP global-metadata.dat.
+"""Read an enum's names and values from a package's global-metadata.dat.
 
     PYTHONPATH=builder python3 -m totm_builder il2cpp-enums <global-metadata.dat | game.apk | game.xapk> [Enum]
 
 Prints `name value` lines for the enum (default LevelTileType).
 
-How: the enum's fields are found by their names, without decoding type
+How: the enum's fields are found by their names, without parsing type
 definitions (their layout changes between metadata versions): an enum is a
 `value__` field followed by its constants, so the first run of fields named
 `value__`, <first>, <second>... that matches the known leading constants is the

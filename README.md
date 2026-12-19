@@ -64,10 +64,18 @@ computer.
   fan translation.
 - **Saves** on the memory stick, **60 fps** by default (30 fps in the
   settings).
+- **Map scaling and pixel-perfect popups:** the level/map scale is x1/x2/x3
+  in Tomb of the Mask and x2/x3 (default x2) in Color, with pixel-perfect
+  integer cells; when a zoomed stage is larger than the viewport the camera
+  follows the player, clamped to the stage edges. The popup size button
+  switches between **x1** (the original release layout, the default, 1:1
+  pixels) and **x2** (compact pixel-exact 2x layouts fitted to the 480 x 272
+  screen).
 - Runs on every PSP model, including the PSP-1000 (32 MB), and in PPSSPP.
 - **Tomb of the Mask: Color:** all levels of three stages, painting the floor,
-  the palettes, masks, revives, settings and the same languages (plus the
-  optional Ukrainian fan translation).
+  the palettes, masks, revives, settings and the same languages (English by
+  default; German, Spanish, French, Italian, Portuguese, Russian, Japanese,
+  Korean, Chinese and Ukrainian with the builder's fan-translations option).
 
 ## Tested game versions
 
@@ -188,7 +196,7 @@ to use (`--no-input` makes it fail instead).
 | `--no-auto-art` | no icon / background from the logo, only the images given | off |
 | `--engine EBOOT` | use another engine `EBOOT.PBP` | the bundled engine |
 | `--data-file` | also write the data as a separate `TOTM.DAT` (emulator tests) | off |
-| `--fan-translations` | include the Ukrainian fan translation (Tomb of the Mask and Color) | off |
+| `--fan-translations` | include the fan translations (Tomb of the Mask: Ukrainian; Color: German, Spanish, French, Italian, Portuguese, Russian, Japanese, Korean, Chinese, Ukrainian) | off |
 | `-v`, `--verbose` | show every extraction step | off |
 | `-q`, `--quiet` | print only errors and the result path | off |
 | `--no-input` | never ask; fail when no package is found | off |
@@ -245,10 +253,18 @@ the memory stick and start it from the Game menu. In PPSSPP, open that
 
 Progress, coins, masks and settings are saved on the memory stick as a normal
 PSP save. **Settings** has: load, save and reset the progress; music; sound
-effects; 60 fps (off = 30 fps); credits; the language (the first run follows
-the PSP's system language; the button cycles through the ten languages, or
-eleven with the Ukrainian fan translation). Color's **Settings** has the same
-load, save, reset, music, sound, 60 fps, credits and language controls.
+effects; 60 fps (off = 30 fps); map size (x1, x2 or x3; 12, 24 or 36 px
+cells); credits; the language (the first run follows the PSP's system
+language; the button cycles through the ten languages, or eleven with the
+Ukrainian fan translation). Color's **Settings** has the same controls except
+the map scale is x2 (default, 24 px cells) or x3 (36 px cells); a zoomed stage
+larger than the viewport follows the player with the camera clamped to the
+stage edges. Both games also have a popup size button: **x1** (the default)
+keeps the exact original release layout at 1:1 pixels, and **x2** draws crisp
+integer-doubled popups with compact reflow that fits the 480 x 272 screen.
+The free chest's cooldown is kept in the save. Color builds in English by default, and the builder's
+fan-translations option adds German, Spanish, French, Italian, Portuguese,
+Russian, Japanese, Korean, Chinese and Ukrainian.
 
 The saves are in `PSP/SAVEDATA/` from the root of the storage the game runs
 from (the memory stick, or a PSP Go's internal storage):

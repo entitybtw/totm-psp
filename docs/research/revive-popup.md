@@ -1,11 +1,10 @@
 # PopupSaveGame (revive) - SaveGameController
 
-Source: APK 1.15.1 `lib/arm64-v8a/libil2cpp.so` + `global-metadata.dat`
+Source: the Android 1.15.1 package data, and the WebGL reference bundle
 `build/webgl-ref/data.unity3d` for the prefab, clip names and AnimationClips.
-reading the package only; the WebGL build's own code (reference) was not re-read (the
-old /tmp dump is gone), the Android code is assumed to be the same.
+The Android and WebGL builds are assumed to behave the same.
 
-Addresses (RVA): Start 0xb480c4, Update 0xb48ae0, Save 0xb48da4,
+Reference entries (RVA): Start 0xb480c4, Update 0xb48ae0, Save 0xb48da4,
 BtnSaveCoinsPressed 0xb49014, Close 0xb496ec (BtnExitPressed = `b Close`),
 CloseArcade 0xb49a28, `<ShowContent>d__44.MoveNext` 0x1018f04,
 `<HideContentAndClose>d__45.MoveNext` 0x1018218, .ctor 0xb49b74,
@@ -74,13 +73,13 @@ timeout -> Close. barTimeoutMask.fillAmount = time / timeout (fills 0 -> 1).
 - ReviveManHappy (0.667 s): Revive_1..8.
 - ReviveManSad (1.0 s): Give_up_1..12.
 - ReviveSkull (0.917 s): GameOver_1..11.
-Key values recorded from the clip: key 1 for the first two steps,
+Key values read from the clip: key 1 for the first two steps,
 then key k, key 0 at the end (as recorded; not cross-checked in a player).
 
 ## PSP port (src/totm/app.c draw_revive)
 
 - No adverts: btn_continueVideo left out; cell_coins in its layout place.
-- not recorded: the 0.03 s settle moves (state 4) and the exact hide timings
+- Not recorded: the 0.03 s settle moves (state 4) and the exact hide timings
   (taken as the show run backwards in 0.3 s).
 - Layout gap: cells_container is a centred VerticalLayoutGroup (no padding or
   spacing) but the background's top is fixed at 68, so the two do not line up

@@ -1,5 +1,5 @@
 """Read a Unity MonoBehaviour's serialized fields with the field types from
-IL2CPP metadata (IL2CPP builds strip the type trees).
+the package metadata (the build has no type trees).
 
     PYTHONPATH=builder python3 -m totm_builder il2cpp-serial <game.apk | il2cpp dir> <data.unity3d | assets file> Class [...]
 
@@ -44,7 +44,7 @@ def _sx32(v):
 
 
 def _compressed_u32(b, p):
-    """IL2CPP's ReadCompressedUInt32: (value, next position)."""
+    """ReadCompressedUInt32: (value, next position)."""
     v = b[p]
     if v & 0x80 == 0:
         return v, p + 1

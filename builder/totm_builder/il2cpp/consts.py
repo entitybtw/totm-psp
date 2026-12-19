@@ -1,9 +1,8 @@
-"""Read the constants and constant arrays that IL2CPP methods return.
+"""Read the constants and constant arrays returned by simple package routines.
 
     PYTHONPATH=builder python3 -m totm_builder il2cpp-consts <game.apk | dir> Class[.method] ...
 
-For each matching method with code, prints what a small ARM64 evaluator
-finds in it:
+For each matching entry, prints what a small value evaluator finds:
 
     const <value>                 `mov w0, #n` / `fmov s0, #f` / literal load
                                   followed by `ret` (also `csel` between two
@@ -15,9 +14,9 @@ finds in it:
                                   RuntimeHelpers.InitializeArray(arr, field):
                                   the field's RVA data from the metadata
 
-It is not a read: it follows a method's straight-line code from its
-start, tracks registers set by adrp/add/ldr/mov/orr/fmov, and records the
-calls it understands.  Anything else is reported as `?`.
+The evaluator follows a routine's straight-line instructions from its start,
+tracks registers set by adrp/add/ldr/mov/orr/fmov, and records the calls it
+understands.  Anything else is reported as `?`.
 
 Metadata usages (v27): a code slot points at a word holding
 (usage << 29) | (index << 1) | 1; before v27 the slot's variable is listed

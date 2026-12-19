@@ -45,10 +45,17 @@ static void state(void)
     bound_page = cur_page;
 }
 
+/* draw only inside [l, r) x [t, b): PSPSDK's scissor takes x, y, width, height */
 void dr_clip(int l, int t, int r, int b)
 {
+    if (l < 0) l = 0;
+    if (t < 0) t = 0;
+    if (r > 480) r = 480;
+    if (b > 272) b = 272;
+    if (r < l) r = l;
+    if (b < t) b = t;
     dr_flush();
-    sceGuScissor(l < 0 ? 0 : l, t < 0 ? 0 : t, r > 480 ? 480 : r, b > 272 ? 272 : b);
+    sceGuScissor(l, t, r - l, b - t);
 }
 
 void dr_flush(void)
@@ -167,6 +174,13 @@ void dr_rect(float x, float y, float w, float h, uint32_t c)
 {
     if (w <= 0 || h <= 0) return;
     x = ZX(x); y = ZY(y); w *= zoom_k; h *= zoom_k;
+    if (zoom_k != 1) {   /* popups: keep scaled solid edges on whole pixels */
+        float x0 = fm_floorf(x + 0.5f), y0 = fm_floorf(y + 0.5f);
+        float x1 = fm_floorf(x + w + 0.5f), y1 = fm_floorf(y + h + 0.5f);
+        if (x1 <= x0) x1 = x0 + 1;
+        if (y1 <= y0) y1 = y0 + 1;
+        x = x0; y = y0; w = x1 - x0; h = y1 - y0;
+    }
     if (scene_rot) { box_tris(WHITE_U, WHITE_V, WHITE_U + 1, WHITE_V + 1, c, x, y, x + w, y + h); return; }
     need(GU_SPRITES, 2);
     put(WHITE_U, WHITE_V, c, x, y);

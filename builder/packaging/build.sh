@@ -50,7 +50,7 @@ case "$OS" in linux) NAME=totm-builder-bin ;; macos) NAME=totm-builder-macos ;; 
   --add-data "$ROOT/builder/totm_builder/fan_translations.json:totm_builder" \
   --add-data "$ROOT/builder/totm_builder/color_strings.json:totm_builder" \
   --add-data "$ROOT/builder/totm_builder/resources:totm_builder/resources" \
-  --hidden-import totm_builder.gui --hidden-import totm_builder.cli --hidden-import totm_builder.detect --hidden-import totm_builder.build \
+  --hidden-import totm_builder.gui --hidden-import totm_builder.gui_window --hidden-import totm_builder.cli --hidden-import totm_builder.detect --hidden-import totm_builder.build \
   --hidden-import totm_builder.assets --hidden-import totm_builder.audio --hidden-import totm_builder.container --hidden-import totm_builder.pbp \
   --hidden-import totm_builder.totm.extract --hidden-import totm_builder.totm.unity --hidden-import totm_builder.totm.levels \
   --hidden-import totm_builder.totm.sprites --hidden-import totm_builder.totm.font --hidden-import totm_builder.totm.pak \

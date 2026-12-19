@@ -5,7 +5,6 @@
 #include <string.h>
 #include <stdio.h>
 #if defined(TOTM_BOOT_TEST) || defined(COLOR_BOOT_TEST)
-#include <pspiofilemgr.h>
 static void note(const char *m) { sceIoDevctl("emulator:", 2, (void *)m, strlen(m), 0, 0); }
 #else
 #define note(m) ((void)0)

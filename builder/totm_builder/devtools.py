@@ -15,9 +15,9 @@ TOOLS = {
     'color-data': ('color.extract', 'the Color data container (COLOR.DAT)'),
     'levels': ('totm.level_versions', 'level format report of a package'),
     'manifest': ('apk_manifest', 'package name and version of an APK / XAPK'),
-    'il2cpp-enums': ('il2cpp.enums', "an enum's names and values from IL2CPP metadata"),
-    'il2cpp-methods': ('il2cpp.methods', 'IL2CPP method names -> entry addresses'),
-    'il2cpp-consts': ('il2cpp.consts', 'constants that IL2CPP methods return'),
+    'il2cpp-enums': ('il2cpp.enums', "an enum's names and values from the package metadata"),
+    'il2cpp-methods': ('il2cpp.methods', 'method names -> entry addresses'),
+    'il2cpp-consts': ('il2cpp.consts', 'constants returned by simple package routines'),
     'il2cpp-serial': ('il2cpp.serial', "a MonoBehaviour's serialized fields as JSON"),
 }
 

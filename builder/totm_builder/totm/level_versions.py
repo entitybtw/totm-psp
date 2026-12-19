@@ -3,7 +3,7 @@
     PYTHONPATH=builder python3 -m totm_builder levels <game.apk | game.xapk> [report_dir]
 
 Writes <report_dir>/<package>-<version>.json (default data/level-versions/):
-the version's LevelTileType table (read from its own global-metadata.dat),
+the version's LevelTileType table (read from its own metadata),
 how its values map onto the runtime's numbering, and an inventory of the
 level cells, with every value the runtime does not know listed instead of
 being guessed at.

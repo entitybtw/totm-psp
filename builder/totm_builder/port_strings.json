@@ -335,5 +335,29 @@
     "ja": "アナログ: カーソル",
     "ko": "아날로그 스틱: 커서",
     "zh-CHT": "類比搖桿: 游標"
+  },
+  "port.mapSize": {
+    "en": "MAP x{0}",
+    "de": "KARTE x{0}",
+    "es": "MAPA x{0}",
+    "fr": "CARTE x{0}",
+    "it": "MAPPA x{0}",
+    "pt": "MAPA x{0}",
+    "ru": "ПОЛЕ x{0}",
+    "ja": "マップ x{0}",
+    "ko": "맵 x{0}",
+    "zh-CHT": "地图 x{0}"
+  },
+  "port.popupSize": {
+    "en": "POPUP x{0}",
+    "de": "POPUP x{0}",
+    "es": "POPUP x{0}",
+    "fr": "POPUP x{0}",
+    "it": "POPUP x{0}",
+    "pt": "POPUP x{0}",
+    "ru": "ПОПАП x{0}",
+    "ja": "ポップ x{0}",
+    "ko": "팝업 x{0}",
+    "zh-CHT": "POPUP x{0}"
   }
 }

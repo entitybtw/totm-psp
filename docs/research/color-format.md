@@ -6,15 +6,15 @@ reader and the engine.
 
 ## Inputs read
 
-| Copy | Unity | IL2CPP metadata | Notes |
+| Copy | Unity | Metadata | Notes |
 |---|---|---|---|
 | Android XAPK 1.10.57 (`com.playgendary.tombpaint`) | 6000.0.71f1 | v31 | builder input |
-| WebGL build (pg.io, built 2023-11-14) | 2021.3.32f1 | v29 (reference) | behaviour reference only |
+| WebGL build (pg.io, built 2023-11-14) | 2021.3.32f1 | v29 | behaviour reference only |
 
 XAPK layout: `com.playgendary.tombpaint.apk` (game data under
 `assets/bin/Data/`: `data.unity3d` ~6 MB UnityFS bundle, `sharedassets1.resource`
 for audio, `Managed/Metadata/global-metadata.dat`), plus
-`config.arm64_v8a.apk` / `config.armeabi_v7a.apk` with `libil2cpp.so`.
+`config.arm64_v8a.apk` / `config.armeabi_v7a.apk` with the native library.
 
 The WebGL `Desktop.data.unityweb` is gzip → `UnityWebData1.0` (header: u32
 header size, then {u32 offset, u32 size, u32 name length, name} records),
@@ -118,7 +118,7 @@ be English, set on UI prefabs (to confirm when reading UI objects).
   `Tramplin`, `Cannon`, `Bat`, `Snake_*`, `Monkey_*`, `Revive`, `Button`,
   `PopUp`, `Buy`, `Logo`, 17 × `Mask*`, …
 
-## Win test (arm64 `libil2cpp.so`, read 2026-12-06)
+## Win test (Android build notes, 2026-12-06)
 
 - `LevelLoader.ProcessPointsAndCoins` (0x1cbef34): every `Coin`(19) and
   `Dot`(31) cell index goes into a list and becomes `Dot`; then
@@ -137,7 +137,7 @@ be English, set on UI prefabs (to confirm when reading UI objects).
   stops input and calls `GameStateController.CompleteLevel(0)`. A stage is
   won by painting every counted cell; there is no exit tile.
 
-## Speed and palettes (read 2026-12-06)
+## Speed and palettes (recorded 2026-12-06)
 
 - `DataManager.get_playerSpeed` returns the constant 5.0 (units a second),
   as do `get_reviveTimeout`, `get_powerupCooldown` and
@@ -146,15 +146,16 @@ be English, set on UI prefabs (to confirm when reading UI objects).
   `src/arcade/player.c` movement carries over unchanged: the Color tile is
   also 0.12 units (`DataManager.tileSize`, set in `DataManager..cctor`,
   copied to `LevelLoader.tileSize` in `AddTiles`).
-- `GameController` (scene MonoBehaviour, read with
-  `builder/totm_builder/il2cpp/serial.py`, which handles metadata v29/v31
+- `GameController` (scene MonoBehaviour, read from the package's
+  serialized fields with `builder/totm_builder/il2cpp/serial.py`, which
+  handles metadata v29/v31
   `attributeData` since this session): `mainColors[13]` and `subColors[13]`
   RGBA float pairs, plus `blendTextures[13]` / `blendTexturesSmall[13]`
   sprites (one per palette), `_yellowColor` (1, .965, 0), `_greenColor`
   (0, 1, .824), `_freezeColor` (.729 grey). `PlayerController.mainColor` is
   the same yellow.
 
-## Palette choice, timers, revive (arm64, read 2026-12-06)
+## Palette choice, timers, revive (notes from 2026-12-06)
 
 - `GameController.InitWithLevelIndex`: palette `i = activeLevel %
   mainColors.Length` (13). `_activeColorPair = (mainColors[i],
@@ -170,11 +171,11 @@ be English, set on UI prefabs (to confirm when reading UI objects).
   config, these are the offline defaults): `revive_cost` 50 coins,
   `coins_for_video` 50, IAP coin packs 250 / 500 / 900,
   `free_level_skips_count` 1, `free_revives_count_for_premium` 5. Field
-  offsets read with the type's `fieldOffsets` entry; the method has no
+  offsets come from the type's `fieldOffsets` entry; the routine has no
   per-field const table, so `il2cpp/consts.py` reports `?` for it.
 - `DataManager.get_coinChance` 0.05, `get_bonusCoinChance` 0.30.
 
-## Death and the revive popup (arm64 1.10.57, read 2026-12-08)
+## Death and the revive popup (1.10.57 notes, 2026-12-08)
 
 - `GameController.ProcessPlayerDeath` shakes the game
   (`ShakeGameWithRotation`, 4.0), sets `stageFailed` / `loseReason`, then
@@ -208,7 +209,7 @@ be English, set on UI prefabs (to confirm when reading UI objects).
   `ProcessGameSaving(1)`; on failure it opens the shop or an offer (dropped).
   So `COLOR_REVIVES` is 255, the cap of the shared uint8 counter.
 
-## The revive popup's animation (arm64 1.10.57, read 2026-12-12)
+## The revive popup's animation (1.10.57 notes, 2026-12-12)
 
 `PopupReviveController` fields from 0x28: progressBar, lblCoinsValue, image,
 timeBar, btnContinue, btnCoins, btnCoinsText, coinsBlock (0x60),

@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The original's balance data, extracted from the user's APK by the builder (builder/totm_builder/economy.py ->
+/* The original's balance data, extracted from the user's APK by the builder (builder/totm_builder/totm/economy.py ->
  * the "economy" data entry) and loaded by tm_economy_load (economy.c): DataManager getters, GameSettings,
  * MissionsSettings. */
 typedef struct {

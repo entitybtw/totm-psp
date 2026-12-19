@@ -76,7 +76,7 @@ static void synthetic(void)
     CHECK(color_paintable() == 5, "paintable %d", color_paintable());   /* the entry cell counts too */
     CHECK(color_paint_rgb() == 0xff0000, "paint rgb %06x", color_paint_rgb());
     CHECK(color_view(HUD_BOTTOM, 272) == 2.0, "color_view is not the 24 px cell: %.2f", color_view(HUD_BOTTOM, 272));
-    CHECK(color_view_half() == 5 * TT, "view half %d", (int)color_view_half());
+    CHECK(color_view_half() == (int32_t)((272 - HUD_BOTTOM) / 2.0 / 24 * TT + 0.5), "view half %d", (int)color_view_half());
     {
         /* a 3-row stage fits whole, centred in the viewport under the HUD */
         const tm_game *g = color_game();
@@ -105,13 +105,12 @@ static void synthetic(void)
         CHECK(!color_load(bad, sizeof bad, pal, sizeof pal, mk, sizeof mk), "truncated levels accepted");
     }
     {
-        /* a 7 x 12 stage: the 24 px cell does not fit vertically, so the view scrolls with the
-         * player between the stage's bottom and top edges; the cell stays whole-pixel */
+        /* a 7 x 12 stage at the default x2 (24 px cell): taller than the 212 px viewport,
+         * so the camera follows the player and clamps at the stage edges; x is centred */
         static uint8_t tall[3 * (3 + 7 * 12)];
         static uint8_t tpal[8 + 13 * 8 + 12], tmk[8 + 24 + 4];
         const tm_game *g;
-        int s2, y, x, view_h = 272 - HUD_BOTTOM, half;
-        int32_t center;
+        int s2, y, x;
         for (s2 = 0; s2 < 3; ++s2) {
             uint8_t *r = tall + s2 * (3 + 7 * 12);
             r[0] = 0; r[1] = 7; r[2] = 12;
@@ -125,19 +124,64 @@ static void synthetic(void)
         CHECK(color_load(tall, sizeof tall, tpal, sizeof tpal, tmk, sizeof tmk), "tall data rejected");
         CHECK(color_begin(0, 0, 0, 7), "tall begin");
         g = color_game();
-        CHECK(color_view(HUD_BOTTOM, 272) == 2.0, "tall view is not 24 px");
-        center = (int32_t)((g->h - 1) * (TT / 2) + (int64_t)(((HUD_BOTTOM + 272) / 2 - 136)) * TT / 24);
-        half = (int32_t)((int64_t)(g->h * 24 - view_h) * TT / (2 * 24));
-        CHECK(g->cam_y == center - half, "tall bottom camera %d, want %d", (int)g->cam_y, (int)(center - half));
-        color_game()->y = 5 * TT;
-        color_view(HUD_BOTTOM, 272);
+        CHECK(color_get_scale() == 2, "default scale %d, want 2", color_get_scale());
+        CHECK(color_view(HUD_BOTTOM, 272) == 2.0, "tall view %.3f, want 2.0", color_view(HUD_BOTTOM, 272));
         {
-            int32_t shift = (int32_t)((int64_t)(((HUD_BOTTOM + 272) / 2 - 136)) * TT / 24);
-            CHECK(g->cam_y == 5 * TT + shift, "tall middle camera %d, want %d", (int)g->cam_y, (int)(5 * TT + shift));
+            int64_t min_y = -TT / 2 + (int64_t)(272 - 136) * TT / 24;
+            int64_t max_y = (int64_t)(g->h - 1) * TT + TT / 2 - (int64_t)(136 - HUD_BOTTOM) * TT / 24;
+            CHECK(g->w * 24 <= 480, "tall width does not fit");
+            CHECK(g->cam_x == (int32_t)((g->w - 1) * (TT / 2)), "x camera not centred: %d", (int)g->cam_x);
+            color_game()->y = 0; color_view(HUD_BOTTOM, 272);
+            CHECK(g->cam_y == min_y, "x2 low clamp %d, want %d", (int)g->cam_y, (int)min_y);
+            color_game()->y = 5 * TT; color_view(HUD_BOTTOM, 272);
+            CHECK(g->cam_y == 5 * TT + (int64_t)30 * TT / 24, "x2 follow %d", (int)g->cam_y);
+            color_game()->y = 11 * TT; color_view(HUD_BOTTOM, 272);
+            CHECK(g->cam_y == max_y, "x2 high clamp %d, want %d", (int)g->cam_y, (int)max_y);
         }
-        color_game()->y = 11 * TT;
-        color_view(HUD_BOTTOM, 272);
-        CHECK(g->cam_y == center + half, "tall top camera %d, want %d", (int)g->cam_y, (int)(center + half));
+        /* x3 (36 px a cell) on a 20 x 12 stage: follows on both axes and clamps at the edges */
+        {
+            static uint8_t wd[3 * (3 + 20 * 12)], wp[8 + 13 * 8 + 12], wm[8 + 24 + 4];
+            const tm_game *wgp;
+            int s3, y3, x3;
+            for (s3 = 0; s3 < 3; ++s3) {
+                uint8_t *r = wd + s3 * (3 + 20 * 12);
+                r[0] = 0; r[1] = 20; r[2] = 12;
+                for (y3 = 0; y3 < 12; ++y3)
+                    for (x3 = 0; x3 < 20; ++x3)
+                        r[3 + y3 * 20 + x3] = (x3 == 0 || x3 == 19 || y3 == 0 || y3 == 11) ? 3 : 31;
+                r[3 + 1 * 20 + 1] = 1;
+            }
+            memcpy(wp, pal, sizeof wp); memcpy(wm, mk, sizeof wm);
+            CHECK(color_load(wd, sizeof wd, wp, sizeof wp, wm, sizeof wm), "wide data rejected");
+            CHECK(color_begin(0, 0, 0, 7), "wide begin");
+            wgp = color_game();
+            color_set_scale(3);
+            CHECK(color_get_scale() == 3, "scale %d", color_get_scale());
+            CHECK(color_view(HUD_BOTTOM, 272) == 3.0, "wide fixed x3 %.3f", color_view(HUD_BOTTOM, 272));
+            CHECK(color_view_half() == (int32_t)((272 - HUD_BOTTOM) / 2.0 / 36 * TT + 0.5), "x3 view half %d",
+                  (int)color_view_half());
+            {
+                int64_t hw = (int64_t)240 * TT / 36, min_x = -TT / 2 + hw, max_x = (int64_t)19 * TT + TT / 2 - hw;
+                int64_t min_y = -TT / 2 + (int64_t)136 * TT / 36;
+                int64_t max_y = (int64_t)11 * TT + TT / 2 - (int64_t)76 * TT / 36;
+                color_game()->x = 10 * TT; color_game()->y = 5 * TT;
+                color_view(HUD_BOTTOM, 272);
+                CHECK(wgp->cam_x == 10 * TT, "wide x follow %d", (int)wgp->cam_x);
+                CHECK(wgp->cam_y == (int64_t)5 * TT + (int64_t)30 * TT / 36, "wide y follow %d", (int)wgp->cam_y);
+                CHECK(136 - (int64_t)(wgp->y - wgp->cam_y) * 36 / TT >= (HUD_BOTTOM + 272) / 2 - 1,
+                      "wide follower not centred in the viewport");
+                color_game()->x = 0; color_game()->y = 0; color_view(HUD_BOTTOM, 272);
+                CHECK(wgp->cam_x == min_x && wgp->cam_y == min_y, "wide low clamp %d,%d want %d,%d",
+                      (int)wgp->cam_x, (int)wgp->cam_y, (int)min_x, (int)min_y);
+                color_game()->x = 19 * TT; color_game()->y = 11 * TT; color_view(HUD_BOTTOM, 272);
+                CHECK(wgp->cam_x == max_x && wgp->cam_y == max_y, "wide high clamp %d,%d want %d,%d",
+                      (int)wgp->cam_x, (int)wgp->cam_y, (int)max_x, (int)max_y);
+            }
+        }
+        color_set_scale(2);
+        CHECK(color_get_scale() == 2, "scale reset");
+        color_set_scale(0);
+        CHECK(color_get_scale() == 2, "invalid scale must fall back to x2");
     }
 }
 
@@ -155,6 +199,7 @@ static void real(const char *path)
     CHECK(lv && pal && mk, "entries missing");
     if (!lv || !pal || !mk) return;
     CHECK(color_load(lv, ls, pal, ps, mk, ms), "COLOR.DAT rejected");
+    color_set_scale(2);
     srand(1);
     rec = lv;
     for (level = 0; level < color_level_count(); ++level)
@@ -163,8 +208,13 @@ static void real(const char *path)
             int i, coins = 0, dots = 0;
             CHECK(color_begin(level, stage, 0, (uint32_t)(level * 3 + stage + 1)), "%d.%d: begin", level + 1, stage + 1);
             g = color_game();
-            CHECK(color_view(HUD_BOTTOM, 272) == 2.0, "%d.%d: view is not 24 px", level + 1, stage + 1);
-            CHECK(g->w * 24 <= 480, "%d.%d: %d columns do not fit 480 px", level + 1, stage + 1, g->w);
+            {
+                double ms = color_view(HUD_BOTTOM, 272);
+                int cell = (int)(ms * 12 + 0.5);
+                CHECK(ms == 2.0, "%d.%d: map size %.3f, want the default x2 (2)", level + 1, stage + 1, ms);
+                CHECK(g->w * cell <= 480,
+                      "%d.%d: %dx%d stage at %d px is wider than the screen", level + 1, stage + 1, g->w, g->h, cell);
+            }
             /* AddTiles / TileIsOkForEnter: the start stands on a wall; 21 stages (two with no Enter)
              * start off the authored Enter, on the first fit Coin */
             {

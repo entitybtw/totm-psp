@@ -508,9 +508,7 @@ def build(env, fsb: dict, log=print, on=None, mask_art=None, mask_clips=(), fan_
         if bank is None:
             lacking.append(name)
             continue
-        data = audio.to_s16(audio.decode_fsb(bank))
-        while len(data) >= 2 and data[-2:] == b'\0\0':   # trailing silence (Start: 2 s of it)
-            data = data[:-2]
+        data = audio.trim_silence(audio.to_s16(audio.decode_fsb(bank)))
         clips.append((name, data))
     music = {}
     for name, entry in MUSIC.items():

@@ -3,7 +3,7 @@
 Tooling (next.md item D):
 
 - `python -m totm_builder il2cpp-enums <apk|xapk|global-metadata.dat> [Enum]` reads an
-  enum's constants from IL2CPP metadata v24..v31 (fields found by name, size
+  enum's constants from package metadata v24..v31 (fields found by name, size
   by blob stride, end by the type definition's field_count).
 - `python -m totm_builder manifest <apk|xapk>` reads package / versionName /
   versionCode from the binary AndroidManifest.xml (base APK of an XAPK).
@@ -31,7 +31,8 @@ name has the same value, so no remap is needed for these two. Values the
 runtime has no behaviour or art for: Scull (20), ColorTile (32) - neither
 occurs in the 1.15.1 stages; ColorTile is the bot event's floor (`event_1`).
 
-The values 17 / 163 / 229 are not in 1.15.1's own enum. read from the
+The values 17 / 163 / 229 are not in 1.15.1's own enum. From the 1.15.1
+package notes:
 `LevelLoader.AddOthersTiles` (0xbf5dc0) switches on the raw cell byte; for
 17, 163 and 229 every branch ends at `prefab = null` (0xbf63e4) and the
 `if (prefab)` test (0xbf6bcc) skips the cell, so nothing is spawned.

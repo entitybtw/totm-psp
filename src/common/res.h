@@ -21,7 +21,7 @@ int res_open(const void *pak, uint32_t size);
 /* Sprite by APK sprite name, -1 if none. */
 int res_sprite(const char *name);
 const ResSprite *res_sprite_at(int index);
-/* The font sprite hm_<codepoint> (builder/totm_builder/lang_art.py), -1 if none; memoised. */
+/* The font sprite hm_<codepoint> (builder/totm_builder/totm/lang_art.py), -1 if none; memoised. */
 int res_glyph(unsigned ch);
 #define RES_PAGE_BYTES (512u * 512u / 2u)   /* T4 */
 const void *res_page(int page);
