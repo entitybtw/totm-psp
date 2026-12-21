@@ -2,11 +2,12 @@
 
 ## 0.2.0 — 2026-12-21
 
-A full release of the PSP port and the builder. No game files are included:
+An update to the PSP port and the builder. No game files are included:
 the builder still makes the game from your own copy of the Android package.
-Compared with 0.1.0 this release finishes the Color port's features, adds map
-and popup scaling to both games, adds fan translations, fixes several chest,
-font and rendering bugs, and makes builder output deterministic.
+Compared with 0.1.0 this update brings Color's localization and scaling, map
+and popup size settings in both games, fan translations, chest, font and
+rendering fixes, deterministic builder output, and a large refactoring of the
+engine and builder sources.
 
 ### Tomb of the Mask: Color
 
@@ -89,19 +90,39 @@ font and rendering bugs, and makes builder output deterministic.
   (Windows 64-bit), the Python wheel and the source archive. The wheel and
   sdist include both updated engines.
 
-### Under the hood and checks
+### Refactoring
 
-- Source tree reorganized into `src/platform/`, `src/common/`, `src/totm/`,
-  `src/arcade/` and `src/color/`; the TotM front end split into `app_*.c`
-  files; the reference Engine port is no longer linked into the EBOOT; dead
-  code removed; the PSP build uses `-Werror`; host tests compile with
-  `-Wall -Wextra` and ASan/UBSan.
-- New tests cover deterministic builder output, Color strings/font glyph
+- **Engine source layout:** `src/` was reorganized into `src/platform/`,
+  `src/common/`, `src/totm/`, `src/arcade/` and `src/color/`. The monolithic
+  TotM front end (`app.c`) was split into focused `app_*.c` modules (stage,
+  home, map, popup, roulette, intro, HUD, screen, save, audio, tasks, draw,
+  backdrop), with live stage state separated from the shared app struct.
+- **Shared layers:** one platform layer for save writing, frame dumps,
+  HOME/sleep setup, graphics, audio/music/sfx and data loading serves both
+  engines; shared arcade rules, economy, masks, progress, UI widgets, text
+  rendering and pointer navigation live in `src/arcade/` and `src/common/`.
+  Color's save, navigation and audio code was split into `save.c`, `nav.c`
+  and `audio.c`. The reference Engine port is no longer linked into the EBOOT,
+  dead code and unused exports were removed, and fast-math helpers are explicit.
+- **Builder refactoring:** the Python package was reorganized into `totm/`,
+  `color/` and `il2cpp/` subpackages with one package reader, package-relative
+  imports (no `sys.path` hack), developer tools as CLI subcommands, a shared
+  `data_path()` helper and audio `trim_silence()`; the Qt window was split into
+  `gui.py` + `gui_window.py` with Qt imported only when the window opens, so the
+  CLI works without a display.
+- **Build and tests:** the PSP build uses `-Werror`, host tests use one
+  `host_test` rule with gnu11, `-Wall -Wextra` and ASan/UBSan. Tests were
+  extended and hardened (31 builder tests plus all host tests), boot tests pin
+  their time sources, and frame-dump references are compared byte for byte.
+  New tests cover deterministic builder output, Color strings/font glyph
   extraction, the 348 Color stages and Auto/fixed cameras, x1/x2 popup hit
-  zones, the free-chest save/cooldown, and all UI languages in the PPSSPP boot
-  tests. Frame-dump references are compared byte for byte.
+  zones, the free-chest save/cooldown, and UI languages in the PPSSPP boot
+  tests.
+
+### Verification
+
 - Verified with `make test`, `make test-color`, `make engine`,
-  `make engine-color`, PPSSPP boot tests for both games (including all tested
+  `make engine-color`, PPSSPP boot tests for both games (including tested
   languages and fan translations), EBOOT boot tests and frame reference
   comparisons (0 mismatches). The new scaling, popup, chest and Color features
   still need verification on a real PSP-1000.
