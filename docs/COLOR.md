@@ -1,8 +1,10 @@
 # totm-color — design
 
-The second game, a second engine beside the first. Status: engine skeleton
-and builder path working (C0–C3), gameplay and screens in progress; the work
-items live in `docs/NEXT.md` (C0–C6).
+The second game, a second engine beside the first. Status: playable port —
+all 348 stages of Color 1.10.57, painting, palettes, masks, revives, menus,
+settings, audio, saves, localization, map scaling and popup sizes are
+implemented. Verified with host tests and PPSSPP boot tests; the remaining
+real-hardware checks live in `docs/NEXT.md`.
 
 ## Goal
 
@@ -138,20 +140,11 @@ language and `make test-psp-color-fan` in `uk`.
 
 ## Gameplay scope
 
-TBD in C1, after the format and behaviour notes exist. Expected deltas from
-the first game: painted-tile state per cell, colour identities, win conditions
-based on painting, and possibly different UI screens and progression. Mask and
-arcade systems are kept only if the data shows they exist in Color.
-
-## Open questions
-
-- C0: shared module vs separate engine directory; how the Makefile and tests
-  are split.
-- C1: level format and whether the same `TOTMDAT` container is reused.
-- C1: which systems (masks, shop, missions, arcade) exist in Color at all.
-- Localisation: which languages the Color build ships.
-- Saves: folder name and whether save data can be shared with the first game
-  (assume no; separate folder).
+Color reuses the arcade movement, traps and timing (`src/arcade/`) with its
+own painted-tile state per cell, palette and stage rules in
+`src/color/game.c`. All 348 stages load, play and count their paint in the
+host and PPSSPP tests; Color has its own save folder and masks from the
+package data, and no shop or missions.
 
 ## Done criteria
 
