@@ -121,6 +121,13 @@ void gfx_init(void)
     sceGuEnable(GU_BLEND);
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuClearColor(0xff12121a);
+    /* VRAM keeps whatever the previous program left there: clear BOTH colour
+     * buffers before the display is switched on, or the first frames show
+     * that leftover as coloured noise (real hardware only; PPSSPP zeroes it) */
+    sceGuClear(GU_COLOR_BUFFER_BIT);
+    sceGuDrawBufferList(GU_PSM_5551, (void *)VRAM_DRAW1, BUF_WIDTH);
+    sceGuClear(GU_COLOR_BUFFER_BIT);
+    sceGuDrawBufferList(GU_PSM_5551, (void *)VRAM_DRAW0, BUF_WIDTH);
     sceGuFinish();
     sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE);
     sceDisplayWaitVblankStart();

@@ -250,6 +250,9 @@ int main(int argc, char **argv)
     /* the top of the official clock range (the PSP boots homebrew at 222 MHz):
      * 60 fps needs the headroom */
     system_start(arcade_mode_save);   /* the reference progress is saved on every change */
+    /* the screen is ours from here: until gfx_init the display still scans out
+     * whatever framebuffer the previous program left set up */
+    gfx_init();
     data_load(argc > 0 ? argv[0] : 0, "TOTM.DAT");
 #ifdef TOTM_BOOT_TEST
     {
@@ -288,7 +291,6 @@ int main(int argc, char **argv)
     sceKernelDcacheWritebackAll();
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-    gfx_init();
     gfx_load_tiles(pak.atlas_rgba, pak.hdr->atlas_w, pak.hdr->atlas_h);
     gfx_load_font(pak.font_rgba, pak.hdr->font_w, pak.hdr->font_h);
     gfx_font_set((const GfxGlyph *)pak.glyphs, pak.hdr->n_glyphs,

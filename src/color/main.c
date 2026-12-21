@@ -288,6 +288,9 @@ int main(int argc, char *argv[])
 #endif
     const char *failed;
     system_start(0);   /* the progress is saved on every change */
+    /* the screen is ours from here: until gfx_init the display still scans out
+     * whatever framebuffer the previous program left set up */
+    gfx_init();
     data_load(argc > 0 ? argv[0] : 0, "COLOR.DAT");
     levels = data_get("levels"); palettes = data_get("palettes"); masks = data_get("masks");
     respak = data_get("res.pak"); sfx = data_get("sfx"); font = data_get("font"); ui = data_get("ui");
@@ -325,7 +328,6 @@ int main(int argc, char *argv[])
     sceKernelDcacheWritebackAll();
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-    gfx_init();
     gfx_set_interval(color_save.fps60 ? 1 : 2);
     hud_init();
     audio_init();

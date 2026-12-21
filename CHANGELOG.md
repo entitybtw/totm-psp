@@ -5,9 +5,16 @@
 An update to the PSP port and the builder. No game files are included:
 the builder still makes the game from your own copy of the Android package.
 Compared with 0.1.0 this update brings Color's localization and scaling, map
-and popup size settings in both games, fan translations, chest, font and
-rendering fixes, deterministic builder output, and a large refactoring of the
-engine and builder sources.
+and popup size settings in both games, fan translations, chest, font,
+rendering and startup glitch fixes, deterministic builder output, and a large
+refactoring of the engine and builder sources.
+
+### Both games
+
+- **Startup glitches fixed:** the display is taken over (`gfx_init()`) before
+  game data loads and both VRAM colour buffers are cleared before the display
+  is switched on, so on a real PSP the first frames no longer show the
+  previous program's picture or leftover framebuffer noise.
 
 ### Tomb of the Mask: Color
 
