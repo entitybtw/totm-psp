@@ -69,16 +69,19 @@ spacing (`HUD_LABEL_Y`, `HUD_DOTS_Y` in `src/color/hud.h`), leaving the
 viewport rows 60..272 (`HUD_BOTTOM`, `VIEW_TOP HUD_BOTTOM`, `VIEW_BOTTOM
 272`).
 
-Settings has a level scale: **x2** (the default) or **x3** (24 or 36 px
-a cell). Only pixel-perfect integer map sizes are used; fractional sizes
-would make art texels uneven. When a stage is larger than the 480 x 212 px
-viewport at the chosen scale, the camera follows the player and is clamped
-to the stage edges (`[-TT/2, (w-1)*TT + TT/2]` on both axes); when it fits
-it is centred (`camera_on_player()` in `src/color/game.c`). The width of
-every stage fits the 480 px screen at x2; taller stages scroll vertically.
-`color_view_half()` reports the actual viewport half-height in game units
-so off-screen traps and effects use the same view as the renderer. The scale
-is saved as `levelscale` (`2` or `3`); older saves with Auto/x1 load as x2.
+Settings has a level scale: **x1**, **x2** (the default), **x3** or **Auto**
+(12, 24 or 36 px a cell). Only pixel-perfect integer map sizes are used;
+fractional sizes would make art texels uneven. When a stage is larger than
+the 480 x 212 px viewport at the chosen fixed scale, the camera follows the
+player and is clamped to the stage edges (`[-TT/2, (w-1)*TT + TT/2]` on both
+axes); when it fits it is centred (`camera_on_player()` in `src/color/game.c`).
+**Auto** uses x2 when the whole stage fits the viewport at x2 (6 of the 348
+stages), and x1 otherwise; every stage fits whole at x1. `color_view_half()`
+reports the actual viewport half-height in game units so off-screen traps and
+effects use the same view as the renderer. The setting is saved as
+`levelscale` (`0` Auto, `1` x1, `2` x2, `3` x3; default `2`; older saves
+without the token load as x2). The Settings map button cycles
+x1 -> x2 -> x3 -> Auto -> x1.
 
 Color popups — the settings, credits, load and save windows and the revive
 screen — are pixel-exact. The Settings popup's size button switches them
@@ -99,7 +102,7 @@ saves without it load as `1`).
 Color ships no language TextAssets; its `CUI3` entry carries only English
 labels and congrats. The builder's
 `builder/totm_builder/color_strings.json` holds the port's own GPL-3.0
-translations of all Color UI text (38 keys: labels, congrats, prompts, popup
+translations of all Color UI text (39 keys: labels, congrats, prompts, popup
 buttons, credits, save/load, and the map / popup scale labels). A default build packs English only, as the
 package ships. With `--fan-translations` (the GUI's Color check box
 "Include fan translations (German, Spanish, French, Italian, Portuguese,
@@ -126,9 +129,9 @@ Ukrainian settings are the widest). Credits, load and save popups keep the
 cycles the available languages and saves `lang <code>` as the seventh token
 of `PROGRESS.TXT`; an old save without the token or a first run without a
 save follows the PSP system language (unsupported system languages map to
-English). The eighth token is `levelscale` (`2` or `3`); old saves without
-it, or with Auto/x1, load as x2. The ninth token is `popupscale` (`1` or
-`2`, default `1`). With English only the language button just shows
+English). The eighth token is `levelscale` (`0` Auto, `1` x1, `2` x2,
+`3` x3, default `2`); old saves without it load as x2. The ninth token is
+`popupscale` (`1` or `2`, default `1`). With English only the language button just shows
 `ENGLISH`. `make color-data-fan` builds the fan data; `make
 test-psp-color-lang TEST_LANG=...` boots the Color test on it in a chosen
 language and `make test-psp-color-fan` in `uk`.

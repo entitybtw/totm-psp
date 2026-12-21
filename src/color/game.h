@@ -33,12 +33,14 @@ int color_painted(void);                     /* painted / paintable cells */
 int color_paintable(void);
 const uint8_t *color_paint_map(void);        /* w x h, y * w + x: 1 painted */
 uint32_t color_paint_rgb(void);              /* traceColor = mainColors[level % 13] (0xRRGGBB) */
-/* the level scale: 2 or 3 (24 or 36 px a cell); a stage larger than the viewport follows the
- * player, clamped to its edges, and a stage that fits is centred. */
+/* the level scale setting: Auto (0) or x1..x3 (12, 24 or 36 px a cell); a stage larger than
+ * the viewport follows the player, clamped to its edges, and a stage that fits is centred.
+ * Auto picks x2 when the whole stage fits the viewport at x2, otherwise x1. */
+enum { COLOR_SCALE_AUTO = 0, COLOR_SCALE_X1 = 1, COLOR_SCALE_X2 = 2, COLOR_SCALE_X3 = 3 };
 void color_set_scale(int scale);
-int color_get_scale(void);
+int color_get_scale(void);                   /* the setting: 0 Auto, 1..3 fixed */
 /* the stage in screen rows top .. bottom at the level scale; returns the pixel-perfect map
- * size used (2 or 3) */
+ * size actually used (1, 2 or 3) */
 double color_view(int top, int bottom);
 int32_t color_view_half(void);               /* half the shown viewport height, game units */
 int32_t color_entry_x(void);

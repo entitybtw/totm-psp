@@ -55,10 +55,12 @@ twice the canvas size: the size-16 level label is centred at row 16, the
 three dots are drawn at 2x (24 px) at row 44 with 30 px spacing, and the
 HUD ends at row 60 (`HUD_LABEL_Y`, `HUD_DOTS_Y`, `HUD_BOTTOM` in
 `src/color/hud.h`). The stage viewport is rows 60..272 (212 px). The level
-scale setting offers x2 (default, 24 px cell) and x3 (36 px cell); pixel
-sizes are always integer. A stage larger than the viewport follows the
-player with the camera clamped to the stage edges, and a stage that fits is
-centred. The HUD mask covers the strip above the viewport.
+scale setting offers x1 (12 px cell), x2 (default, 24 px cell), x3 (36 px
+cell) and Auto; pixel sizes are always integer. A stage larger than the
+viewport follows the player with the camera clamped to the stage edges, and
+a stage that fits is centred. Auto picks x2 when the whole stage fits the
+viewport at x2 (6 of 348 stages) and x1 otherwise (every stage fits whole at
+x1). The HUD mask covers the strip above the viewport.
 
 ## Localization and popups
 

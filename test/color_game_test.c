@@ -85,6 +85,16 @@ static void synthetic(void)
         int sy = 136 - (world_center - g->cam_y) * cell / TT;
         CHECK(sy == yc || sy == yc - 1, "centred stage maps to row %d, not %d", sy, yc);
     }
+    /* x1 (12 px a cell) and Auto (this 7 x 3 stage fits at x2, so Auto stays on x2) */
+    color_set_scale(COLOR_SCALE_X1);
+    CHECK(color_get_scale() == COLOR_SCALE_X1, "x1 scale %d", color_get_scale());
+    CHECK(color_view(HUD_BOTTOM, 272) == 1.0, "synthetic x1 view %.3f", color_view(HUD_BOTTOM, 272));
+    CHECK(color_view_half() == (int32_t)((272 - HUD_BOTTOM) / 2.0 / 12 * TT + 0.5), "x1 view half %d", (int)color_view_half());
+    color_set_scale(COLOR_SCALE_AUTO);
+    CHECK(color_get_scale() == COLOR_SCALE_AUTO, "auto scale %d", color_get_scale());
+    CHECK(color_view(HUD_BOTTOM, 272) == 2.0, "7x3 auto view %.3f, want x2", color_view(HUD_BOTTOM, 272));
+    color_set_scale(COLOR_SCALE_X2);
+    CHECK(color_view(HUD_BOTTOM, 272) == 2.0, "x2 view %.3f", color_view(HUD_BOTTOM, 272));
     CHECK(color_game()->pstate == ST_ARRIVE, "not arriving at the start");
     for (t = 0; t < 120; ++t) color_step(1 / 60.0, -1);
     CHECK(color_game()->pstate == ST_IDLE, "still arriving after 2 s: %d", color_game()->pstate);
@@ -138,6 +148,19 @@ static void synthetic(void)
             color_game()->y = 11 * TT; color_view(HUD_BOTTOM, 272);
             CHECK(g->cam_y == max_y, "x2 high clamp %d, want %d", (int)g->cam_y, (int)max_y);
         }
+        /* x1 fits the 7 x 12 stage whole; Auto falls back to x1 because x2 is taller than the viewport */
+        color_set_scale(COLOR_SCALE_X1);
+        CHECK(color_get_scale() == COLOR_SCALE_X1, "tall x1 scale %d", color_get_scale());
+        CHECK(color_view(HUD_BOTTOM, 272) == 1.0, "tall x1 view %.3f", color_view(HUD_BOTTOM, 272));
+        CHECK(color_view_half() == (int32_t)((272 - HUD_BOTTOM) / 2.0 / 12 * TT + 0.5), "tall x1 view half %d",
+              (int)color_view_half());
+        CHECK(g->cam_x == (int32_t)((g->w - 1) * (TT / 2)), "tall x1 x centred %d", (int)g->cam_x);
+        CHECK(g->cam_y == (int32_t)((int64_t)(g->h - 1) * (TT / 2) + (int64_t)((HUD_BOTTOM + 272) / 2 - 136) * TT / 12),
+              "tall x1 y centred %d", (int)g->cam_y);
+        color_set_scale(COLOR_SCALE_AUTO);
+        CHECK(color_get_scale() == COLOR_SCALE_AUTO, "tall auto scale %d", color_get_scale());
+        CHECK(color_view(HUD_BOTTOM, 272) == 1.0, "tall auto view %.3f, want x1", color_view(HUD_BOTTOM, 272));
+        CHECK(g->cam_x == (int32_t)((g->w - 1) * (TT / 2)), "tall auto x centred %d", (int)g->cam_x);
         /* x3 (36 px a cell) on a 20 x 12 stage: follows on both axes and clamps at the edges */
         {
             static uint8_t wd[3 * (3 + 20 * 12)], wp[8 + 13 * 8 + 12], wm[8 + 24 + 4];
@@ -178,10 +201,26 @@ static void synthetic(void)
                       (int)wgp->cam_x, (int)wgp->cam_y, (int)max_x, (int)max_y);
             }
         }
-        color_set_scale(2);
-        CHECK(color_get_scale() == 2, "scale reset");
-        color_set_scale(0);
-        CHECK(color_get_scale() == 2, "invalid scale must fall back to x2");
+        /* x1 and Auto on the 20 x 12 stage: x1 fits it whole; Auto also falls back to x1 */
+        {
+            const tm_game *wg = color_game();
+            color_set_scale(COLOR_SCALE_X1);
+            CHECK(color_view(HUD_BOTTOM, 272) == 1.0, "wide x1 view %.3f", color_view(HUD_BOTTOM, 272));
+            CHECK(wg->cam_x == (int32_t)((wg->w - 1) * (TT / 2)), "wide x1 x centred %d", (int)wg->cam_x);
+            CHECK(wg->cam_y == (int32_t)((int64_t)(wg->h - 1) * (TT / 2) +
+                                         (int64_t)((HUD_BOTTOM + 272) / 2 - 136) * TT / 12),
+                  "wide x1 y centred %d", (int)wg->cam_y);
+        }
+        color_set_scale(COLOR_SCALE_AUTO);
+        CHECK(color_view(HUD_BOTTOM, 272) == 1.0, "wide auto view %.3f, want x1", color_view(HUD_BOTTOM, 272));
+        color_set_scale(COLOR_SCALE_X2);
+        CHECK(color_get_scale() == COLOR_SCALE_X2, "scale reset");
+        color_set_scale(4);
+        CHECK(color_get_scale() == COLOR_SCALE_X2, "invalid scale must fall back to x2");
+        color_set_scale(-1);
+        CHECK(color_get_scale() == COLOR_SCALE_X2, "negative scale must fall back to x2");
+        color_set_scale(COLOR_SCALE_AUTO);
+        CHECK(color_get_scale() == COLOR_SCALE_AUTO, "auto scale %d", color_get_scale());
     }
 }
 
@@ -191,7 +230,7 @@ static void real(const char *path)
     uint8_t *blob = read_file(path, &size);
     const uint8_t *lv, *pal, *mk;
     const uint8_t *rec;
-    int level, stage, t, stages = 0, wins = 0, bats = 0, moved = 0;
+    int level, stage, t, stages = 0, wins = 0, bats = 0, moved = 0, auto_x2 = 0, auto_x1 = 0;
     if (!blob) { printf("skip: no %s (make color-data APK=<color xapk>)\n", path); return; }
     lv = entry(blob, size, "levels", &ls);
     pal = entry(blob, size, "palettes", &ps);
@@ -214,6 +253,25 @@ static void real(const char *path)
                 CHECK(ms == 2.0, "%d.%d: map size %.3f, want the default x2 (2)", level + 1, stage + 1, ms);
                 CHECK(g->w * cell <= 480,
                       "%d.%d: %dx%d stage at %d px is wider than the screen", level + 1, stage + 1, g->w, g->h, cell);
+                /* fixed x1 fits every stage whole; Auto picks x2 only when the
+                 * stage fits the 480 x 212 viewport at x2, otherwise x1 */
+                color_set_scale(COLOR_SCALE_X1);
+                ms = color_view(HUD_BOTTOM, 272);
+                CHECK(ms == 1.0, "%d.%d: x1 map size %.3f", level + 1, stage + 1, ms);
+                CHECK(g->w * 12 <= 480 && g->h * 12 <= 212,
+                      "%d.%d: %dx%d does not fit at x1", level + 1, stage + 1, g->w, g->h);
+                color_set_scale(COLOR_SCALE_AUTO);
+                ms = color_view(HUD_BOTTOM, 272);
+                {
+                    double want = g->w * 24 <= 480 && g->h * 24 <= 212 ? 2.0 : 1.0;
+                    int cell2 = (int)(ms * 12 + 0.5);
+                    CHECK(ms == want, "%d.%d: auto map size %.3f, want %.0f", level + 1, stage + 1, ms, want);
+                    CHECK(g->w * cell2 <= 480 && g->h * cell2 <= 212,
+                          "%d.%d: %dx%d does not fit whole at auto x%.0f", level + 1, stage + 1, g->w, g->h, ms);
+                    if (ms == 2.0) ++auto_x2; else ++auto_x1;
+                }
+                color_set_scale(COLOR_SCALE_X2);
+                color_view(HUD_BOTTOM, 272);
             }
             /* AddTiles / TileIsOkForEnter: the start stands on a wall; 21 stages (two with no Enter)
              * start off the authored Enter, on the first fit Coin */
@@ -257,7 +315,9 @@ static void real(const char *path)
             ++stages; wins += color_won();
         }
     CHECK(bats > 0, "no bat cells in the levels");
-    printf("%d levels, %d stages loaded and played; %d won by random moves; %d bat cells; %d starts off the Enter\n", color_level_count(), stages, wins, bats, moved);
+    CHECK(auto_x2 > 0 && auto_x1 > 0, "auto picked x2 %d times, x1 %d times", auto_x2, auto_x1);
+    printf("%d levels, %d stages loaded and played; %d won by random moves; %d bat cells; %d starts off the Enter; auto x2/x1: %d/%d\n",
+           color_level_count(), stages, wins, bats, moved, auto_x2, auto_x1);
     CHECK(moved == 21, "starts off the authored Enter: %d, not 21", moved);
     free(blob);
 }

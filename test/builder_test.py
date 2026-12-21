@@ -304,8 +304,9 @@ class ColorStrings(unittest.TestCase):
         fan = color.load_strings(fan=True)
         self.assertEqual(list(fan), color.LANGS + ['uk'])
         keys = set(default['en']['strings'])
-        self.assertEqual(len(keys), 38)
+        self.assertEqual(len(keys), 39)
         self.assertEqual(default['en']['strings']['color.label.map'], 'MAP {0}')
+        self.assertEqual(default['en']['strings']['color.scale.auto'], 'AUTO')
         self.assertEqual(default['en']['strings']['color.label.popup'], 'POPUP {0}')
         names = set()
         for code, entry in fan.items():
@@ -320,7 +321,7 @@ class ColorStrings(unittest.TestCase):
         codes, keys, table = color._string_table(strings)
         self.assertEqual(codes, color.LANGS + ['uk'])
         self.assertEqual(keys, sorted(keys))
-        self.assertEqual(len(keys), 38 + len(codes))
+        self.assertEqual(len(keys), 39 + len(codes))
         names = {e['name_key']: e['name'] for e in strings.values()}
         self.assertTrue(set(names) <= set(keys))
         for code in codes:

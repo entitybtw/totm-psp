@@ -7,6 +7,7 @@
  * UI art is a texel a unit. The font is baked a texel a unit at size 8 (color/extract.py
  * _font), so size 8 is gfx_text scale 1 and size 16 scale 2. */
 #include "color/hud.h"
+#include "color/game.h"
 #include "platform/gfx.h"
 #include "common/draw.h"
 #include "common/lang.h"
@@ -487,8 +488,8 @@ static void settings_row3(float *cw, float *lw)
     if (*lw < 54) *lw = 54;
 }
 
-/* "MAP 2" / "MAP 3" and "POPUP 1" / "POPUP 2"; older COLOR.DAT without a key
- * falls back to English */
+/* "MAP 1" / "MAP 2" / "MAP 3" / "MAP AUTO" and "POPUP 1" / "POPUP 2";
+ * older COLOR.DAT without a key falls back to English */
 static const char *scale_label(char *buf, size_t n, const char *key, const char *english, const char *v)
 {
     return tr_str_or(buf, (int)n, key, english, v);
@@ -498,8 +499,12 @@ static const char *scale_label(char *buf, size_t n, const char *key, const char 
 static float settings_scale_row(const HudSettings *s, float *mw, float *pw, char *m, char *q)
 {
     char map_num[8];
-    snprintf(map_num, sizeof map_num, "%d", s->map_scale);
-    const char *ml = scale_label(m, 32, "color.label.map", "MAP {0}", map_num);
+    const char *mv = map_num;
+    if (s->map_scale == COLOR_SCALE_AUTO)
+        mv = tr_or("color.scale.auto", "AUTO");
+    else
+        snprintf(map_num, sizeof map_num, "%d", s->map_scale);
+    const char *ml = scale_label(m, 32, "color.label.map", "MAP {0}", mv);
     const char *pl = scale_label(q, 32, "color.label.popup", "POPUP {0}",
                                  popup_scale_mode == 1 ? "1" : "2");
     *mw = text_width(ml, 8) + 6;

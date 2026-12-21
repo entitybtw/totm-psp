@@ -3,7 +3,7 @@
  * The game data (COLOR.DAT / DATA.PSAR) comes from the user's own package via the builder (color/extract.py).
  * The splash, the game logo, then one stage after another through the screen overlay; death -> X revive
  * (50 coins) / O retry; START: the settings screen (music, sound, 60 fps, the
- * map scale, credits, language). */
+ * map scale x1/x2/x3/auto, credits, language). */
 #include <pspkernel.h>
 #include <pspdebug.h>
 #include <pspctrl.h>
@@ -218,6 +218,17 @@ static void reset_stage(void)
     start_stage();
 }
 
+/* the Settings map button cycles x1 -> x2 -> x3 -> Auto -> x1 */
+static int next_map_scale(int scale)
+{
+    switch (scale) {
+    case COLOR_SCALE_X1: return COLOR_SCALE_X2;
+    case COLOR_SCALE_X2: return COLOR_SCALE_X3;
+    case COLOR_SCALE_X3: return COLOR_SCALE_AUTO;
+    default: return COLOR_SCALE_X1;
+    }
+}
+
 /* a click on the shown popup's button, O / START its close button */
 static void pop_input(int click, unsigned down)
 {
@@ -241,7 +252,7 @@ static void pop_input(int click, unsigned down)
     case HUD_SET_SOUND: audio_enable(color_save.sound = !color_save.sound); color_save_write(); break;
     case HUD_SET_FPS: gfx_set_interval((color_save.fps60 = !color_save.fps60) ? 1 : 2); color_save_write(); break;
     case HUD_SET_MAP:
-        color_save.level_scale = color_save.level_scale == 3 ? 2 : 3;
+        color_save.level_scale = next_map_scale(color_save.level_scale);
         color_set_scale(color_save.level_scale);
         color_save_write();
         break;
@@ -564,13 +575,28 @@ int main(int argc, char *argv[])
         if (frames == 650) gfx_shot("color_shot_load");
         if (frames == 660) gfx_shot("color_shot_popup_grow");
         if (frames == 675) {
-            /* the scale tokens round-trip through PROGRESS.TXT (popup default x1) */
+            /* the scale tokens round-trip through PROGRESS.TXT (map default x2, popup default x1) */
             ColorSave saved = color_save;
-            int bad = hud_popup_scale() != 1 || color_save.popup_scale != 1;
-            color_save.level_scale = 3;
+            int bad = hud_popup_scale() != 1 || color_save.popup_scale != 1
+                      || color_save.level_scale != COLOR_SCALE_X2 || color_get_scale() != COLOR_SCALE_X2;
+            color_save.level_scale = COLOR_SCALE_AUTO;
             color_save.popup_scale = 2;
             color_save_write();
-            color_save.level_scale = 2;
+            color_save.level_scale = COLOR_SCALE_X2;
+            color_save.popup_scale = 1;
+            bad |= !color_save_read(1) || color_save.level_scale != 0 || color_get_scale() != 0
+                   || color_save.popup_scale != 2 || hud_popup_scale() != 2;
+            color_save.level_scale = COLOR_SCALE_X1;
+            color_save.popup_scale = 1;
+            color_save_write();
+            color_save.level_scale = COLOR_SCALE_X2;
+            color_save.popup_scale = 2;
+            bad |= !color_save_read(1) || color_save.level_scale != 1 || color_get_scale() != 1
+                   || color_save.popup_scale != 1 || hud_popup_scale() != 1;
+            color_save.level_scale = COLOR_SCALE_X3;
+            color_save.popup_scale = 2;
+            color_save_write();
+            color_save.level_scale = COLOR_SCALE_X2;
             color_save.popup_scale = 1;
             bad |= !color_save_read(1) || color_save.level_scale != 3 || color_get_scale() != 3
                    || color_save.popup_scale != 2 || hud_popup_scale() != 2;

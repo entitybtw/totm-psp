@@ -42,6 +42,7 @@
         "color.load.cancel": "CANCEL",
         "color.load.load": "LOAD",
         "color.label.map": "MAP {0}",
+        "color.scale.auto": "AUTO",
         "color.label.popup": "POPUP {0}"
       }
     },
@@ -86,6 +87,7 @@
         "color.load.cancel": "ABBRECHEN",
         "color.load.load": "LADEN",
         "color.label.map": "KARTE {0}",
+        "color.scale.auto": "AUTO",
         "color.label.popup": "POPUP {0}"
       }
     },
@@ -130,6 +132,7 @@
         "color.load.cancel": "CANCELAR",
         "color.load.load": "CARGAR",
         "color.label.map": "MAPA {0}",
+        "color.scale.auto": "AUTO",
         "color.label.popup": "POPUP {0}"
       }
     },
@@ -174,6 +177,7 @@
         "color.load.cancel": "ANNULER",
         "color.load.load": "CHARGER",
         "color.label.map": "CARTE {0}",
+        "color.scale.auto": "AUTO",
         "color.label.popup": "POPUP {0}"
       }
     },
@@ -218,6 +222,7 @@
         "color.load.cancel": "ANNULLA",
         "color.load.load": "CARICA",
         "color.label.map": "MAPPA {0}",
+        "color.scale.auto": "AUTO",
         "color.label.popup": "POPUP {0}"
       }
     },
@@ -262,6 +267,7 @@
         "color.load.cancel": "CANCELAR",
         "color.load.load": "CARREGAR",
         "color.label.map": "MAPA {0}",
+        "color.scale.auto": "AUTO",
         "color.label.popup": "POPUP {0}"
       }
     },
@@ -306,6 +312,7 @@
         "color.load.cancel": "ОТМЕНА",
         "color.load.load": "ЗАГРУЗИТЬ",
         "color.label.map": "КАРТА {0}",
+        "color.scale.auto": "АВТО",
         "color.label.popup": "ПОПАП {0}"
       }
     },
@@ -350,6 +357,7 @@
         "color.load.cancel": "キャンセル",
         "color.load.load": "ロード",
         "color.label.map": "マップ {0}",
+        "color.scale.auto": "オート",
         "color.label.popup": "ポップ {0}"
       }
     },
@@ -394,6 +402,7 @@
         "color.load.cancel": "취소",
         "color.load.load": "불러오기",
         "color.label.map": "맵 {0}",
+        "color.scale.auto": "자동",
         "color.label.popup": "팝업 {0}"
       }
     },
@@ -438,6 +447,7 @@
         "color.load.cancel": "取消",
         "color.load.load": "恢复",
         "color.label.map": "地图 {0}",
+        "color.scale.auto": "自动",
         "color.label.popup": "POPUP {0}"
       }
     },
@@ -482,6 +492,7 @@
         "color.load.cancel": "СКАСУВАТИ",
         "color.load.load": "ЗАВАНТАЖИТИ",
         "color.label.map": "КАРТА {0}",
+        "color.scale.auto": "АВТО",
         "color.label.popup": "ПОПАП {0}"
       }
     }

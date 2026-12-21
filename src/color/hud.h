@@ -68,7 +68,7 @@ enum { HUD_POP_SETTINGS = 1, HUD_POP_CREDITS, HUD_POP_SAVED, HUD_POP_LOAD };
  * HUD_POP_LOAD's cancel / load; any popup's Close; the revive popup's coin button */
 enum { HUD_SET_LOAD, HUD_SET_SAVE, HUD_SET_RESET, HUD_SET_MUSIC, HUD_SET_SOUND, HUD_SET_FPS, HUD_SET_MAP,
        HUD_SET_POPUP, HUD_SET_CREDITS, HUD_SET_LANG, HUD_HIT_CANCEL, HUD_HIT_OK, HUD_HIT_CLOSE, HUD_HIT_REVIVE };
-/* map_scale: the level/map size, 2 or 3 (24 or 36 px a cell) */
+/* map_scale: the level/map setting, 0 Auto or 1..3 (12, 24, 36 px a cell) */
 typedef struct { int music, sound, fps60; int map_scale; } HudSettings;
 /* popup size setting: 1 = original release x1 layout (default), 2 = compact x2 */
 void hud_set_popup_scale(int scale);

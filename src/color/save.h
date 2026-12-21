@@ -8,7 +8,7 @@ typedef struct {
     int level, stage;
     uint32_t coins;
     int music, sound, fps60;   /* music / sound / 60 fps toggles */
-    int level_scale;           /* the level scale: 2 or 3 (24 or 36 px a cell) */
+    int level_scale;           /* the level scale: 0 Auto, 1..3 x1..x3 (12, 24, 36 px a cell) */
     int popup_scale;           /* popup size: 1 = original x1, 2 = compact x2 */
 } ColorSave;
 

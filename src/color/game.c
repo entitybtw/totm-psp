@@ -229,19 +229,20 @@ int color_begin(int level, int stage, uint32_t coins, uint32_t seed)
     return 1;
 }
 
-/* The camera: only pixel-perfect integer map sizes are used: 2 (24 px cell) or 3 (36 px
+/* The camera: only pixel-perfect integer map sizes are used: 1, 2 or 3 (12, 24 or 36 px
  * cell); fractional sizes would make art texels uneven. A stage larger than the viewport
  * follows the player, clamped so no stage edge comes in (the stage spans
- * [-TT/2, (w-1)*TT + TT/2] on both axes); a stage that fits is centred. tm_step's Lerp after
- * the player is undone: the camera is set here. */
+ * [-TT/2, (w-1)*TT + TT/2] on both axes); a stage that fits is centred. Auto uses x2 when
+ * the stage fits whole at x2 and x1 otherwise. tm_step's Lerp after the player is undone:
+ * the camera is set here. */
 static int view_top = 0, view_bottom = 272;
 static int view_cell = 24;
 static double view_size = 2;
-static int level_scale = 2;   /* 2 or 3: 24 or 36 px a cell */
+static int level_scale = COLOR_SCALE_X2;   /* 0 Auto, 1..3: 12, 24, 36 px a cell */
 
 void color_set_scale(int scale)
 {
-    level_scale = scale == 3 ? 3 : 2;
+    level_scale = scale >= COLOR_SCALE_AUTO && scale <= COLOR_SCALE_X3 ? scale : COLOR_SCALE_X2;
 }
 
 int color_get_scale(void) { return level_scale; }
@@ -254,6 +255,8 @@ static int64_t clamp64(int64_t v, int64_t lo, int64_t hi)
 static void camera_on_player(void)
 {
     int map = level_scale, view_h = view_bottom - view_top, vc = (view_top + view_bottom) / 2;
+    if (map == COLOR_SCALE_AUTO)
+        map = (int64_t)g.w * 24 <= 480 && (int64_t)g.h * 24 <= view_h ? COLOR_SCALE_X2 : COLOR_SCALE_X1;
     view_cell = map * 12;
     view_size = map;
     /* the stage spans [-TT/2, (w-1)*TT + TT/2] on both axes */

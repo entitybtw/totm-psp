@@ -65,9 +65,10 @@ computer.
 - **Saves** on the memory stick, **60 fps** by default (30 fps in the
   settings).
 - **Map scaling and pixel-perfect popups:** the level/map scale is x1/x2/x3
-  in Tomb of the Mask and x2/x3 (default x2) in Color, with pixel-perfect
-  integer cells; when a zoomed stage is larger than the viewport the camera
-  follows the player, clamped to the stage edges. The popup size button
+  in Tomb of the Mask and x1/x2/x3/Auto (default x2) in Color, with
+  pixel-perfect integer cells; when a zoomed stage is larger than the
+  viewport the camera follows the player, clamped to the stage edges. Color's
+  Auto uses x2 when the whole stage fits and x1 otherwise. The popup size button
   switches between **x1** (the original release layout, the default, 1:1
   pixels) and **x2** (compact pixel-exact 2x layouts fitted to the 480 x 272
   screen).
@@ -257,7 +258,8 @@ effects; 60 fps (off = 30 fps); map size (x1, x2 or x3; 12, 24 or 36 px
 cells); credits; the language (the first run follows the PSP's system
 language; the button cycles through the ten languages, or eleven with the
 Ukrainian fan translation). Color's **Settings** has the same controls except
-the map scale is x2 (default, 24 px cells) or x3 (36 px cells); a zoomed stage
+the map scale is x1 (12 px cells), x2 (the default, 24 px cells), x3 (36 px
+cells) or Auto (x2 when the whole stage fits, x1 otherwise); a zoomed stage
 larger than the viewport follows the player with the camera clamped to the
 stage edges. Both games also have a popup size button: **x1** (the default)
 keeps the exact original release layout at 1:1 pixels, and **x2** draws crisp

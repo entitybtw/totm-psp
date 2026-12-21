@@ -19,7 +19,7 @@
 #define SAVE_BUF 192
 
 ColorSave color_save = {
-    .music = 1, .sound = 1, .fps60 = 1, .level_scale = 2, .popup_scale = 1,
+    .music = 1, .sound = 1, .fps60 = 1, .level_scale = COLOR_SCALE_X2, .popup_scale = 1,
 };
 
 void color_save_write(void)
@@ -66,8 +66,9 @@ int color_save_read(int settings)
         color_save.fps60 = h != 0;
         li = got >= 7 ? lang_find(lang) : -1;
         lang_set(li >= 0 ? li : color_system_lang());
-        color_save.level_scale = 2;
-        if (got >= 8) color_save.level_scale = ls == 3 ? 3 : 2;   /* old Auto / x1 -> x2 */
+        color_save.level_scale = COLOR_SCALE_X2;   /* missing token: x2 */
+        if (got >= 8 && ls >= COLOR_SCALE_AUTO && ls <= COLOR_SCALE_X3)
+            color_save.level_scale = ls;            /* 0 Auto, 1 x1, 2 x2, 3 x3 */
         color_set_scale(color_save.level_scale);
         color_save.popup_scale = got >= 9 && ps == 2 ? 2 : 1;     /* old saves: original x1 */
         hud_set_popup_scale(color_save.popup_scale);

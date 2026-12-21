@@ -67,10 +67,10 @@ on the device.
 ## Color
 
 `make color-data COLOR_APK=<xapk>`, then `test-color` (host, every stage
-loads and plays under ASan, including the x2/x3 cameras and clamps),
+loads and plays under ASan, including the x1/x2/x3/Auto cameras and clamps),
 `test-psp-color` (`COLOR_BOOT_PASS`; also checks the x1/x2 popup hit
-zones, the x2 compact revive/settings/load screenshots and the scale
-save-token round-trip),
+zones, the x2 compact revive/settings/load screenshots and the map/popup
+scale save-token round-trip),
 `test-psp-color-lang TEST_LANG=ja` (boots with the UI forced to a language
 and checks the logged `COLOR_LANG <code>`) and `test-eboot-color`. The fan
 translation needs `make color-data-fan COLOR_APK=<xapk>` and
